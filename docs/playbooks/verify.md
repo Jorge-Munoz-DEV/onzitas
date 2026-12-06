@@ -10,8 +10,9 @@ Ejecuta siempre `pnpm verify` antes de dar por terminada cualquier tarea.
    - Falla si algún archivo en `src/core/` importa `next`, `@supabase`, `react`, `src/adapters` o `src/app`.
 2. **Lint (`pnpm lint`):** ESLint sin errores.
 3. **Tipos (`pnpm typecheck`):** `tsc --noEmit` en modo estricto sin errores.
-4. **Pruebas unitarias y de integración/RLS (`pnpm test`):** Vitest (incluyendo pruebas de base de datos/RLS contra Supabase local cuando Supabase local esté arriba; en tareas que tocan SQL o RLS es obligatorio correrlas con `supabase status` activo).
-5. **Build de producción (`pnpm build`):** compilación limpia de Next.js.
+4. **Pruebas unitarias (`pnpm test`):** Vitest.
+5. **Pruebas de base de datos y RLS (`pnpm test:db`):** pgTAP contra Supabase CLI local. Supabase debe estar iniciado antes de `pnpm verify`; si la tarea modifica SQL, reinicia primero con `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset`.
+6. **Build de producción (`pnpm build`):** compilación limpia de Next.js.
 
 ## Si algo falla
 1. Lee siempre el **primer error** del log, no los últimos en cascada.

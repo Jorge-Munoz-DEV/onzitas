@@ -5,6 +5,7 @@
 - **Última tarea terminada:** `T-005`
 - **Tarea en curso:** `T-006`
 - **Rama actual:** `fase-0-base`
+- **Último commit de tarea:** `e80c0c3` — `T-005: add tenant RLS and public RPCs`
 - **Herramienta y modelo de la última sesión:** Codex — ejecución de T-005
 
 ## Siguiente paso exacto
@@ -28,5 +29,8 @@ Implementar **T-006**: login por enlace mágico con Supabase Auth, callback de s
 
 ## Bitácora (la más reciente arriba)
 - `2026-12-06` — `T-005` — Políticas tenant RLS en todas las tablas y API RPC pública por slug/token; profesional A queda aislado de B y `anon` sin privilegios directos sobre tablas. Verificado en Supabase CLI local.
+- `2026-12-06` — `T-004` — Migración inicial con las 17 tablas, extensiones, restricciones e índices de la especificación.
+- `2026-12-06` — `T-003` — Reglas de arquitectura y neutralidad de oficio automatizadas en `pnpm verify`.
+- `2026-12-06` — `T-002` — Vitest, Playwright móvil, Supabase local y workflow CI configurados.
 - `2026-12-06` — `T-001` — Proyecto Next.js 15.5 + TypeScript estricto + Tailwind CSS + `src/config/brand.ts` (`OnZitas`) + capas `core/adapters/verticals/app` + `pnpm verify` en verde.
 - `2026-12-06` — `DOC-001` — Documentación inicial completa (`AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md`, `docs/DECISIONES.md`, `docs/playbooks/*` y `docs/PROMPTS.md`) lista para iniciar Fase 0.
