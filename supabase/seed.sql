@@ -1,0 +1,1 @@
+-- Demo data is added in T-039. This file keeps local database reset warning-free meanwhile.

@@ -3,19 +3,34 @@ project_id = "onzitas-local"
 
 [api]
 enabled = true
-port = 54321
+port = 55321
 schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
-port = 54322
-shadow_port = 54320
+port = 55322
+shadow_port = 55320
 major_version = 15
+
+[db.pooler]
+enabled = false
+port = 55329
 
 [studio]
 enabled = true
-port = 54323
+port = 55323
+
+[local_smtp]
+enabled = true
+port = 55324
+smtp_port = 55325
+pop3_port = 55326
+
+[analytics]
+enabled = true
+port = 55327
+vector_port = 55328
 
 [auth]
 enabled = true
