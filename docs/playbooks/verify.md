@@ -2,6 +2,8 @@
 
 Ejecuta siempre `pnpm verify` antes de dar por terminada cualquier tarea.
 
+`pnpm verify` también ejecuta `supabase test db`; antes de correrlo localmente, inicia Supabase CLI con `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase start`. CI inicia la misma instancia local antes de verificar.
+
 ## Qué debe correr `pnpm verify` (en este orden)
 1. **Reglas de arquitectura y léxico (`verify:arch`):**
    - Falla si aparece `"barber"`, `"barbero"`, `"barberia"` o `"barbería"` (insensible a mayúsculas) fuera de `src/verticals/barber/`.
