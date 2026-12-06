@@ -1,0 +1,43 @@
+# DECISIONES — OnZitas
+
+Registro cronológico de decisiones de producto y arquitectura cerradas. **Ningún agente debe revertir estas decisiones sin instrucción explícita del dueño.**
+
+---
+
+## D-001 — Nombre oficial del producto: OnZitas (`2026-12-06`)
+- **Decisión:** El producto se llama **OnZitas** (grafía fija `OnZitas`, combinando *On* + *Zitas*). Toda referencia de marca vive en `src/config/brand.ts`.
+- **Motivo:** Mayor distintividad marcaria frente a nombres genéricos previos, neutralidad total entre verticales y lectura clara de citas en línea.
+- **Implicación operativa:** Antes del lanzamiento público, el dueño verificará `"Onzitas"` y `"Oncitas"` en la SIC (clases 9, 35 y 42) y registrará dominio principal (`onzitas`) + espejo con `c` (`oncitas`) redirigiendo al principal.
+
+## D-002 — Equipos pasa a la versión de pago (v2); 1 profesional por negocio en v1 (`2026-12-06`)
+- **Decisión:** En la v1 no existen tablas `teams`, `team_members` ni `invitations`, ni pantallas de equipos. Cada negocio tiene 1 profesional (`professionals.business_id UNIQUE` en v1) y un único `slug` público en `businesses.slug`.
+- **Motivo:** Reducir complejidad y tiempo para validar primero retención real de 4 semanas con profesionales individuales, reservando Equipos como funcionalidad diferencial de pago en v2.
+- **Preparación sin sobrecosto:** Todas las tablas operativas conservan `business_id` y `professional_id` para habilitar múltiples profesionales por negocio en v2 quitando únicamente la restricción `UNIQUE` sobre `professionals.business_id` y añadiendo permisos.
+
+## D-003 — Estrategia de identificadores: `id` numérico interno y `uuid` público (`2026-12-06`)
+- **Decisión:** Todas las tablas usan `id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY` y todas las llaves foráneas internas apuntan a ese `id` numérico. Las entidades expuestas incluyen además `uuid UUID NOT NULL UNIQUE DEFAULT gen_random_uuid()`, que es el único identificador devuelto en URLs o JSON públicos.
+- **Motivo:** Uniones e índices internos rápidos y uniformes sin exponer contadores secuenciales enumerables en internet.
+
+## D-004 — Gestión del turno del cliente mediante token secreto `/t/{token}` (`2026-12-06`)
+- **Decisión:** El cliente no crea cuenta ni contraseña. Al crear una cita o entrada en cola se genera un `access_token` aleatorio de 128 bits (`encode(gen_random_bytes(16), 'hex')`) que resuelve `/t/{token}`. Consultar detalle privado, salirse de la cola o cancelar cita requiere obligatoriamente ese token.
+- **Motivo:** Proteger la privacidad (Ley 1581) e impedir que un tercero cancele o espíe turnos ajenos probando números de celular.
+
+## D-005 — Prevención de dobles reservas en Postgres con `btree_gist` (`2026-12-06`)
+- **Decisión:** La tabla `appointments` declara una restricción `EXCLUDE USING gist (professional_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&) WHERE (status IN ('programada', 'confirmada', 'en_curso'))`.
+- **Motivo:** Garantizar atomicidad real en base de datos ante solicitudes concurrentes sin depender de chequeos `SELECT` previos en aplicación.
+
+## D-006 — Motor de verticales acotado a `manifest.ts`, `copy.ts` y `theme.ts` (`2026-12-06`)
+- **Decisión:** Todas las verticales comparten exactamente el mismo esqueleto de pantallas, rutas y tablas. En la v1 solo se incluyen `barber` (completa) y `demo_minimal` (vertical mínima para pruebas de contrato), sin campos JSON `extra` ni `flow.ts`.
+- **Motivo:** Mantener cero acoplamiento al oficio de barbería sin sobreingeniería antes de validar el producto. `nails`, `hair_women` y `spa` se agregarán después copiando la carpeta base.
+
+## D-007 — Única vía de tareas programadas: `pg_cron` cada 5 minutos (`2026-12-06`)
+- **Decisión:** Los recordatorios (2 h antes) y mensajes de reactivación (14 días) se despachan exclusivamente desde `pg_cron` en Supabase corriendo cada 5 minutos (`*/5 * * * *`) vía `pg_net` hacia `/api/internal/cron/dispatch` autenticado con `CRON_SECRET` e idempotencia por `dedupe_key`.
+- **Motivo:** Evitar la limitación de 1 ejecución diaria del cron gratuito de Vercel y evitar caminos duplicados difíciles de depurar.
+
+## D-008 — Pagos informativos confirmados solo por el profesional (`2026-12-06`)
+- **Decisión:** La app no procesa dinero ni usa pasarelas. Los métodos de pago viven en la tabla `payment_methods` por negocio (semilla inicial: Efectivo, Nequi, Daviplata, Bancolombia y Llave Bre-B) y únicamente el profesional marca "Pago recibido".
+- **Motivo:** Cero fricción financiera, cero comisiones de pasarela y control directo por parte del profesional en el local.
+
+## D-009 — Almacenamiento de imágenes y pruebas locales autónomas (`2026-12-06`)
+- **Decisión:** Imágenes en Supabase Storage detrás de `FileStorage` (jamás Google Drive). Todas las migraciones y políticas RLS se prueban contra Supabase CLI local dentro de `pnpm verify`. Las maquetas estáticas de las 5 pantallas clave se validan en `T-009b` antes de iniciar Fase 1, y el despliegue remoto (`T-010`) se ejecuta como paso asistido con las credenciales del dueño.
+- **Motivo:** Permitir que cualquier agente avance y verifique calidad en local sin depender de servicios externos hasta el momento de publicar.
