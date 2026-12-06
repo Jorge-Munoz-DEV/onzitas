@@ -1,26 +1,27 @@
 # PROGRESS — OnZitas
 
 ## Estado actual
-- **Fase:** 0 (`fase-0-base` pendiente de crear al arrancar `T-001`)
-- **Última tarea terminada:** Documentación base y especificación v1 cerradas (pre-Fase 0)
-- **Tarea en curso:** ninguna
-- **Rama actual:** `main`
-- **Herramienta y modelo de la última sesión:** Antigravity — preparación documental completa de `OnZitas`
+- **Fase:** 0 (`fase-0-base`)
+- **Última tarea terminada:** `T-001`
+- **Tarea en curso:** `T-002`
+- **Rama actual:** `fase-0-base`
+- **Herramienta y modelo de la última sesión:** Antigravity — ejecución Fase 0
 
 ## Siguiente paso exacto
-Crear la rama `fase-0-base` desde `main` e implementar **T-001**: inicializar el proyecto Next.js (App Router, TypeScript estricto) con Tailwind CSS, `src/config/brand.ts` (`OnZitas`), carpetas `src/core/`, `src/adapters/`, `src/verticals/`, `src/app/` y el script `pnpm verify` pasando en verde.
+Implementar **T-002**: configurar Vitest, Playwright (perfil móvil), Supabase CLI local (`supabase/config.toml`) y el workflow de GitHub Actions que ejecuta `pnpm verify`.
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno
 - **Archivos tocados:** ninguno pendiente
-- **Qué falta:** arrancar `T-001`
-- **Cómo probar lo hecho:** revisar `docs/SPEC.md`, `AGENTS.md` y `docs/PLAN.md`
+- **Qué falta:** ejecutar `T-002`
+- **Cómo probar lo hecho:** `pnpm verify`
 
 ## Bloqueos y tareas saltadas
 - Ninguno. Nota preventiva: `T-010` (claves remotas de Vercel y Supabase) y el envío real de `T-037` (credenciales Meta WhatsApp Cloud API) son pasos asistidos con el dueño.
 
 ## Cuota (registro por sesión)
-- `2026-12-06` — Antigravity — definición y cierre documental completo de la v1.
+- `2026-12-06` — Antigravity — inicio de Fase 0 (`T-001` completada).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-06` — `T-001` — Proyecto Next.js 15.5 + TypeScript estricto + Tailwind CSS + `src/config/brand.ts` (`OnZitas`) + capas `core/adapters/verticals/app` y `pnpm verify` en verde.
 - `2026-12-06` — `DOC-001` — Documentación inicial completa (`AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md`, `docs/DECISIONES.md`, `docs/playbooks/*` y `docs/PROMPTS.md`) lista para iniciar Fase 0.

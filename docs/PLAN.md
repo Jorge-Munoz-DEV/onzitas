@@ -11,7 +11,7 @@ Convenciones:
 ---
 
 ## Fase 0 — Base y maquetas (rama `fase-0-base`)
-- [ ] **T-001** `[m]` Proyecto Next.js (App Router, TypeScript estricto) + Tailwind CSS + `src/config/brand.ts` (`OnZitas`) + estructura `src/core/`, `src/adapters/`, `src/verticals/`, `src/app/` + script `pnpm verify`. **AC:** `pnpm verify` pasa en limpio desde cero.
+- [x] **T-001** `[m]` Proyecto Next.js (App Router, TypeScript estricto) + Tailwind CSS + `src/config/brand.ts` (`OnZitas`) + estructura `src/core/`, `src/adapters/`, `src/verticals/`, `src/app/` + script `pnpm verify`. **AC:** `pnpm verify` pasa en limpio desde cero.
 - [ ] **T-002** `[m]` Configurar Vitest + Playwright (perfil móvil) + Supabase CLI local (`supabase/config.toml`) + workflow de GitHub Actions que ejecuta `pnpm verify`. **AC:** pruebas semilla pasan en local y el workflow de CI es válido.
 - [ ] **T-003** `[m]` Reglas automáticas en `pnpm verify`: (1) prohibido `"barber"`, `"barbero"`, `"barberia"` o `"barbería"` fuera de `src/verticals/barber/`; (2) prohibido que `src/core/` importe `next`, `@supabase`, `react`, `adapters` o `app`. **AC:** pruebas automatizadas verifican que violar cualquiera de las dos reglas hace fallar `pnpm verify`.
 - [ ] **T-004** `[d]` Migraciones SQL completas de `docs/SPEC.md` §7 en `supabase/migrations/`: extensiones `pgcrypto` y `btree_gist`, tablas de la v1 con `id BIGINT` como PK/FKs, `uuid` público, `access_token` en citas y cola, restricción `EXCLUDE` anti-solapes en `appointments`, índice único diario en `queue_entries`, `payment_methods`, `receipts`, `payments`, `message_log` y `usage_events` (sin tablas de equipos). **AC:** `supabase db reset` aplica limpio sin errores ni warnings.
