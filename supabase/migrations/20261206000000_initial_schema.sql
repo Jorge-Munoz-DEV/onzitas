@@ -1,7 +1,9 @@
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists btree_gist with schema extensions;
-create extension if not exists pg_cron with schema pg_catalog;
+create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;
+
+set search_path = public, extensions;
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -125,7 +127,7 @@ create table public.customers (
 create table public.appointments (
   id bigint generated always as identity primary key,
   uuid uuid not null unique default gen_random_uuid(),
-  access_token text not null unique default encode(gen_random_bytes(16), 'hex'),
+  access_token text not null unique default encode(extensions.gen_random_bytes(16), 'hex'),
   business_id bigint not null references public.businesses(id) on delete cascade,
   professional_id bigint not null references public.professionals(id) on delete cascade,
   customer_id bigint not null references public.customers(id) on delete restrict,
@@ -161,7 +163,7 @@ create table public.appointment_services (
 create table public.queue_entries (
   id bigint generated always as identity primary key,
   uuid uuid not null unique default gen_random_uuid(),
-  access_token text not null unique default encode(gen_random_bytes(16), 'hex'),
+  access_token text not null unique default encode(extensions.gen_random_bytes(16), 'hex'),
   business_id bigint not null references public.businesses(id) on delete cascade,
   professional_id bigint not null references public.professionals(id) on delete cascade,
   customer_id bigint not null references public.customers(id) on delete restrict,

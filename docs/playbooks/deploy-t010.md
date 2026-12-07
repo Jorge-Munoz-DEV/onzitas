@@ -29,7 +29,7 @@ pnpm run env:check
 
 ```bash
 SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase link --project-ref <PROJECT_REF>
-SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db push
+SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db push --remote
 ```
 
 4. En **Supabase Dashboard → Authentication → URL Configuration**:
