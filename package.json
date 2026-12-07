@@ -13,10 +13,11 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:db": "SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase test db",
     "test:e2e": "playwright test",
     "verify:arch": "node scripts/verify-architecture.mjs",
-    "verify": "pnpm run verify:arch && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:db && pnpm run build"
+    "verify": "pnpm run verify:arch && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:db && pnpm run test:integration && pnpm run build"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
