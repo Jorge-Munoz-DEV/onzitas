@@ -24,13 +24,13 @@ Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md
 - `PROJECT_REF=uvhhsxqcvwztpkwurnak` — CLI ya enlazado al proyecto; `db push --remote` requiere aprobación explícita.
 
 ## Trabajo a medias (diff mocho)
-- **Commits WIP:** rama subida hasta `6d46218`; incluye `99fd6d1` (workflow manual), `222b672` (Node 22), `f5bf589` (migración `030` y pruebas) y la actualización de estado de despliegue.
+- **Commits WIP:** rama `fase-0-base` publicada y sincronizada con `origin`; incluye `99fd6d1` (workflow manual), `222b672` (Node 22), `f5bf589` (migración `030` y pruebas) y las actualizaciones de estado de despliegue/CI.
 - **Archivos tocados:** `.github/workflows/verify.yml`, `package.json`, migración de hardening `supabase/migrations/20261206003000_phase0_security_and_spec_hardening.sql`, pruebas RLS de Storage y documentación T-010; la preparación de entorno y health check está en WIP anteriores.
 - **Qué falta:** migración `030` no aplicada al remoto; Vercel CLI desconectado; `https://onzitas.vercel.app/api/health` responde 404 (`NOT_FOUND`). El check Vercel del commit `6d46218` reporta deployment completado, pero no acredita que la URL de Production sirva la aplicación. `pnpm run env:check` local informa ausentes `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CRON_SECRET`. CI manual `47900974976` terminó correctamente (`pnpm verify` verde); el check anterior de `888ebe5` falló con Vitest 5 en Node 20 (`Map.groupBy` no disponible), corregido al fijar Node 22.
 - **Cómo probar lo hecho:** `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset && pnpm verify`; `pnpm run env:check` valida el entorno disponible localmente sin mostrar valores.
 
 ## Bloqueos y tareas saltadas
-- **T-010:** el auto-review rechazó `supabase db push --remote` porque cambia el esquema de producción y exigió aprobación explícita; Vercel CLI no tiene una sesión iniciada. La rama `fase-0-base` está subida hasta `6d46218`; `main` sigue en el commit documental inicial.
+- **T-010:** el auto-review rechazó `supabase db push --remote` porque cambia el esquema de producción y exigió aprobación explícita; Vercel CLI no tiene una sesión iniciada. La rama `fase-0-base` está publicada y sincronizada con `origin`; `main` sigue en el commit documental inicial.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
