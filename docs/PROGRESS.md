@@ -2,37 +2,34 @@
 
 ## Estado actual
 - **Fase:** 0
-- **Última tarea terminada:** `T-009b`
-- **Tarea en curso:** `T-010` *(preparación local verificada; paso remoto todavía pendiente)*
-- **Rama actual:** `fase-0-base`
-- **Último commit:** `10825c5` — `WIP(T-010): record verified preview health check`
+- **Última tarea terminada:** `T-010`
+- **Tarea en curso:** ninguna; Fase 0 cerrada y revisada
+- **Rama actual:** `main`
+- **Último commit de implementación:** `f166d92` — `WIP(T-010): record phase review and onboarding prerequisite` (Fase 0 fusionada y publicada; esta actualización documenta el cierre)
 - **Herramienta y modelo de la última sesión:** Codex — verificación de despliegue y hardening de Fase 0
 
 ## Siguiente paso exacto
-Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md`:
-1. Repetir `/api/health` en el Preview más reciente de `fase-0-base` después del redeploy de variables. El Preview anterior respondió correctamente. La Production `https://onzitas.vercel.app/api/health` devolvió 404 porque seguía en el commit documental de `main` (`aedfab7`).
-2. Hacer la revisión ciega de cierre de Fase 0 y mantener `pnpm verify` verde. La revisión ya confirmó que el hallazgo de bootstrap RLS pertenece al onboarding aún no implementado, así que no bloquea por sí solo la fusión de Fase 0; debe quedar como requisito de T-011. Luego, al confirmar el redeploy Preview, fusionar `fase-0-base` → `main`, esperar el build automático de Production, comprobar `/api/health` y el login, marcar `[x]` en **T-010** y abrir `fase-1-perfil` (`T-011`).
+Iniciar Fase 1 en `fase-1-perfil` con **T-011** después de revisar este relevo. Antes/durante onboarding, implementar el bootstrap inicial autenticado y atómico indicado abajo, sin debilitar RLS.
 
 ## Variables de entorno de `T-010`
-- `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app` — el dueño informó que las seis variables ya están creadas en los tres entornos; verificar que el valor sea correcto en Production.
+- `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app` — dominio asignado al despliegue Production; el dueño informó que las seis variables están creadas en Production, Preview y Development.
 - `NEXT_PUBLIC_SUPABASE_URL=https://uvhhsxqcvwztpkwurnak.supabase.co` — el Preview confirmó conexión a Supabase remoto.
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` o `NEXT_PUBLIC_SUPABASE_ANON_KEY` — el Preview confirmó que la clave pública configurada permite conectar.
-- `SUPABASE_SERVICE_ROLE_KEY` — el dueño informó que está configurada en Vercel en los tres entornos; el endpoint de salud no valida su valor.
-- `CRON_SECRET` — el dueño informó que está configurada en Vercel en los tres entornos; el endpoint de salud no valida su valor.
+- `SUPABASE_SERVICE_ROLE_KEY` — el dueño informó que está configurada como Secret en Vercel para Production, Preview y Development; el valor queda oculto tras guardarlo y `/api/health` no valida su valor directamente.
+- `CRON_SECRET` — el dueño informó que está configurada en Vercel para Production, Preview y Development; `/api/health` no valida su valor directamente.
 - `MESSAGE_PROVIDER=simulator` — el endpoint de salud devolvió `simulator`.
 - `PROJECT_REF=uvhhsxqcvwztpkwurnak` — CLI enlazado; `000`–`030` están aplicadas en el remoto.
 
-## Trabajo a medias (diff mocho)
-- **Commits WIP:** rama `fase-0-base` publicada y sincronizada con `origin`; incluye `99fd6d1` (workflow manual), `222b672` (Node 22), `f5bf589` (migración `030` y pruebas) y las actualizaciones de estado de despliegue/CI.
-- **Archivos tocados:** `.github/workflows/verify.yml`, `package.json`, migración de hardening `supabase/migrations/20261206003000_phase0_security_and_spec_hardening.sql`, pruebas RLS de Storage y documentación T-010; la preparación de entorno y health check está en WIP anteriores.
-- **Estado comprobado el 2026-12-07:** `fase-0-base` está sincronizada con `origin` en `10825c5`; `main` está en `aedfab7` (documentación inicial). `pnpm verify` pasó completo: arquitectura, lint, tipos, 33 pruebas unitarias, 21 pgTAP/RLS, 2 de integración y build. Después de aplicar la migración `030`, `supabase migration list --remote` confirma `000`–`030` aplicadas. La Production `https://onzitas.vercel.app/api/health` devuelve HTTP 404 (`NOT_FOUND`). El Preview había respondido correctamente antes de la última actualización de secretos; la URL de Preview está protegida por Vercel SSO desde verificadores externos, por lo que falta confirmar el redeploy reciente desde el navegador del dueño.
+## Detalles y límites comprobados
+- Los commits `99fd6d1` (workflow manual), `222b672` (Node 22), `f5bf589` (migración `030` y pruebas) y demás WIP de T-010 quedaron integrados en `main` al fusionar Fase 0.
+- **Cierre verificado el 2026-12-07:** `fase-0-base` fue fusionada a `main`; el commit `f166d92` tiene despliegue Vercel **Production Ready** y asigna `onzitas.vercel.app`. Desde el navegador autenticado se comprobó que la portada y `/login` cargan, y `https://onzitas.vercel.app/api/health` devuelve `{"ok":true,"brand":"OnZitas","messageProvider":"simulator","supabaseConfigured":true,"supabaseConnected":true}`. `supabase migration list --remote` confirmó las migraciones `000`–`030` aplicadas. La revisión ciega de fase y `pnpm verify` quedaron en verde (33 unitarias, 21 pgTAP/RLS, 2 integración y build). El inicio de sesión con correo no se completó: el dueño debe enviar el enlace mágico y verificar `/hoy` cuando quiera probar el flujo autenticado.
 - **Variables:** el dueño informó que configuró las seis en Production, Preview y Development; la captura confirma `SUPABASE_SERVICE_ROLE_KEY` con tipo Secret y All Environments. `pnpm run env:check` local reporta ausentes `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CRON_SECRET`, lo cual afecta solo al entorno local y no permite comprobar los valores remotos. `/api/health` valida conexión pública a Supabase, pero no comprueba directamente `SUPABASE_SERVICE_ROLE_KEY` ni `CRON_SECRET`.
 - **CI:** el run manual `47900974976` terminó correctamente; el check anterior de `888ebe5` falló con Vitest 5 bajo Node 20 (`Map.groupBy` no disponible), corregido al fijar Node 22.
 - **Dependencia identificada para T-011:** la revisión ciega observó que `owns_business()` exige una fila existente de `professionals`, por lo que no se puede crear el primer `business`/`professional` directamente con las políticas RLS actuales. El diff de Fase 0 no implementa onboarding y el revisor confirmó que esto no bloquea su fusión; antes o durante T-011 hay que implementar el bootstrap inicial de forma autenticada y atómica, preservando RLS, y cubrirlo con pruebas SQL/RLS. No se debe abrir una policy genérica que permita altas arbitrarias.
 - **Cómo probar lo hecho:** `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset && pnpm verify`; `pnpm run env:check` valida el entorno disponible localmente sin mostrar valores.
 
 ## Bloqueos y tareas saltadas
-- **T-010:** no quedan migraciones pendientes en Supabase remoto. La Production sigue apuntando al commit documental inicial de `main`; falta revisión de fase, merge y validación en la URL final. No se necesita Vercel CLI para la validación que el dueño realiza en el Dashboard. La rama `fase-0-base` está publicada y sincronizada con `origin`.
+- **T-010:** completada según su AC. Producción (`main`) y Supabase remoto están alineados; la validación de health confirma conexión a la base. No se validó por separado el funcionamiento de `SUPABASE_SERVICE_ROLE_KEY` ni `CRON_SECRET` porque el endpoint no las consume/comprueba. El flujo de login solo se comprobó hasta la pantalla; falta que el dueño envíe un enlace mágico para validar `/hoy`.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -53,6 +50,7 @@ Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md
 - `2026-12-07` — Codex — Revisión de alineación — Git local y `origin/fase-0-base` coinciden en `10825c5`; `main` sigue en `aedfab7`. `pnpm verify` completo pasa (33 unitarias, 21 pgTAP/RLS, 2 integración y build); Supabase remoto confirma `030` pendiente; Production `/api/health` devuelve 404. El Preview reciente requiere una nueva comprobación desde navegador por SSO.
 - `2026-12-07` — Codex — Migración remota — Con autorización del dueño, se aplicó `20261206003000_phase0_security_and_spec_hardening.sql`; `supabase migration list --remote` confirma ahora `000`–`030` aplicadas. No se cambió el código ni se desplegó Production.
 - `2026-12-07` — Revisión independiente ciega — No halló un flujo de onboarding inicial en el diff de Fase 0; el bootstrap bloqueado por el modelo RLS se registra como requisito de T-011 y no como impedimento para fusionar esta fase.
+- `2026-12-07` — Cierre T-010 — `main` está desplegada como Production en `https://onzitas.vercel.app`; portada, `/login` y `/api/health` verificados desde Chrome. Health devuelve `ok=true` y `supabaseConnected=true`; migraciones remotas `000`–`030` aplicadas; `pnpm verify` verde; revisión ciega completada. Login hasta `/hoy` queda pendiente de que el dueño envíe el enlace mágico.
 
 ## Bitácora (la más reciente arriba)
 - `2026-12-07` — `WIP(T-010)` — Commits `99fd6d1` / `f49edad` habilitan y lanzan verificación manual en GitHub Actions; run `47900974976` terminó en verde.
