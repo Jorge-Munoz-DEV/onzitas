@@ -1,24 +1,36 @@
 import { z } from 'zod';
 
-const deploymentEnvSchema = z.object({
-  NEXT_PUBLIC_APP_URL: z.string().url('NEXT_PUBLIC_APP_URL debe ser una URL válida (https://...).'),
-  NEXT_PUBLIC_SUPABASE_URL: z
-    .string()
-    .url('NEXT_PUBLIC_SUPABASE_URL debe ser la URL HTTPS de tu proyecto Supabase.'),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z
-    .string()
-    .min(20, 'NEXT_PUBLIC_SUPABASE_ANON_KEY es obligatoria.'),
-  SUPABASE_SERVICE_ROLE_KEY: z
-    .string()
-    .min(20, 'SUPABASE_SERVICE_ROLE_KEY es obligatoria en servidor.'),
-  CRON_SECRET: z
-    .string()
-    .min(32, 'CRON_SECRET debe tener al menos 32 caracteres aleatorios.'),
-  MESSAGE_PROVIDER: z.enum(['simulator', 'whatsapp_cloud']).default('simulator'),
-});
+const deploymentEnvSchema = z
+  .object({
+    NEXT_PUBLIC_APP_URL: z
+      .string()
+      .url('NEXT_PUBLIC_APP_URL debe ser una URL válida (https://...).'),
+    NEXT_PUBLIC_SUPABASE_URL: z
+      .string()
+      .url('NEXT_PUBLIC_SUPABASE_URL debe ser la URL HTTPS de tu proyecto Supabase.'),
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(15).optional(),
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(15).optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z
+      .string()
+      .min(20, 'SUPABASE_SERVICE_ROLE_KEY es obligatoria en servidor.'),
+    CRON_SECRET: z
+      .string()
+      .min(32, 'CRON_SECRET debe tener al menos 32 caracteres aleatorios.'),
+    MESSAGE_PROVIDER: z.enum(['simulator', 'whatsapp_cloud']).default('simulator'),
+  })
+  .refine(
+    (data) =>
+      Boolean(data.NEXT_PUBLIC_SUPABASE_ANON_KEY || data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
+    {
+      path: ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'],
+      message:
+        'Configura NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY o NEXT_PUBLIC_SUPABASE_ANON_KEY.',
+    },
+  );
 
 const leakedKeys = [
   'NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY',
+  'NEXT_PUBLIC_SUPABASE_SECRET_KEY',
   'NEXT_PUBLIC_CRON_SECRET',
   'NEXT_PUBLIC_WHATSAPP_ACCESS_TOKEN',
   'NEXT_PUBLIC_WHATSAPP_WEBHOOK_VERIFY_TOKEN',

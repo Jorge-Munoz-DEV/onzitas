@@ -6,26 +6,39 @@ import { parsePublicEnv, requireDeploymentPublicEnv } from './env';
 import { parseServerEnv, requireProductionServerEnv } from './server-env';
 
 describe('Environment Zod validation (T-010)', () => {
-  it('parses local defaults cleanly and requires Supabase keys for remote deployment', () => {
+  it('parses local defaults cleanly and accepts either PUBLISHABLE_KEY or ANON_KEY for remote deployment', () => {
     const local = parsePublicEnv({});
     expect(local.NEXT_PUBLIC_APP_URL).toBe('http://localhost:3000');
     expect(local.NEXT_PUBLIC_SUPABASE_URL).toBeUndefined();
 
     expect(() => requireDeploymentPublicEnv({})).toThrow();
 
-    const remote = requireDeploymentPublicEnv({
+    const remoteWithAnon = requireDeploymentPublicEnv({
       NEXT_PUBLIC_APP_URL: 'https://onzitas.co',
       NEXT_PUBLIC_SUPABASE_URL: 'https://xyzcompany.supabase.co',
       NEXT_PUBLIC_SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.valid-anon-token',
     });
-    expect(remote.appUrl).toBe('https://onzitas.co');
-    expect(remote.url).toBe('https://xyzcompany.supabase.co');
+    expect(remoteWithAnon.appUrl).toBe('https://onzitas.co');
+    expect(remoteWithAnon.url).toBe('https://xyzcompany.supabase.co');
+
+    const remoteWithPublishable = requireDeploymentPublicEnv({
+      NEXT_PUBLIC_APP_URL: 'https://onzitas.vercel.app',
+      NEXT_PUBLIC_SUPABASE_URL: 'https://xyzcompany.supabase.co',
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example_public_key_value',
+    });
+    expect(remoteWithPublishable.anonKey).toBe('sb_publishable_example_public_key_value');
   });
 
   it('rejects any server secret accidentally prefixed with NEXT_PUBLIC_', () => {
     expect(() =>
       parsePublicEnv({
         NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY: 'leaked-service-role-secret',
+      }),
+    ).toThrow(/NEXT_PUBLIC_/);
+
+    expect(() =>
+      parsePublicEnv({
+        NEXT_PUBLIC_SUPABASE_SECRET_KEY: 'sb_secret_leaked',
       }),
     ).toThrow(/NEXT_PUBLIC_/);
 
