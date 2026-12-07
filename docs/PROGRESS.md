@@ -2,20 +2,20 @@
 
 ## Estado actual
 - **Fase:** 0
-- **Última tarea terminada:** `T-009`
-- **Tarea en curso:** `T-009b`
+- **Última tarea terminada:** `T-009b`
+- **Tarea en curso:** `T-010`
 - **Rama actual:** `fase-0-base`
-- **Último commit de tarea:** `T-009: add PWA webmanifest, icons, service worker, and mobile panel shell`
-- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — ejecución de T-009
+- **Último commit de tarea:** `T-009b: add interactive 5-screen mockups with empty, skeleton, and vertical switcher`
+- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — ejecución de T-009b
 
 ## Siguiente paso exacto
-Implementar **T-009b**: maquetas estáticas interactivas de las 5 pantallas clave según `SPEC` §12 (`Hoy`, `Cola`, `Atención en curso`, `Landing pública` y `Reservar`) consumiendo `copy.ts` y `theme.ts`, incluyendo estados vacíos accionables y skeletons.
+Implementar la preparación local completa de **T-010** (`.env.example`, validación Zod de variables públicas y `server-only`, guía de conexión/despliegue en Vercel + Supabase remoto y listado exacto de claves requeridas del dueño).
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno
-- **Archivos tocados:** ninguno pendiente; T-009 está completo y comprometido.
-- **Qué falta:** nada de T-009.
-- **Cómo probar lo hecho:** `pnpm verify` y `pnpm test:e2e` verifican el manifiesto PWA, iconos PNG, `/sw.js` y navegación del shell móvil sin errores de consola.
+- **Archivos tocados:** ninguno pendiente; T-009b está completo y comprometido.
+- **Qué falta:** nada de T-009b.
+- **Cómo probar lo hecho:** abrir `/admin/maquetas` o correr `pnpm test:e2e` y `pnpm verify`.
 
 ## Bloqueos y tareas saltadas
 - Ninguno.
@@ -30,8 +30,10 @@ Implementar **T-009b**: maquetas estáticas interactivas de las 5 pantallas clav
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-007` — contratos `Clock`, `FileStorage` (≤ 2 MB, JPEG/PNG/WebP, rutas seguras por `uuid`) y `MessageProvider` en `src/core/`; `SystemClock`, `FakeClock`, `InMemoryFileStorage`, `SupabaseFileStorage`, `SimulatorMessageProvider` y migración de bucket `public-media` con RLS por tenant; pruebas unitarias, pgTAP e integración en verde.
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-008` — contrato `VerticalDefinition` (`manifest.ts`, `copy.ts`, `theme.ts`), `registry.ts`, verticales `barber` y `demo_minimal`, decisión `D-010` y suite automática de contrato (55+ claves de copy, 6 plantillas WhatsApp con `BAJA` y 13 pares de contraste WCAG AA ≥ 4.5:1) en verde.
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-009` — `manifest.webmanifest` conectado a `BRAND`, iconos PNG (192/512/180), `/sw.js` registrado y `PanelShell` móvil (`max-w-[480px]`) con cápsula inferior flotante oscura (`Hoy`, `Agenda`, `(+)`, `Servicios`, `Perfil`); pruebas unitarias, E2E y `pnpm verify` en verde.
+- `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-009b` — 5 maquetas interactivas en `/admin/maquetas` (`Hoy`, `Cola`, `Atención en curso`, `Landing pública` y `Reservar`) con selector de vertical y estados poblado/vacío/skeleton; zonas táctiles ≥ 48 px verificadas en Playwright móvil y `pnpm verify` en verde.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-07` — `T-009b` — Las 5 maquetas clave interactivas en `/admin/maquetas` consumiendo `copy.ts` y `theme.ts`, estados vacíos accionables, skeletons, zonas táctiles ≥ 48 px y conmutador de vertical en vivo.
 - `2026-12-07` — `T-009` — PWA instalable (`manifest.webmanifest`, iconos PNG y service worker mínimo) + shell móvil del panel con menú inferior flotante oscuro y modal rápido `(+)`.
 - `2026-12-07` — `T-008` — Contrato `VerticalDefinition`, registro tipado, vertical `barber` completa, `demo_minimal` de prueba y suite automática de copys, plantillas y contraste WCAG AA.
 - `2026-12-07` — `T-007` — Contratos puros `Clock`, `FileStorage` y `MessageProvider` + adaptadores reales/dobles + bucket `public-media` con RLS por `uuid` de negocio y suite de integración contra Supabase local.

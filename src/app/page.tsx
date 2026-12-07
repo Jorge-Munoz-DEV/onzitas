@@ -28,6 +28,12 @@ export default function HomePage() {
           >
             Abrir panel profesional
           </Link>
+          <Link
+            href="/admin/maquetas"
+            className="inline-flex min-h-12 items-center justify-center rounded-pill bg-surface-muted px-6 py-3 text-sm font-semibold text-ink ring-1 ring-border/30 transition-colors"
+          >
+            Explorar maquetas interactivas
+          </Link>
         </div>
       </section>
     </main>
