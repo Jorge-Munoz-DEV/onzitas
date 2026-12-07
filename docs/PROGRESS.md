@@ -11,26 +11,26 @@
 ## Siguiente paso exacto
 Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md`:
 1. Obtener aprobación explícita para aplicar la migración `20261206003000_phase0_security_and_spec_hardening.sql` a producción. `supabase migration list --remote` confirma `000`, `010` y `020` aplicadas; `030` está pendiente.
-2. Iniciar sesión en Vercel CLI y confirmar las seis variables de Production/Preview; el check de Vercel reporta deployment completado para `fase-0-base`, pero la URL de producción `/api/health` aún devuelve 404 y falta validar el login.
+2. Confirmar en Vercel las seis variables de Production/Preview/Development y promover la aplicación de `fase-0-base` a Production. El proyecto ya quedó con Framework Preset `Next.js`; el Preview de `fase-0-base` respondió correctamente en `/api/health` con `supabaseConnected: true`. La Production actual aún corresponde al commit documental de `main` (`aedfab7`) y falta validar su URL y el login.
 3. Tras la revisión ciega obligatoria y `pnpm verify` verde, marcar `[x]` en **T-010**, fusionar `fase-0-base` → `main` y abrir `fase-1-perfil` (`T-011`).
 
-## Variables que debe entregar el dueño para cerrar `T-010`
-- `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app` — valor conocido; verificarlo en Vercel Production y Preview.
-- `NEXT_PUBLIC_SUPABASE_URL=https://uvhhsxqcvwztpkwurnak.supabase.co` — valor conocido; verificarlo en Vercel Production y Preview.
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` o `NEXT_PUBLIC_SUPABASE_ANON_KEY` — clave pública proporcionada; confirmar nombre y presencia en Vercel.
-- `SUPABASE_SERVICE_ROLE_KEY` — confirmar en Vercel como variable de servidor, nunca con prefijo `NEXT_PUBLIC_`.
-- `CRON_SECRET` — confirmar en Vercel como variable de servidor y con al menos 32 caracteres.
-- `MESSAGE_PROVIDER=simulator` — valor de arranque del MVP.
+## Variables de entorno de `T-010`
+- `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app` — el dueño informó que las seis variables ya están creadas en los tres entornos; verificar que el valor sea correcto en Production.
+- `NEXT_PUBLIC_SUPABASE_URL=https://uvhhsxqcvwztpkwurnak.supabase.co` — el Preview confirmó conexión a Supabase remoto.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` o `NEXT_PUBLIC_SUPABASE_ANON_KEY` — el Preview confirmó que la clave pública configurada permite conectar.
+- `SUPABASE_SERVICE_ROLE_KEY` — el dueño informó que está configurada en Vercel en los tres entornos; el endpoint de salud no valida su valor.
+- `CRON_SECRET` — el dueño informó que está configurada en Vercel en los tres entornos; el endpoint de salud no valida su valor.
+- `MESSAGE_PROVIDER=simulator` — el endpoint de salud devolvió `simulator`.
 - `PROJECT_REF=uvhhsxqcvwztpkwurnak` — CLI ya enlazado al proyecto; `db push --remote` requiere aprobación explícita.
 
 ## Trabajo a medias (diff mocho)
 - **Commits WIP:** rama `fase-0-base` publicada y sincronizada con `origin`; incluye `99fd6d1` (workflow manual), `222b672` (Node 22), `f5bf589` (migración `030` y pruebas) y las actualizaciones de estado de despliegue/CI.
 - **Archivos tocados:** `.github/workflows/verify.yml`, `package.json`, migración de hardening `supabase/migrations/20261206003000_phase0_security_and_spec_hardening.sql`, pruebas RLS de Storage y documentación T-010; la preparación de entorno y health check está en WIP anteriores.
-- **Qué falta:** migración `030` no aplicada al remoto; Vercel CLI desconectado; `https://onzitas.vercel.app/api/health` responde 404 (`NOT_FOUND`). El check Vercel del commit `6d46218` reporta deployment completado, pero no acredita que la URL de Production sirva la aplicación. `pnpm run env:check` local informa ausentes `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CRON_SECRET`. CI manual `47900974976` terminó correctamente (`pnpm verify` verde); el check anterior de `888ebe5` falló con Vitest 5 en Node 20 (`Map.groupBy` no disponible), corregido al fijar Node 22.
+- **Qué falta:** migración `030` no aplicada al remoto. El dueño confirmó que creó las seis variables en Vercel para Production, Preview y Development. Preview de `fase-0-base` respondió `{"ok":true,"brand":"OnZitas","messageProvider":"simulator","supabaseConfigured":true,"supabaseConnected":true}` en `/api/health`. Eso no valida `SUPABASE_SERVICE_ROLE_KEY` ni `CRON_SECRET`. Production aún está asociada a `main` con solo documentación y hay que desplegar/promover el código de `fase-0-base` antes de validar `https://onzitas.vercel.app/api/health` y login. `pnpm run env:check` local informa ausentes variables porque no están en el entorno local. CI manual `47900974976` terminó correctamente (`pnpm verify` verde); el check anterior de `888ebe5` falló con Vitest 5 en Node 20 (`Map.groupBy` no disponible), corregido al fijar Node 22.
 - **Cómo probar lo hecho:** `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset && pnpm verify`; `pnpm run env:check` valida el entorno disponible localmente sin mostrar valores.
 
 ## Bloqueos y tareas saltadas
-- **T-010:** el auto-review rechazó `supabase db push --remote` porque cambia el esquema de producción y exigió aprobación explícita; Vercel CLI no tiene una sesión iniciada. La rama `fase-0-base` está publicada y sincronizada con `origin`; `main` sigue en el commit documental inicial.
+- **T-010:** el auto-review rechazó `supabase db push --remote` porque cambia el esquema de producción y exigió aprobación explícita. No se necesita Vercel CLI para la validación que el dueño realizó en el Dashboard. La rama `fase-0-base` está publicada y sincronizada con `origin`; `main` sigue en el commit documental inicial.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -47,6 +47,7 @@ Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md
 - `2026-12-07` — Codex — `f5bf589` (`WIP(T-010)`) — Migración de hardening `030` aplicada desde cero en local; 33 Vitest, 21 pgTAP, 2 integración y build pasan. El remoto tiene `000`–`020` y `030` pendiente según CLI; `/api/health` de Production devuelve 404. El auto-review no autorizó aplicar `030` a producción. Commit local listo para subir a `fase-0-base`.
 - `2026-12-07` — Codex — `99fd6d1` (`WIP(T-010)`) — GitHub CI en `888ebe5` falló en Vitest 5 bajo Node 20 por `Map.groupBy`; CI y `engines.node` se elevaron a Node 22 y se agregó `workflow_dispatch` para ejecutar una verificación manual; local `pnpm verify` pasa completo.
 - `2026-12-07` — Codex — `6d46218` — Rama `fase-0-base` subida; CI manual `47900974976` pasa completo y Vercel reporta deployment completado, pero Production `/api/health` responde 404. `main` no se ha fusionado.
+- `2026-12-07` — Codex — Verificación remota de Preview — Tras cambiar Framework Preset de `Other` a `Next.js` y redeplegar `fase-0-base`, el dueño comprobó `/api/health`: `ok=true`, `brand=OnZitas`, `messageProvider=simulator`, `supabaseConfigured=true`, `supabaseConnected=true`. Esto valida Preview y la conexión pública a Supabase; Production, secretos de servidor, login y migración `030` siguen pendientes.
 
 ## Bitácora (la más reciente arriba)
 - `2026-12-07` — `WIP(T-010)` — Commits `99fd6d1` / `f49edad` habilitan y lanzan verificación manual en GitHub Actions; run `47900974976` terminó en verde.
