@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(7);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -16,6 +16,9 @@ insert into public.professionals (id, business_id, user_id, display_name)
 overriding system value values
   (970001, 960001, '30000000-0000-4000-8000-000000000001', 'Media Owner A'),
   (970002, 960002, '40000000-0000-4000-8000-000000000002', 'Media Owner B');
+
+insert into storage.objects (bucket_id, name)
+values ('public-media', 'aaaaaaaa-1111-4111-8111-111111111111/invalid/stray.png');
 
 select is(
   (select file_size_limit from storage.buckets where id = 'public-media'),
@@ -53,6 +56,18 @@ select is(
   (select count(*)::integer from storage.objects where bucket_id = 'public-media' and name = 'aaaaaaaa-1111-4111-8111-111111111111/avatar/photo.png'),
   1,
   'tenant B cannot delete tenant A media objects'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '30000000-0000-4000-8000-000000000001', true);
+select set_config('storage.allow_delete_query', 'true', true);
+delete from storage.objects where bucket_id = 'public-media' and name = 'aaaaaaaa-1111-4111-8111-111111111111/invalid/stray.png';
+reset role;
+
+select is(
+  (select count(*)::integer from storage.objects where bucket_id = 'public-media' and name = 'aaaaaaaa-1111-4111-8111-111111111111/invalid/stray.png'),
+  1,
+  'tenant owner cannot delete an object with an invalid media path'
 );
 
 set local role anon;

@@ -3,34 +3,34 @@
 ## Estado actual
 - **Fase:** 0
 - **Última tarea terminada:** `T-009b`
-- **Tarea en curso:** `T-010` *(preparación local 100 % terminada; pendiente de claves remotas del dueño)*
+- **Tarea en curso:** `T-010` *(preparación local verificada; paso remoto todavía pendiente)*
 - **Rama actual:** `fase-0-base`
-- **Último commit de tarea:** `WIP(T-010): prepare Zod env validation, .env.example, health check, and remote setup guide`
-- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — ejecución de `T-006`, `T-007`, `T-008`, `T-009`, `T-009b` y preparación completa de `T-010`
+- **Último commit de tarea:** `WIP(T-010): qualify pgcrypto schema in initial migration for remote Postgres 17`
+- **Herramienta y modelo de la última sesión:** Codex — verificación de despliegue y hardening de Fase 0
 
 ## Siguiente paso exacto
-Completar el paso asistido de **T-010** en cuanto el dueño entregue o configure las variables remotas siguiendo `docs/playbooks/deploy-t010.md`:
-1. Empujar migraciones al proyecto remoto de Supabase (`supabase link` + `supabase db push`).
-2. Configurar las variables en Vercel y verificar `GET https://<dominio>/api/health` (`supabaseConnected: true`) + login por enlace mágico.
-3. Marcar `[x]` en **T-010**, hacer revisión ciega de cierre de Fase 0, fusionar `fase-0-base` → `main` y abrir `fase-1-perfil` (`T-011`).
+Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md`:
+1. Revisar y aprobar la migración `20261206003000_phase0_security_and_spec_hardening.sql`, pendiente en remoto. `supabase migration list --remote` confirma `000`, `010` y `020` aplicadas; `030` está pendiente y el dry-run solo propone `030`.
+2. Iniciar sesión en Vercel CLI y confirmar las seis variables de Production/Preview; desplegar `fase-0-base` y validar `/api/health` y el login.
+3. Tras la revisión ciega obligatoria y `pnpm verify` verde, marcar `[x]` en **T-010**, fusionar `fase-0-base` → `main` y abrir `fase-1-perfil` (`T-011`).
 
 ## Variables que debe entregar el dueño para cerrar `T-010`
-- `NEXT_PUBLIC_APP_URL` — URL pública HTTPS del despliegue en Vercel (ej. `https://onzitas.vercel.app` o `https://onzitas.co`).
-- `NEXT_PUBLIC_SUPABASE_URL` — URL HTTPS del proyecto remoto de Supabase (`https://<project-ref>.supabase.co`).
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — clave `anon` / `publishable` del proyecto remoto de Supabase.
-- `SUPABASE_SERVICE_ROLE_KEY` — clave `service_role` de Supabase (**exclusiva de servidor, jamás `NEXT_PUBLIC_`**).
-- `CRON_SECRET` — secreto aleatorio de mínimo 32 caracteres (`openssl rand -hex 32`, **exclusivo de servidor**).
-- `MESSAGE_PROVIDER` — `simulator` para el arranque del MVP.
-- Además, `PROJECT_REF` (y contraseña de BD si se ejecuta desde CLI) para `supabase link` + `supabase db push`.
+- `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app` — valor conocido; verificarlo en Vercel Production y Preview.
+- `NEXT_PUBLIC_SUPABASE_URL=https://uvhhsxqcvwztpkwurnak.supabase.co` — valor conocido; verificarlo en Vercel Production y Preview.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` o `NEXT_PUBLIC_SUPABASE_ANON_KEY` — clave pública proporcionada; confirmar nombre y presencia en Vercel.
+- `SUPABASE_SERVICE_ROLE_KEY` — confirmar en Vercel como variable de servidor, nunca con prefijo `NEXT_PUBLIC_`.
+- `CRON_SECRET` — confirmar en Vercel como variable de servidor y con al menos 32 caracteres.
+- `MESSAGE_PROVIDER=simulator` — valor de arranque del MVP.
+- `PROJECT_REF=uvhhsxqcvwztpkwurnak` — CLI ya enlazado al proyecto; `db push --remote` requiere aprobación explícita.
 
 ## Trabajo a medias (diff mocho)
-- **Commit WIP:** `WIP(T-010): prepare Zod env validation, .env.example, health check, and remote setup guide`
-- **Archivos tocados:** `.env.example`, `src/config/env.ts`, `src/config/server-env.ts`, `src/config/env.test.ts`, `src/app/api/health/route.ts`, `scripts/verify-env.mjs`, `docs/playbooks/deploy-t010.md`, `e2e/home.spec.ts`, `package.json`.
-- **Qué falta:** únicamente vincular el proyecto remoto de Supabase y la URL remota de Vercel con las credenciales del dueño.
-- **Cómo probar lo hecho:** `pnpm verify`, `pnpm test:e2e` y `pnpm run env:check`.
+- **Commit WIP:** `888ebe5` más la migración `030` que se incluirá en el siguiente WIP T-010.
+- **Archivos tocados:** migración de hardening `supabase/migrations/20261206003000_phase0_security_and_spec_hardening.sql`, prueba de borrado de Storage y ajustes de T-010 en la guía y este progreso; la preparación de entorno, health check y dependencias ya está en los WIP anteriores.
+- **Qué falta:** migración `030` no aplicada al remoto; Vercel CLI desconectado; Production `/api/health` responde 404 porque el despliegue visible viene de `main` (solo documentación); `pnpm run env:check` local informa ausentes `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CRON_SECRET`.
+- **Cómo probar lo hecho:** `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset && pnpm verify`; `pnpm run env:check` valida el entorno disponible localmente sin mostrar valores.
 
 ## Bloqueos y tareas saltadas
-- **T-010 (bloqueo externo esperado):** esperando credenciales de Vercel y Supabase remoto del dueño para ejecutar el vínculo remoto y cerrar Fase 0.
+- **T-010:** el auto-review rechazó `supabase db push --remote` porque cambia el esquema de producción y exigió aprobación explícita; Vercel CLI no tiene una sesión iniciada. La rama `fase-0-base` está sincronizada hasta `888ebe5`; `main` sigue en el commit documental inicial.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -44,8 +44,10 @@ Completar el paso asistido de **T-010** en cuanto el dueño entregue o configure
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-009` — `manifest.webmanifest` conectado a `BRAND`, iconos PNG (192/512/180), `/sw.js` registrado y `PanelShell` móvil (`max-w-[480px]`) con cápsula inferior flotante oscura (`Hoy`, `Agenda`, `(+)`, `Servicios`, `Perfil`); pruebas unitarias, E2E y `pnpm verify` en verde.
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-009b` — 5 maquetas interactivas en `/admin/maquetas` (`Hoy`, `Cola`, `Atención en curso`, `Landing pública` y `Reservar`) con selector de vertical y estados poblado/vacío/skeleton; zonas táctiles ≥ 48 px verificadas en Playwright móvil y `pnpm verify` en verde.
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `WIP(T-010)` — `.env.example`, validación Zod (`env.ts` + `server-env.ts` con bloqueo anti-fuga `NEXT_PUBLIC_*`), `pnpm env:check`, `GET /api/health` y guía `docs/playbooks/deploy-t010.md` listos y verificados en local (`pnpm verify` y `pnpm test:e2e` en verde).
+- `2026-12-07` — Codex — `WIP(T-010)` — Migración de hardening `030` aplicada desde cero en local; 33 Vitest, 21 pgTAP, 2 integración y build pasan. El remoto tiene `000`–`020` y `030` pendiente según CLI; `/api/health` de Production devuelve 404. El auto-review no autorizó aplicar `030` a producción.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-07` — `WIP(T-010)` — Hardening tenant/Storage validado en local; migración `030` pendiente en remoto, `/api/health` Production 404 y Vercel CLI sin sesión.
 - `2026-12-07` — `WIP(T-010)` — Validación Zod de entorno público/servidor, `.env.example`, `/api/health`, `scripts/verify-env.mjs` y guía de despliegue `docs/playbooks/deploy-t010.md` listos a la espera de claves remotas del dueño.
 - `2026-12-07` — `T-009b` — Las 5 maquetas clave interactivas en `/admin/maquetas` consumiendo `copy.ts` y `theme.ts`, estados vacíos accionables, skeletons, zonas táctiles ≥ 48 px y conmutador de vertical en vivo.
 - `2026-12-07` — `T-009` — PWA instalable (`manifest.webmanifest`, iconos PNG y service worker mínimo) + shell móvil del panel con menú inferior flotante oscuro y modal rápido `(+)`.

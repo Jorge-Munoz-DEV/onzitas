@@ -10,7 +10,7 @@ Configura estas variables en **Vercel → Project Settings → Environment Varia
 | --- | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Público | URL final HTTPS en Vercel (ej. `https://onzitas.vercel.app` o `https://onzitas.co`) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Público | Project URL del proyecto remoto de Supabase (`https://<project-ref>.supabase.co`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Público | Clave `anon` / `publishable` del proyecto remoto de Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Público | Clave publishable del proyecto remoto; `NEXT_PUBLIC_SUPABASE_ANON_KEY` sigue admitida como alternativa heredada |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Solo servidor** | Clave `service_role` de Supabase (**jamás** con prefijo `NEXT_PUBLIC_`) |
 | `CRON_SECRET` | **Solo servidor** | Cadena aleatoria de al menos 32 caracteres (`openssl rand -hex 32`) |
 | `MESSAGE_PROVIDER` | **Solo servidor** | `simulator` en el arranque del MVP (`whatsapp_cloud` se activa en `T-037`) |
