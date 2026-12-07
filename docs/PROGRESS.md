@@ -5,7 +5,7 @@
 - **Última tarea terminada:** `T-009b`
 - **Tarea en curso:** `T-010` *(preparación local verificada; paso remoto todavía pendiente)*
 - **Rama actual:** `fase-0-base`
-- **Último commit de tarea:** `f5bf589` — `WIP(T-010): harden tenant constraints and media policies`
+- **Último commit de tarea:** `222b672` — `WIP(T-010): require Node 22 in CI`
 - **Herramienta y modelo de la última sesión:** Codex — verificación de despliegue y hardening de Fase 0
 
 ## Siguiente paso exacto
@@ -24,8 +24,8 @@ Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md
 - `PROJECT_REF=uvhhsxqcvwztpkwurnak` — CLI ya enlazado al proyecto; `db push --remote` requiere aprobación explícita.
 
 ## Trabajo a medias (diff mocho)
-- **Commit WIP:** `f5bf589` — `WIP(T-010): harden tenant constraints and media policies` (incluye la migración `030`).
-- **Archivos tocados:** migración de hardening `supabase/migrations/20261206003000_phase0_security_and_spec_hardening.sql`, prueba de borrado de Storage y ajustes de T-010 en la guía y este progreso; la preparación de entorno, health check y dependencias ya está en los WIP anteriores.
+- **Commit WIP:** `222b672` — `WIP(T-010): require Node 22 in CI`; el commit `f5bf589` contiene la migración `030` y pruebas.
+- **Archivos tocados:** `.github/workflows/verify.yml`, `package.json`, migración de hardening `supabase/migrations/20261206003000_phase0_security_and_spec_hardening.sql`, pruebas RLS de Storage y documentación T-010; la preparación de entorno y health check está en WIP anteriores.
 - **Qué falta:** migración `030` no aplicada al remoto; Vercel CLI desconectado; Production `/api/health` responde 404 porque el despliegue visible viene de `main` (solo documentación); `pnpm run env:check` local informa ausentes `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CRON_SECRET`. El check CI de `888ebe5` falló porque ejecutó Vitest 5 en Node 20 (`Map.groupBy` no disponible); se actualizó CI y `engines.node` a Node 22, falta observar el nuevo run.
 - **Cómo probar lo hecho:** `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset && pnpm verify`; `pnpm run env:check` valida el entorno disponible localmente sin mostrar valores.
 
@@ -45,9 +45,10 @@ Completar el paso asistido de **T-010** siguiendo `docs/playbooks/deploy-t010.md
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-009b` — 5 maquetas interactivas en `/admin/maquetas` (`Hoy`, `Cola`, `Atención en curso`, `Landing pública` y `Reservar`) con selector de vertical y estados poblado/vacío/skeleton; zonas táctiles ≥ 48 px verificadas en Playwright móvil y `pnpm verify` en verde.
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `WIP(T-010)` — `.env.example`, validación Zod (`env.ts` + `server-env.ts` con bloqueo anti-fuga `NEXT_PUBLIC_*`), `pnpm env:check`, `GET /api/health` y guía `docs/playbooks/deploy-t010.md` listos y verificados en local (`pnpm verify` y `pnpm test:e2e` en verde).
 - `2026-12-07` — Codex — `f5bf589` (`WIP(T-010)`) — Migración de hardening `030` aplicada desde cero en local; 33 Vitest, 21 pgTAP, 2 integración y build pasan. El remoto tiene `000`–`020` y `030` pendiente según CLI; `/api/health` de Production devuelve 404. El auto-review no autorizó aplicar `030` a producción. Commit local listo para subir a `fase-0-base`.
-- `2026-12-07` — Codex — `WIP(T-010)` — GitHub CI en `888ebe5` falló en Vitest 5 bajo Node 20 por `Map.groupBy`; CI y `engines.node` se elevaron a Node 22. La verificación local completa vuelve a pasar; falta CI tras publicar esta corrección.
+- `2026-12-07` — Codex — `222b672` (`WIP(T-010)`) — GitHub CI en `888ebe5` falló en Vitest 5 bajo Node 20 por `Map.groupBy`; CI y `engines.node` se elevaron a Node 22. La verificación local completa vuelve a pasar; falta CI tras publicar esta corrección.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-07` — `WIP(T-010)` — Commit `222b672` eleva Node de CI a 22 tras fallo de Vitest 5 en Node 20; `pnpm verify` vuelve a pasar localmente.
 - `2026-12-07` — `WIP(T-010)` — Commit `f5bf589` con hardening tenant/Storage validado localmente; migración `030` pendiente en remoto, `/api/health` Production 404 y Vercel CLI sin sesión.
 - `2026-12-07` — `WIP(T-010)` — Validación Zod de entorno público/servidor, `.env.example`, `/api/health`, `scripts/verify-env.mjs` y guía de despliegue `docs/playbooks/deploy-t010.md` listos a la espera de claves remotas del dueño.
 - `2026-12-07` — `T-009b` — Las 5 maquetas clave interactivas en `/admin/maquetas` consumiendo `copy.ts` y `theme.ts`, estados vacíos accionables, skeletons, zonas táctiles ≥ 48 px y conmutador de vertical en vivo.
