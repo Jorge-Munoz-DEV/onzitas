@@ -2,20 +2,20 @@
 
 ## Estado actual
 - **Fase:** 0
-- **Última tarea terminada:** `T-005`
-- **Tarea en curso:** `T-006`
+- **Última tarea terminada:** `T-006`
+- **Tarea en curso:** `T-007`
 - **Rama actual:** `fase-0-base`
-- **Último commit de tarea:** `e80c0c3` — `T-005: add tenant RLS and public RPCs`
-- **Herramienta y modelo de la última sesión:** Codex — ejecución de T-005
+- **Último commit de tarea:** `T-006: add magic link auth, callback, private route guard, and sign-out`
+- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — ejecución de T-006
 
 ## Siguiente paso exacto
-Implementar **T-006**: login por enlace mágico con Supabase Auth, callback de sesión, middleware/guardia de rutas privadas y botón de salir.
+Implementar **T-007**: contratos en `src/core/` e implementaciones en `src/adapters/` para `FileStorage` (Supabase Storage con validación ≤ 2 MB y MIME de imagen), `Clock` (`SystemClock` y `FakeClock`) y `MessageProvider` (`SimulatorMessageProvider`).
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno
-- **Archivos tocados:** ninguno pendiente; T-005 está completo y comprometido.
-- **Qué falta:** nada de T-005.
-- **Cómo probar lo hecho:** `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset` aplica las migraciones; `pnpm verify` ejecuta también la suite SQL RLS.
+- **Archivos tocados:** ninguno pendiente; T-006 está completo y comprometido.
+- **Qué falta:** nada de T-006.
+- **Cómo probar lo hecho:** `pnpm verify` y `pnpm test:e2e` validan el flujo completo de enlace mágico contra Supabase local y Mailpit.
 
 ## Bloqueos y tareas saltadas
 - Ninguno.
@@ -26,8 +26,10 @@ Implementar **T-006**: login por enlace mágico con Supabase Auth, callback de s
 - `2026-12-06` — Codex — `T-003` — reglas automáticas de lenguaje vertical y aislamiento de imports en `src/core/`; `pnpm verify` pasa y las pruebas semilla verifican que cada regla detecta infracciones.
 - `2026-12-06` — Codex — `T-004` — migración inicial con las 17 tablas, extensiones, restricciones, índices, timestamps, triggers y RLS habilitado; `supabase db reset` y `pnpm verify` pasan.
 - `2026-12-06` — Codex — `T-005` — RLS por negocio en las 17 tablas, RPC públicas limitadas por `slug`/`access_token`, 14 pruebas SQL pgTAP, `test:db` integrado en `pnpm verify` y CI con Supabase local; `supabase db reset`, `supabase test db` y `pnpm verify` pasan.
+- `2026-12-06` — Antigravity (Gemini 4 Carbon) — `T-006` — login por enlace mágico (`@supabase/ssr`), `/auth/callback`, middleware + guardia de rutas privadas, vista autenticada inicial `/hoy` con `SignOutButton`, pruebas unitarias y E2E Playwright contra Supabase local + Mailpit en verde.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-06` — `T-006` — Login por enlace mágico con Supabase Auth, callback PKCE/OTP, guardia en middleware y servidor, botón de cerrar sesión y prueba E2E móvil contra Supabase local y Mailpit.
 - `2026-12-06` — `T-005` — Políticas tenant RLS en todas las tablas y API RPC pública por slug/token; profesional A queda aislado de B y `anon` sin privilegios directos sobre tablas. Verificado en Supabase CLI local.
 - `2026-12-06` — `T-004` — Migración inicial con las 17 tablas, extensiones, restricciones e índices de la especificación.
 - `2026-12-06` — `T-003` — Reglas de arquitectura y neutralidad de oficio automatizadas en `pnpm verify`.
