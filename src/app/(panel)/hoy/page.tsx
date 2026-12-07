@@ -1,9 +1,9 @@
-import { requireAuthenticatedProfessionalUser } from '@/adapters/supabase/auth';
-import { resolveVerticalOrDefault } from '@/verticals';
+import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
+import { getVertical } from '@/verticals';
 
 export default async function TodayPanelPage() {
-  const user = await requireAuthenticatedProfessionalUser('/hoy');
-  const vertical = resolveVerticalOrDefault();
+  const user = await requireOnboardedProfessionalUser('/hoy');
+  const vertical = getVertical(user.vertical);
 
   return (
     <div className="space-y-4">

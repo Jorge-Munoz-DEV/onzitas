@@ -1,6 +1,6 @@
 # PLAN — OnZitas (v1)
 
-Fase actual: `0` *(actualiza este número al cerrar y fusionar cada fase)*
+Fase actual: `1` *(actualiza este número al cerrar y fusionar cada fase)*
 
 Convenciones:
 - `[d]` = **difícil** (requiere modelo fuerte/razonador: arquitectura de datos, RLS, algoritmos de `core/`, concurrencia, `pg_cron`, E2E integral o auditoría).
@@ -26,7 +26,7 @@ Convenciones:
 ---
 
 ## Fase 1 — Perfil y servicios (rama `fase-1-perfil`)
-- [ ] **T-011** `[m]` Onboarding en 3 pasos (nombre + `slug` sugerido, horario semanal precargado, primer servicio sugerido por vertical) + creación automática de los 5 `payment_methods` base. **AC:** un profesional recién autenticado deja publicada `/{slug}` en menos de 3 minutos.
+- [x] **T-011** `[m]` Onboarding en 3 pasos (nombre + `slug` sugerido, horario semanal precargado, primer servicio sugerido por vertical) + creación automática de los 5 `payment_methods` base. **AC:** un profesional recién autenticado deja publicada `/{slug}` en menos de 3 minutos.
 - [ ] **T-012** `[m]` Pantalla `Perfil`: foto/avatar y galería vía `FileStorage`, bio, dirección, coordenadas (`lat`, `lng`), redes sociales, activación de métodos de pago y botones "Copiar enlace" / "Mostrar QR". **AC:** datos guardados y reflejados en la landing pública.
 - [ ] **T-013** `[m]` Pantalla `Servicios`: crear, editar, ordenar y activar/desactivar servicios (nombre, precio entero COP, duración en minutos y foto opcional). **AC:** cambios visibles tras revalidación en `/{slug}`.
 - [ ] **T-014** `[m]` Landing pública `/{slug}` real con ISR, `revalidatePath` al editar perfil/servicios, bloque ligero de estado en vivo, botón "Cómo llegar" y CTA fijo "Reservar". **AC:** Lighthouse móvil de rendimiento ≥ 90 y carga < 2 s en 4G simulado.

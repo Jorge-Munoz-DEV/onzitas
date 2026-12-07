@@ -128,6 +128,46 @@ export interface VerticalBookingCopy {
   readonly confirmBookingCta: string;
 }
 
+export interface VerticalOnboardingCopy {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly description: string;
+  readonly stepLabels: readonly [string, string, string];
+  readonly identityTitle: string;
+  readonly identityHint: string;
+  readonly businessNameLabel: string;
+  readonly professionalNameLabel: string;
+  readonly slugLabel: string;
+  readonly slugHint: string;
+  readonly verticalLabel: string;
+  readonly scheduleTitle: string;
+  readonly scheduleHint: string;
+  readonly weekdays: readonly [string, string, string, string, string, string, string];
+  readonly workingLabel: string;
+  readonly startTimeLabel: string;
+  readonly endTimeLabel: string;
+  readonly breakStartLabel: string;
+  readonly breakEndLabel: string;
+  readonly serviceTitle: string;
+  readonly serviceHint: string;
+  readonly serviceNameLabel: string;
+  readonly priceLabel: string;
+  readonly durationLabel: string;
+  readonly backAction: string;
+  readonly continueAction: string;
+  readonly finishAction: string;
+  readonly savingLabel: string;
+  readonly openStatusLabel: string;
+  readonly closedStatusLabel: string;
+  readonly paymentMethodsSummary: string;
+  readonly errors: {
+    readonly invalidData: string;
+    readonly slugUnavailable: string;
+    readonly alreadyCompleted: string;
+    readonly tryAgain: string;
+  };
+}
+
 export type VerticalWhatsappTemplatesCopy = Readonly<Record<MessageTemplateKey, string>>;
 
 export interface VerticalCopyDictionary {
@@ -138,6 +178,7 @@ export interface VerticalCopyDictionary {
   readonly activeSession: VerticalActiveSessionCopy;
   readonly publicLanding: VerticalPublicLandingCopy;
   readonly booking: VerticalBookingCopy;
+  readonly onboarding: VerticalOnboardingCopy;
   readonly whatsappTemplates: VerticalWhatsappTemplatesCopy;
 }
 

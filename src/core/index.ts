@@ -18,6 +18,7 @@ export {
 } from './auth/route-guard';
 
 export { type Clock } from './ports/clock';
+export { isValidBusinessSlug, RESERVED_BUSINESS_SLUGS, suggestBusinessSlug } from './onboarding/slug';
 
 export {
   ALLOWED_IMAGE_MIME_TYPES,

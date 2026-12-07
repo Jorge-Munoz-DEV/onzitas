@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { completeOnboarding } from './onboarding-helper';
 
 const MAILPIT_API_URL = process.env.MAILPIT_API_URL ?? 'http://127.0.0.1:55324';
 
@@ -85,6 +86,7 @@ test('serves valid PWA manifest, icons, service worker, and mobile panel shell n
 
   const magicLink = await waitForMagicLink(email);
   await page.goto(magicLink);
+  await completeOnboarding(page, String(Date.now()).slice(-8));
   await expect(page).toHaveURL(/\/hoy$/);
 
   const nav = page.getByRole('navigation', { name: 'Navegación principal del panel' });

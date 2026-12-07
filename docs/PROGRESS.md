@@ -1,15 +1,15 @@
 # PROGRESS — OnZitas
 
 ## Estado actual
-- **Fase:** 0
-- **Última tarea terminada:** `T-010`
-- **Tarea en curso:** ninguna; Fase 0 cerrada y revisada
-- **Rama actual:** `main`
-- **Último commit de implementación:** `f166d92` — `WIP(T-010): record phase review and onboarding prerequisite` (Fase 0 fusionada y publicada; esta actualización documenta el cierre)
-- **Herramienta y modelo de la última sesión:** Codex — verificación de despliegue y hardening de Fase 0
+- **Fase:** 1
+- **Última tarea terminada:** `T-011`
+- **Tarea en curso:** ninguna; T-011 verificada en `fase-1-perfil`
+- **Rama actual:** `fase-1-perfil`
+- **Último commit de implementación:** `T-011: onboarding inicial y publicación de negocio` (HEAD de esta rama)
+- **Herramienta y modelo de la última sesión:** Codex — onboarding autenticado y atómico
 
 ## Siguiente paso exacto
-Iniciar Fase 1 en `fase-1-perfil` con **T-011** después de revisar este relevo. Antes/durante onboarding, implementar el bootstrap inicial autenticado y atómico indicado abajo, sin debilitar RLS.
+Continuar Fase 1 en `fase-1-perfil` con **T-012**: perfil, avatar/galería, ubicación, redes, medios de pago y acciones de enlace/QR.
 
 ## Variables de entorno de `T-010`
 - `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app` — dominio asignado al despliegue Production; el dueño informó que las seis variables están creadas en Production, Preview y Development.
@@ -21,12 +21,15 @@ Iniciar Fase 1 en `fase-1-perfil` con **T-011** después de revisar este relevo.
 - `PROJECT_REF=uvhhsxqcvwztpkwurnak` — CLI enlazado; `000`–`030` están aplicadas en el remoto.
 
 ## Detalles y límites comprobados
+- **T-011 verificada:** onboarding de tres pasos con datos de negocio/profesional, slug sugerido y vertical, horario semanal editable precargado, servicio sugerido por vertical y cinco métodos de pago. RPC autenticada atómica crea negocio/profesional/horarios/servicio/métodos/evento; se añadió `/onboarding`, guardia del panel y página pública mínima `/{slug}`. E2E móvil cubre login, publicación, acceso al panel y a la página pública.
+- **Verificación T-011:** `pnpm verify` completo en verde: arquitectura, lint, TypeScript, 39 unitarias, 34 pgTAP/RLS, 2 integración y build. `pnpm test:e2e`: 4/4 escenarios móviles.
+- **Límites:** T-011 está validada localmente; no se aplicó la nueva migración al Supabase remoto ni se desplegó esta rama. La landing queda en su versión mínima; su alcance completo corresponde a T-014. El selector de vertical y los datos del onboarding ya preservan la vertical elegida.
 - Los commits `99fd6d1` (workflow manual), `222b672` (Node 22), `f5bf589` (migración `030` y pruebas) y demás WIP de T-010 quedaron integrados en `main` al fusionar Fase 0.
 - **Cierre verificado el 2026-12-07:** `fase-0-base` fue fusionada a `main`; el commit `f166d92` tiene despliegue Vercel **Production Ready** y asigna `onzitas.vercel.app`. Desde el navegador autenticado se comprobó que la portada y `/login` cargan, y `https://onzitas.vercel.app/api/health` devuelve `{"ok":true,"brand":"OnZitas","messageProvider":"simulator","supabaseConfigured":true,"supabaseConnected":true}`. `supabase migration list --remote` confirmó las migraciones `000`–`030` aplicadas. La revisión ciega de fase y `pnpm verify` quedaron en verde (33 unitarias, 21 pgTAP/RLS, 2 integración y build). El inicio de sesión con correo no se completó: el dueño debe enviar el enlace mágico y verificar `/hoy` cuando quiera probar el flujo autenticado.
 - **Variables:** el dueño informó que configuró las seis en Production, Preview y Development; la captura confirma `SUPABASE_SERVICE_ROLE_KEY` con tipo Secret y All Environments. `pnpm run env:check` local reporta ausentes `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `CRON_SECRET`, lo cual afecta solo al entorno local y no permite comprobar los valores remotos. `/api/health` valida conexión pública a Supabase, pero no comprueba directamente `SUPABASE_SERVICE_ROLE_KEY` ni `CRON_SECRET`.
 - **CI:** el run manual `47900974976` terminó correctamente; el check anterior de `888ebe5` falló con Vitest 5 bajo Node 20 (`Map.groupBy` no disponible), corregido al fijar Node 22.
-- **Dependencia identificada para T-011:** la revisión ciega observó que `owns_business()` exige una fila existente de `professionals`, por lo que no se puede crear el primer `business`/`professional` directamente con las políticas RLS actuales. El diff de Fase 0 no implementa onboarding y el revisor confirmó que esto no bloquea su fusión; antes o durante T-011 hay que implementar el bootstrap inicial de forma autenticada y atómica, preservando RLS, y cubrirlo con pruebas SQL/RLS. No se debe abrir una policy genérica que permita altas arbitrarias.
-- **Cómo probar lo hecho:** `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset && pnpm verify`; `pnpm run env:check` valida el entorno disponible localmente sin mostrar valores.
+- **Decisión aplicada:** la dependencia de RLS descrita arriba se resolvió con la RPC acotada registrada en D-011 y su suite pgTAP; no se agregó una policy de altas directas.
+- **Cómo probar lo hecho:** `pnpm verify` y `pnpm test:e2e`; el primero usa el stack local de Supabase/Docker.
 
 ## Bloqueos y tareas saltadas
 - **T-010:** completada según su AC. Producción (`main`) y Supabase remoto están alineados; la validación de health confirma conexión a la base. No se validó por separado el funcionamiento de `SUPABASE_SERVICE_ROLE_KEY` ni `CRON_SECRET` porque el endpoint no las consume/comprueba. El flujo de login solo se comprobó hasta la pantalla; falta que el dueño envíe un enlace mágico para validar `/hoy`.
@@ -53,6 +56,7 @@ Iniciar Fase 1 en `fase-1-perfil` con **T-011** después de revisar este relevo.
 - `2026-12-07` — Cierre T-010 — `main` está desplegada como Production en `https://onzitas.vercel.app`; portada, `/login` y `/api/health` verificados desde Chrome. Health devuelve `ok=true` y `supabaseConnected=true`; migraciones remotas `000`–`030` aplicadas; `pnpm verify` verde; revisión ciega completada. Login hasta `/hoy` queda pendiente de que el dueño envíe el enlace mágico.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-07` — `T-011` — Onboarding en 3 pasos con alta atómica autenticada, horarios/servicio/métodos iniciales, guardia y página pública mínima; `pnpm verify` y 4 E2E móviles en verde.
 - `2026-12-07` — `WIP(T-010)` — Commits `99fd6d1` / `f49edad` habilitan y lanzan verificación manual en GitHub Actions; run `47900974976` terminó en verde.
 - `2026-12-07` — `WIP(T-010)` — Commit `222b672` eleva Node de CI a 22 tras fallo de Vitest 5 en Node 20; `pnpm verify` vuelve a pasar localmente.
 - `2026-12-07` — `WIP(T-010)` — Commit `f5bf589` con hardening tenant/Storage validado localmente; migración `030` pendiente en remoto, `/api/health` Production 404 y Vercel CLI sin sesión.

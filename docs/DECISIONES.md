@@ -45,3 +45,7 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 ## D-010 — Importación estática acotada en `src/verticals/registry.ts` (`2026-12-07`)
 - **Decisión:** `scripts/verify-architecture.mjs` permite únicamente el especificador de módulo relativo `'./barber'` dentro de `src/verticals/registry.ts` para registrar estáticamente la carpeta exigida en `SPEC` §13 (`src/verticals/barber/`), manteniendo bloqueado cualquier otro uso de `"barber"`, `"barbero"`, `"barberia"` o `"barbería"` incluso dentro del propio `registry.ts` y prohibiendo que `app/`, `core/` o `adapters/` importen `@/verticals/barber` directamente.
 - **Motivo:** Hacer compatible el bundling estático de Next.js/TypeScript en `src/verticals/registry.ts` con la regla de neutralidad léxica estricta fuera de `src/verticals/barber/`.
+
+## D-011 — Alta inicial atómica del profesional (`2026-12-07`)
+- **Decisión:** El onboarding crea negocio, profesional, siete filas de horario, primer servicio, cinco métodos de pago y evento de uso mediante una única RPC `SECURITY DEFINER`, ejecutable solo por usuarios autenticados. La RPC valida la sesión, los datos y la unicidad del enlace, y confirma todo o nada.
+- **Motivo:** Las políticas RLS requieren un profesional existente para autorizar filas de negocio; permitir inserciones iniciales directas debilitaría el aislamiento. Una RPC estrecha resuelve el bootstrap sin abrir permisos genéricos y evita registros parciales ante errores o colisiones concurrentes.

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { completeOnboarding } from './onboarding-helper';
 
 const MAILPIT_API_URL = process.env.MAILPIT_API_URL ?? 'http://127.0.0.1:55324';
 
@@ -60,9 +61,15 @@ test('professional magic link sign-in, private route guard, and sign-out', async
   const magicLink = await waitForMagicLink(email);
   await page.goto(magicLink);
 
+  const slug = await completeOnboarding(page, String(Date.now()).slice(-8));
   await expect(page).toHaveURL(/\/hoy$/);
   await expect(page.getByText('Sesión activa')).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
+
+  await page.goto(`/${slug}`);
+  await expect(page.getByRole('heading', { name: `Estudio ${slug.slice('estudio-'.length)}` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Corte clásico' })).toBeVisible();
+  await page.goto('/hoy');
 
   await page.goto('/login');
   await expect(page).toHaveURL(/\/hoy$/);
