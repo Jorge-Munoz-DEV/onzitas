@@ -41,3 +41,7 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 ## D-009 — Almacenamiento de imágenes y pruebas locales autónomas (`2026-12-06`)
 - **Decisión:** Imágenes en Supabase Storage detrás de `FileStorage` (jamás Google Drive). Todas las migraciones y políticas RLS se prueban contra Supabase CLI local dentro de `pnpm verify`. Las maquetas estáticas de las 5 pantallas clave se validan en `T-009b` antes de iniciar Fase 1, y el despliegue remoto (`T-010`) se ejecuta como paso asistido con las credenciales del dueño.
 - **Motivo:** Permitir que cualquier agente avance y verifique calidad en local sin depender de servicios externos hasta el momento de publicar.
+
+## D-010 — Importación estática acotada en `src/verticals/registry.ts` (`2026-12-07`)
+- **Decisión:** `scripts/verify-architecture.mjs` permite únicamente el especificador de módulo relativo `'./barber'` dentro de `src/verticals/registry.ts` para registrar estáticamente la carpeta exigida en `SPEC` §13 (`src/verticals/barber/`), manteniendo bloqueado cualquier otro uso de `"barber"`, `"barbero"`, `"barberia"` o `"barbería"` incluso dentro del propio `registry.ts` y prohibiendo que `app/`, `core/` o `adapters/` importen `@/verticals/barber` directamente.
+- **Motivo:** Hacer compatible el bundling estático de Next.js/TypeScript en `src/verticals/registry.ts` con la regla de neutralidad léxica estricta fuera de `src/verticals/barber/`.

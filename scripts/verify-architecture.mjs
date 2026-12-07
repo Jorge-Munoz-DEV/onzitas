@@ -6,6 +6,7 @@ const sourceExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"])
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const srcRoot = join(root, "src");
 const verticalRoot = join(srcRoot, "verticals", "barber") + sep;
+const verticalRegistryFile = join(srcRoot, "verticals", "registry.ts");
 const blockedWords = ["barber", "barbero", "barberia", "barbería"];
 
 async function sourceFiles(directory) {
@@ -25,7 +26,15 @@ async function sourceFiles(directory) {
 export function findLexicalViolations(files) {
   const pattern = new RegExp(blockedWords.join("|"), "i");
   return files
-    .filter(({ path, content }) => !resolve(path).startsWith(verticalRoot) && pattern.test(content))
+    .filter(({ path, content }) => {
+      const resolvedPath = resolve(path);
+      if (resolvedPath.startsWith(verticalRoot)) return false;
+      const checkedContent =
+        resolvedPath === verticalRegistryFile
+          ? content.replace(/(['"])\.\/barber(?:\/index)?\1/g, "$1./registered-vertical$1")
+          : content;
+      return pattern.test(checkedContent);
+    })
     .map(({ path }) => `Forbidden vertical wording in ${path}`);
 }
 

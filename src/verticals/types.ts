@@ -1,0 +1,247 @@
+import type { MessageTemplateKey } from '@/core';
+
+export const WHATSAPP_OPT_OUT_KEYWORD = 'BAJA' as const;
+export const WHATSAPP_OPT_OUT_INSTRUCTION =
+  'Responde BAJA para no recibir más mensajes.' as const;
+
+export const REQUIRED_TEMPLATE_VARIABLES: Readonly<
+  Record<MessageTemplateKey, readonly string[]>
+> = {
+  booking_confirmation: [
+    'customerName',
+    'businessName',
+    'dateTimeLabel',
+    'servicesLabel',
+    'addressLabel',
+    'tokenUrl',
+  ],
+  appointment_reminder: ['customerName', 'businessName', 'dateTimeLabel', 'tokenUrl'],
+  queue_turn_near: ['customerName', 'businessName', 'position', 'tokenUrl'],
+  slot_available: ['customerName', 'businessName', 'slotTimeLabel', 'tokenUrl'],
+  reactivation: ['customerName', 'businessName', 'slotOneLabel', 'slotTwoLabel', 'bookingUrl'],
+  receipt_summary: ['customerName', 'businessName', 'itemsSummary', 'totalCopLabel'],
+};
+
+export interface SuggestedServiceTemplate {
+  readonly name: string;
+  readonly durationMin: number;
+  readonly suggestedPriceCop: number;
+}
+
+export interface VerticalManifest {
+  readonly key: string;
+  readonly displayName: string;
+  readonly description: string;
+  readonly defaultSessionTargetMin: number;
+  readonly suggestedServices: readonly SuggestedServiceTemplate[];
+}
+
+export interface VerticalTermsCopy {
+  readonly professionalSingular: string;
+  readonly professionalPlural: string;
+  readonly businessSingular: string;
+  readonly customerSingular: string;
+  readonly customerPlural: string;
+  readonly sessionSingular: string;
+  readonly queueSingular: string;
+  readonly appointmentSingular: string;
+}
+
+export interface VerticalNavCopy {
+  readonly today: string;
+  readonly agenda: string;
+  readonly quickAddLabel: string;
+  readonly services: string;
+  readonly profile: string;
+}
+
+export interface VerticalTodayCopy {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly activeSessionBanner: string;
+  readonly resumeSessionCta: string;
+  readonly nextTurnBadge: string;
+  readonly startSessionCta: string;
+  readonly queueSectionTitle: string;
+  readonly callCta: string;
+  readonly markAbsentCta: string;
+  readonly lateBadge: string;
+  readonly waitTenMinCta: string;
+  readonly moveToQueueCta: string;
+  readonly noShowCta: string;
+  readonly freeSlotPrompt: string;
+  readonly emptyQueueTitle: string;
+  readonly emptyQueueHint: string;
+  readonly showQrCta: string;
+}
+
+export interface VerticalQueueCopy {
+  readonly publicTitle: string;
+  readonly publicSubtitle: string;
+  readonly joinCta: string;
+  readonly positionLabel: string;
+  readonly estimatedStartLabel: string;
+  readonly leaveQueueCta: string;
+  readonly emptyPublicQueueTitle: string;
+  readonly emptyPublicQueueHint: string;
+  readonly quickAddTitle: string;
+  readonly quickAddSubmitCta: string;
+}
+
+export interface VerticalActiveSessionCopy {
+  readonly title: string;
+  readonly targetHint: string;
+  readonly overTargetHint: string;
+  readonly extrasTitle: string;
+  readonly emptyExtrasHint: string;
+  readonly subtotalLabel: string;
+  readonly finishSessionCta: string;
+  readonly receiptTitle: string;
+  readonly paymentMethodsLabel: string;
+  readonly tipLabel: string;
+  readonly sendReceiptWhatsappCta: string;
+  readonly confirmPaymentCta: string;
+}
+
+export interface VerticalPublicLandingCopy {
+  readonly liveAvailableBadge: string;
+  readonly liveQueueBadge: string;
+  readonly directionsCta: string;
+  readonly servicesTitle: string;
+  readonly emptyServicesTitle: string;
+  readonly emptyServicesHint: string;
+  readonly scheduleTitle: string;
+  readonly galleryTitle: string;
+  readonly bookPrimaryCta: string;
+  readonly joinTodayQueueCta: string;
+}
+
+export interface VerticalBookingCopy {
+  readonly title: string;
+  readonly stepServicesTitle: string;
+  readonly stepDateTimeTitle: string;
+  readonly stepCustomerTitle: string;
+  readonly emptySlotsTitle: string;
+  readonly emptySlotsHint: string;
+  readonly dataPolicyLabel: string;
+  readonly whatsappOptInLabel: string;
+  readonly confirmBookingCta: string;
+}
+
+export type VerticalWhatsappTemplatesCopy = Readonly<Record<MessageTemplateKey, string>>;
+
+export interface VerticalCopyDictionary {
+  readonly terms: VerticalTermsCopy;
+  readonly nav: VerticalNavCopy;
+  readonly today: VerticalTodayCopy;
+  readonly queue: VerticalQueueCopy;
+  readonly activeSession: VerticalActiveSessionCopy;
+  readonly publicLanding: VerticalPublicLandingCopy;
+  readonly booking: VerticalBookingCopy;
+  readonly whatsappTemplates: VerticalWhatsappTemplatesCopy;
+}
+
+export interface VerticalThemeColors {
+  readonly canvas: string;
+  readonly surface: string;
+  readonly surfaceMuted: string;
+  readonly ink: string;
+  readonly inkMuted: string;
+  readonly primary: string;
+  readonly primaryForeground: string;
+  readonly accent: string;
+  readonly accentForeground: string;
+  readonly accentSoft: string;
+  readonly border: string;
+  readonly statusWaiting: string;
+  readonly statusWaitingInk: string;
+  readonly statusActive: string;
+  readonly statusActiveInk: string;
+  readonly statusDone: string;
+  readonly statusDoneInk: string;
+  readonly statusLate: string;
+  readonly statusLateInk: string;
+}
+
+export interface VerticalTheme {
+  readonly colors: VerticalThemeColors;
+  readonly radiusCard: string;
+}
+
+export interface VerticalDefinition {
+  readonly manifest: VerticalManifest;
+  readonly copy: VerticalCopyDictionary;
+  readonly theme: VerticalTheme;
+}
+
+export const THEME_CSS_VARIABLE_MAP = {
+  canvas: '--color-canvas',
+  surface: '--color-surface',
+  surfaceMuted: '--color-surface-muted',
+  ink: '--color-ink',
+  inkMuted: '--color-ink-muted',
+  primary: '--color-primary',
+  primaryForeground: '--color-primary-foreground',
+  accent: '--color-accent',
+  accentForeground: '--color-accent-foreground',
+  accentSoft: '--color-accent-soft',
+  border: '--color-border',
+  statusWaiting: '--color-status-waiting',
+  statusWaitingInk: '--color-status-waiting-ink',
+  statusActive: '--color-status-active',
+  statusActiveInk: '--color-status-active-ink',
+  statusDone: '--color-status-done',
+  statusDoneInk: '--color-status-done-ink',
+  statusLate: '--color-status-late',
+  statusLateInk: '--color-status-late-ink',
+} as const;
+
+export function themeToCssVariables(theme: VerticalTheme): Record<string, string> {
+  const vars: Record<string, string> = {
+    '--radius-card': theme.radiusCard,
+  };
+  const keys = Object.keys(THEME_CSS_VARIABLE_MAP) as Array<keyof typeof THEME_CSS_VARIABLE_MAP>;
+  for (const key of keys) {
+    vars[THEME_CSS_VARIABLE_MAP[key]] = theme.colors[key];
+  }
+  return vars;
+}
+
+export function renderWhatsappTemplate(
+  copy: VerticalCopyDictionary,
+  templateKey: MessageTemplateKey,
+  variables: Readonly<Record<string, string>>,
+): string {
+  const rawTemplate = copy.whatsappTemplates[templateKey];
+  return rawTemplate.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, varName: string) => {
+    const value = variables[varName];
+    if (value === undefined) {
+      throw new Error(`Falta la variable "${varName}" en la plantilla "${templateKey}".`);
+    }
+    return value;
+  });
+}
+
+function parseHexChannel(hex: string, offset: number): number {
+  const value = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+export function getRelativeLuminance(hexColor: string): number {
+  const normalized = hexColor.trim();
+  if (!/^#[0-9a-fA-F]{6}$/.test(normalized)) {
+    throw new Error(`Color hexadecimal inválido: ${hexColor}`);
+  }
+  const r = parseHexChannel(normalized, 1);
+  const g = parseHexChannel(normalized, 3);
+  const b = parseHexChannel(normalized, 5);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function getContrastRatio(foregroundHex: string, backgroundHex: string): number {
+  const lumA = getRelativeLuminance(foregroundHex);
+  const lumB = getRelativeLuminance(backgroundHex);
+  const lighter = Math.max(lumA, lumB);
+  const darker = Math.min(lumA, lumB);
+  return (lighter + 0.05) / (darker + 0.05);
+}
