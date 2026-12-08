@@ -153,6 +153,37 @@ export interface VerticalProfileCopy {
   readonly directionsCta: string;
 }
 
+export interface VerticalServicesCopy {
+  readonly description: string;
+  readonly newServiceAction: string;
+  readonly formCreateTitle: string;
+  readonly formEditTitle: string;
+  readonly nameLabel: string;
+  readonly priceCopLabel: string;
+  readonly durationMinLabel: string;
+  readonly photoLabel: string;
+  readonly removePhotoAction: string;
+  readonly photoAlt: string;
+  readonly activeSwitchLabel: string;
+  readonly activeBadge: string;
+  readonly inactiveBadge: string;
+  readonly activateAction: string;
+  readonly deactivateAction: string;
+  readonly editAction: string;
+  readonly moveUpAction: string;
+  readonly moveDownAction: string;
+  readonly cancelAction: string;
+  readonly saveCreateAction: string;
+  readonly saveEditAction: string;
+  readonly savingLabel: string;
+  readonly savedMessage: string;
+  readonly cleanupWarning: string;
+  readonly uploadError: string;
+  readonly invalidData: string;
+  readonly emptyTitle: string;
+  readonly emptyHint: string;
+}
+
 export interface VerticalBookingCopy {
   readonly title: string;
   readonly stepServicesTitle: string;
@@ -217,6 +248,7 @@ export interface VerticalCopyDictionary {
   readonly booking: VerticalBookingCopy;
   readonly onboarding: VerticalOnboardingCopy;
   readonly profile: VerticalProfileCopy;
+  readonly services: VerticalServicesCopy;
   readonly whatsappTemplates: VerticalWhatsappTemplatesCopy;
 }
 

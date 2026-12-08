@@ -4,10 +4,10 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { compressImageForUpload } from '@/app/_lib/compress-image';
 import { buildBusinessMediaPath } from '@/core';
 import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
 import { createSupabaseBrowserClient } from '@/adapters/supabase/browser';
-import { MAX_IMAGE_SIZE_BYTES, isAllowedImageMimeType } from '@/core';
 import type { VerticalProfileCopy } from '@/verticals/types';
 import { saveProfileAction } from './actions';
 
@@ -51,50 +51,6 @@ interface ProfileEditorProps {
 }
 
 const MAX_GALLERY_IMAGES = 8;
-const MAX_IMAGE_DIMENSION = 1600;
-
-function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error('image_encode_failed'));
-    }, type, quality);
-  });
-}
-
-async function compressImage(file: File): Promise<File> {
-  if (!isAllowedImageMimeType(file.type)) throw new Error('unsupported_image');
-  const sourceUrl = URL.createObjectURL(file);
-  try {
-    const image = new window.Image();
-    image.src = sourceUrl;
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error('image_decode_failed'));
-    });
-    const initialScale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    for (const scale of [initialScale, initialScale * 0.8, initialScale * 0.64, initialScale * 0.5]) {
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('canvas_unavailable');
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      for (const type of ['image/webp', 'image/jpeg']) {
-        for (const quality of [0.86, 0.74, 0.62, 0.5]) {
-          const blob = await canvasBlob(canvas, type, quality);
-          if (blob.type === type && blob.size <= MAX_IMAGE_SIZE_BYTES) {
-            const extension = type === 'image/webp' ? 'webp' : 'jpg';
-            return new File([blob], `${crypto.randomUUID()}.${extension}`, { type });
-          }
-        }
-      }
-    }
-    throw new Error('image_too_large');
-  } finally {
-    URL.revokeObjectURL(sourceUrl);
-  }
-}
 
 export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentMethods }: ProfileEditorProps) {
   const router = useRouter();
@@ -164,14 +120,14 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
 
     try {
       if (avatarFile) {
-        const compressed = await compressImage(avatarFile);
+        const compressed = await compressImageForUpload(avatarFile);
         const path = buildBusinessMediaPath(business.businessUuid, 'avatar', compressed.name);
         await storage.uploadImage({ path, data: new Uint8Array(await compressed.arrayBuffer()), contentType: compressed.type });
         newlyUploadedPaths.push(path);
         nextAvatarPath = path;
       }
       for (const file of galleryFiles) {
-        const compressed = await compressImage(file);
+        const compressed = await compressImageForUpload(file);
         const path = buildBusinessMediaPath(business.businessUuid, 'gallery', compressed.name);
         const uploaded = await storage.uploadImage({ path, data: new Uint8Array(await compressed.arrayBuffer()), contentType: compressed.type });
         newlyUploadedPaths.push(path);
@@ -286,13 +242,13 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
             {gallery.map((image, index) => (
               <figure className="relative" key={image.path}>
                 <Image alt={`${copy.imageAlt} ${index + 1}`} className="aspect-square w-full rounded-2xl object-cover" height={180} src={image.url} unoptimized width={180} />
-                <button aria-label={`${copy.removeImageAction} ${index + 1}`} className="mt-2 min-h-11 w-full rounded-xl border border-border px-3 text-xs font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setGallery((current) => current.filter((item) => item.path !== image.path))} type="button">{copy.removeImageAction}</button>
+                <button aria-label={`${copy.removeImageAction} ${index + 1}`} className="mt-2 min-h-12 w-full rounded-xl border border-border px-3 text-xs font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setGallery((current) => current.filter((item) => item.path !== image.path))} type="button">{copy.removeImageAction}</button>
               </figure>
             ))}
             {galleryPreviews.map((url, index) => (
               <figure className="relative" key={`${galleryFiles[index]?.name ?? 'image'}-${index}`}>
                 <Image alt={`${copy.imageAlt} ${gallery.length + index + 1}`} className="aspect-square w-full rounded-2xl object-cover" height={180} src={url} unoptimized width={180} />
-                <button aria-label={`${copy.removeImageAction} ${gallery.length + index + 1}`} className="mt-2 min-h-11 w-full rounded-xl border border-border px-3 text-xs font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setGalleryFiles((current) => current.filter((_file, fileIndex) => fileIndex !== index))} type="button">{copy.removeImageAction}</button>
+                <button aria-label={`${copy.removeImageAction} ${gallery.length + index + 1}`} className="mt-2 min-h-12 w-full rounded-xl border border-border px-3 text-xs font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setGalleryFiles((current) => current.filter((_file, fileIndex) => fileIndex !== index))} type="button">{copy.removeImageAction}</button>
               </figure>
             ))}
           </div>

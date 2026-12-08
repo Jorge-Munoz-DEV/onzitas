@@ -93,10 +93,10 @@ export default async function PublicBusinessPage({
           <p className="mt-2 text-base font-medium text-ink-muted">{business.professional.display_name}</p>
           {business.professional.bio && <p className="mt-4 text-sm leading-6 text-ink-muted">{business.professional.bio}</p>}
           {business.address && <p className="mt-4 text-sm leading-6">{business.address}</p>}
-          {mapUrl && <a className="mt-3 inline-flex min-h-11 items-center rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" href={mapUrl} rel="noreferrer" target="_blank">{vertical.copy.publicLanding.directionsCta}</a>}
+          {mapUrl && <a className="mt-3 inline-flex min-h-12 items-center rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" href={mapUrl} rel="noreferrer" target="_blank">{vertical.copy.publicLanding.directionsCta}</a>}
           <div className="mt-4 flex flex-wrap gap-3">
-            {business.instagram_handle && <a aria-label={vertical.copy.profile.instagramLabel} className="inline-flex min-h-11 items-center rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" href={`https://www.instagram.com/${encodeURIComponent(business.instagram_handle)}`} rel="noreferrer" target="_blank">Instagram</a>}
-            {business.tiktok_handle && <a aria-label={vertical.copy.profile.tiktokLabel} className="inline-flex min-h-11 items-center rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" href={`https://www.tiktok.com/@${encodeURIComponent(business.tiktok_handle)}`} rel="noreferrer" target="_blank">TikTok</a>}
+            {business.instagram_handle && <a aria-label={vertical.copy.profile.instagramLabel} className="inline-flex min-h-12 items-center rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" href={`https://www.instagram.com/${encodeURIComponent(business.instagram_handle)}`} rel="noreferrer" target="_blank">Instagram</a>}
+            {business.tiktok_handle && <a aria-label={vertical.copy.profile.tiktokLabel} className="inline-flex min-h-12 items-center rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" href={`https://www.tiktok.com/@${encodeURIComponent(business.tiktok_handle)}`} rel="noreferrer" target="_blank">TikTok</a>}
           </div>
         </header>
 
@@ -127,15 +127,32 @@ export default async function PublicBusinessPage({
           <h2 id="services-heading" className="text-xl font-bold">{vertical.copy.publicLanding.servicesTitle}</h2>
           {business.services.length > 0 ? (
             <ul className="mt-4 space-y-3">
-              {business.services.map((service) => (
-                <li key={service.uuid} className="flex min-h-16 items-center justify-between gap-4 rounded-2xl bg-surface-muted px-4 py-3">
-                  <div>
-                    <h3 className="font-semibold">{service.name}</h3>
-                    <p className="mt-1 text-sm text-ink-muted">{service.duration_min} min</p>
-                  </div>
-                  <p className="shrink-0 font-bold text-ink">{copFormatter.format(service.price_cop)}</p>
-                </li>
-              ))}
+              {business.services.map((service) => {
+                const servicePhotoUrl = service.photo_storage_path
+                  ? files.getPublicUrl(service.photo_storage_path)
+                  : null;
+                return (
+                  <li key={service.uuid} className="flex min-h-16 items-center justify-between gap-4 rounded-2xl bg-surface-muted px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      {servicePhotoUrl ? (
+                        <Image
+                          alt={`${vertical.copy.services.photoAlt}: ${service.name}`}
+                          className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                          height={56}
+                          src={servicePhotoUrl}
+                          unoptimized
+                          width={56}
+                        />
+                      ) : null}
+                      <div>
+                        <h3 className="font-semibold">{service.name}</h3>
+                        <p className="mt-1 text-sm text-ink-muted">{service.duration_min} min</p>
+                      </div>
+                    </div>
+                    <p className="shrink-0 font-bold text-ink">{copFormatter.format(service.price_cop)}</p>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-3 text-sm leading-6 text-ink-muted">{vertical.copy.publicLanding.emptyServicesHint}</p>
