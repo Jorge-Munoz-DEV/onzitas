@@ -12,13 +12,14 @@ export async function GET(): Promise<NextResponse> {
     if (!publicConfig) {
       return NextResponse.json(
         {
-          ok: true,
+          ok: false,
           brand: BRAND.name,
           messageProvider: serverEnv.MESSAGE_PROVIDER,
           supabaseConfigured: false,
           supabaseConnected: false,
+          error: 'Supabase public environment is not configured.',
         },
-        { status: 200 },
+        { status: 503 },
       );
     }
 

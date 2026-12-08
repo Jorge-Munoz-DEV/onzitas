@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-import { parsePublicEnv, requireDeploymentPublicEnv } from './env';
+import { parsePublicEnv, getConfiguredPublicOrigin, requireDeploymentPublicEnv } from './env';
 import { parseServerEnv, requireProductionServerEnv } from './server-env';
 
 describe('Environment Zod validation (T-010)', () => {
@@ -27,6 +27,19 @@ describe('Environment Zod validation (T-010)', () => {
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example_public_key_value',
     });
     expect(remoteWithPublishable.anonKey).toBe('sb_publishable_example_public_key_value');
+  });
+
+  it('anchors the auth origin only to a published HTTPS app URL', () => {
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://onzitas.co');
+    expect(getConfiguredPublicOrigin()).toBe('https://onzitas.co');
+
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000');
+    expect(getConfiguredPublicOrigin()).toBeNull();
+
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://192.168.0.12:3000');
+    expect(getConfiguredPublicOrigin()).toBeNull();
+
+    vi.unstubAllEnvs();
   });
 
   it('rejects any server secret accidentally prefixed with NEXT_PUBLIC_', () => {

@@ -2,11 +2,16 @@
 
 import { headers } from 'next/headers';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
-import { getPublicEnv } from '@/config/env';
+import { getConfiguredPublicOrigin, getPublicEnv } from '@/config/env';
 import { sanitizeNextPath } from '@/core';
 import { magicLinkLoginSchema, type MagicLinkActionState } from './schema';
 
 async function resolveRequestOrigin(): Promise<string> {
+  const configuredOrigin = getConfiguredPublicOrigin();
+  if (configuredOrigin) {
+    return configuredOrigin;
+  }
+
   const headerStore = await headers();
   const originHeader = headerStore.get('origin');
   if (originHeader) {

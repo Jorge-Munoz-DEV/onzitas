@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { getSupabasePublicConfig } from '@/config/env';
-import { resolveAuthRedirect } from '@/core';
+import { getConfiguredPublicOrigin, getSupabasePublicConfig } from '@/config/env';
+import { isPrivatePath, LOGIN_PATH, resolveAuthRedirect } from '@/core';
 
 export interface StagedCookie {
   readonly name: string;
@@ -10,6 +10,11 @@ export interface StagedCookie {
 }
 
 export function getRequestOrigin(request: NextRequest): string {
+  const configuredOrigin = getConfiguredPublicOrigin();
+  if (configuredOrigin) {
+    return configuredOrigin;
+  }
+
   const hostHeader = request.headers.get('host');
   const forwardedHost = request.headers.get('x-forwarded-host');
   const host =
@@ -40,6 +45,15 @@ export function applyStagedCookiesAndHeaders(
 }
 
 export async function updateSessionAndGuard(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith('sb-'));
+
+  if (!isPrivatePath(pathname) && pathname !== LOGIN_PATH && !hasAuthCookie) {
+    return NextResponse.next({ request });
+  }
+
   const config = getSupabasePublicConfig();
   let response = NextResponse.next({ request });
   const stagedCookies = new Map<string, StagedCookie>();

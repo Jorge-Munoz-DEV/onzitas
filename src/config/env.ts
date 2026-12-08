@@ -95,6 +95,26 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
   };
 }
 
+/**
+ * Fixed HTTPS origin for auth redirects once the app is published.
+ * Returns null while NEXT_PUBLIC_APP_URL still points to local development
+ * (or is not HTTPS), in which case callers fall back to request headers.
+ */
+export function getConfiguredPublicOrigin(): string | null {
+  try {
+    const url = new URL(getPublicEnv().NEXT_PUBLIC_APP_URL);
+    if (url.protocol !== 'https:') {
+      return null;
+    }
+    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1') {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function requireDeploymentPublicEnv(
   envSource: Readonly<Record<string, string | undefined>> = process.env,
 ): SupabasePublicConfig {

@@ -54,3 +54,8 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 - **Decisión:** El QR que se ofrece desde `Perfil` apunta a `/{slug}`, la página pública funcional disponible en T-012. Al implementar T-024, el QR del profesional pasará a apuntar a `/{slug}/cola` para que el cliente pueda unirse a la fila.
 - **Motivo:** La ruta de cola y su flujo de ingreso todavía no existen; generar un QR hacia una ruta inexistente produciría un enlace roto.
 - **Seguimiento:** deuda técnica DT-012-QR registrada en `docs/PROGRESS.md`, con cierre previsto en T-024.
+
+## D-013 — Origen de autenticación anclado a `NEXT_PUBLIC_APP_URL` cuando es HTTPS público (`2026-12-08`)
+- **Decisión:** `getConfiguredPublicOrigin()` devuelve el origen de `NEXT_PUBLIC_APP_URL` solo si es `https:` y su host no es local; en ese caso middleware, callback y `emailRedirectTo` lo usan como origen fijo. Si la URL configurada apunta a `localhost`, `127.0.0.1` o un host HTTP local, se mantiene el fallback por encabezados (`Origin`, `Host`, `X-Forwarded-*`) para desarrollo y CI.
+- **Motivo:** Evitar que un encabezado falsificado redirija el flujo de acceso mágico en producción, sin romper el desarrollo local ni las pruebas E2E que corren en `localhost`.
+- **Cierre de deuda:** resuelve `DT-AUD-ORIGIN` con pruebas unitarias en `src/adapters/supabase/middleware.test.ts` y `src/config/env.test.ts`.

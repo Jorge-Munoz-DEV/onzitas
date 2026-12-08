@@ -2,26 +2,29 @@
 
 ## Estado actual
 - **Fase:** 1
-- **Última tarea terminada:** `T-013`
-- **Tarea en curso:** `T-014`
+- **Última tarea terminada:** `T-014`
+- **Tarea en curso:** ninguna (siguiente `T-015`)
 - **Rama actual:** `fase-1-perfil`
-- **Último commit de tarea:** `T-013: CRUD, ordenamiento y activación de servicios con foto`
-- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — ejecución de `T-013` y registro centralizado de deudas técnicas
+- **Último commit de tarea:** `T-014: landing pública con ISR, estado en vivo y CTAs`
+- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — cierre de `T-014` (diff heredado sin commit), resolución de `DT-AUD-ORIGIN`, `DT-AUD-HEALTH-ENV` y `DT-E2E-MAILPIT-DUP`, más registro de nuevas deudas
 
 ## Siguiente paso exacto
-Continuar Fase 1 en `fase-1-perfil` con **T-014**: landing pública `/{slug}` real con ISR (sin lectura de cookies en el render estático), `revalidatePath` al editar perfil/servicios, bloque ligero de estado en vivo, botón "Cómo llegar" y CTA fijo "Reservar" (meta Lighthouse móvil ≥ 90 y carga < 2 s en 4G simulado).
+Continuar Fase 1 en `fase-1-perfil` con **T-015**: validación integral de `slug` (regex, longitud 3–40, lista completa de rutas reservadas y chequeo de unicidad en tiempo real y en servidor). **AC:** pruebas unitarias e integración cubren colisiones y palabras reservadas. Cerrar `DT-015-SLUG-LIVE` al terminar.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
-- **`DT-014-ISR` (cierra en `T-014`):** `src/app/[slug]/page.tsx` usa hoy `force-dynamic` como vista preliminar; pasa a ISR real + bloque en vivo + CTA fijo `"Reservar"` en `T-014`.
+- **`DT-014-RESERVAR` (cierra en `T-019`):** el CTA fijo `"Reservar"` apunta a `/{slug}/reservar`, ruta de la Fase 2.
+- **`DT-014-COLA` (cierra en `T-024`):** el CTA `"Entrar a la cola de hoy"` apunta a `/{slug}/cola`, ruta de la Fase 3.
+- **`DT-014-ESTIMATE` (cierra en `T-022`):** `estimated_wait_min` usa suma de duraciones + 15 min fijos si hay sesión activa; lo sustituye el motor de cola.
 - **`DT-015-SLUG-LIVE` (cierra en `T-015`):** validación en tiempo real de unicidad de `slug` y cobertura completa de rutas reservadas.
 - **`DT-012-QR` (cierra en `T-024`):** el QR en `Perfil` apunta temporalmente a `/{slug}` (`D-012`) hasta que exista `/{slug}/cola`.
-- **`DT-FASE1-REMOTE` (cierra al fusionar Fase 1):** aplicar migraciones `20261207000000`–`20261207002000` en Supabase remoto y desplegar al cerrar Fase 1.
-- **`DT-AUD-ORIGIN`, `DT-AUD-HEALTH-ENV`, `DT-AUD-MSG-RACE`, `DT-AUD-NEW-VERT-SQL`:** hallazgos de endurecimiento registrados con archivo y tarea objetivo en `docs/DEUDAS_TECNICAS.md`.
+- **`DT-FASE1-REMOTE` (cierra al fusionar Fase 1):** aplicar migraciones `20261207000000`–`20261207003000` en Supabase remoto y desplegar al cerrar Fase 1.
+- **`DT-E2E-CLEANUP` (cierra en `T-040`):** los E2E dejan usuarios Auth, negocios y archivos en Storage del Supabase local; falta `globalTeardown`.
+- **`DT-AUD-MSG-RACE`, `DT-AUD-NEW-VERT-SQL`:** hallazgos de endurecimiento con archivo y tarea objetivo en `docs/DEUDAS_TECNICAS.md`.
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente; `T-013` está completo y comprometido.
-- **Cómo probar lo hecho:** `pnpm verify` (43 unitarias, 54 pgTAP SQL, 2 integración y build limpio) y `pnpm exec playwright test --workers=1` (5/5 escenarios móviles en verde).
+- **Archivos tocados:** ninguno pendiente; `T-014` está completo y comprometido.
+- **Cómo probar lo hecho:** `pnpm verify` (47 unitarias, 58 pgTAP SQL, 2 integración y build limpio), `pnpm exec playwright test --workers=1` (6/6 escenarios móviles) y Lighthouse móvil contra `next start` (Performance 100, LCP 0.8 s). Datos de prueba del Supabase local (usuarios `@test.local`, negocios, clientes y archivos de Storage) eliminados y verificados en cero.
 
 ## Bloqueos y tareas saltadas
 - Ninguno.
@@ -32,8 +35,10 @@ Continuar Fase 1 en `fase-1-perfil` con **T-014**: landing pública `/{slug}` re
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-006`, `T-007`, `T-008`, `T-009`, `T-009b` y preparación local de `T-010`.
 - `2026-12-07` — Codex — cierre remoto de `T-010` (merge Fase 0 → `main`, producción en `https://onzitas.vercel.app`), apertura de `fase-1-perfil` y ejecución de `T-011` y `T-012`.
 - `2026-12-07` — Antigravity (Gemini 4 Carbon) — `T-013` completada (CRUD de servicios con foto opcional vía `FileStorage`, switch instantáneo activo/inactivo, ordenamiento atómico, reflejo en `/{slug}`, 9 pruebas pgTAP + 2 unitarias + E2E móvil, eliminación de `DT-012-VITE-WARNING`/`DT-012-TOUCH-44PX`/`DT-012-IMG-DUP` y creación de `docs/DEUDAS_TECNICAS.md`).
+- `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — `T-014` completada (ISR real + cliente público sin cookies, estado en vivo con refresco suave, "Cómo llegar", CTA fijo "Reservar"/"Entrar a la cola de hoy", `revalidatePath` en perfil/servicios/onboarding, Lighthouse 100) y deudas `DT-AUD-ORIGIN` + `DT-AUD-HEALTH-ENV` + `DT-E2E-MAILPIT-DUP` resueltas con pruebas.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-08` — `T-014` — Landing `/{slug}` servida con ISR mediante `createSupabasePublicReadClient()` (sin `cookies()`), RPC pública `get_public_business_live_status` + endpoint `/api/public/businesses/{slug}/live` para hidratar estado/cola sin romper el caché, refresco de 60 s, "Cómo llegar" a Google Maps por coordenadas, barra fija con `"Reservar"` y `"Entrar a la cola de hoy"`, y anclaje del origen de auth a `NEXT_PUBLIC_APP_URL` cuando es HTTPS público.
 - `2026-12-07` — `T-013` — Pantalla `Servicios` completa (alta, edición, ordenamiento `↑`/`↓`, activación en un toque y foto opcional en Storage con limpieza de archivos obsoletos) reflejada en `/{slug}` + tablero `docs/DEUDAS_TECNICAS.md`.
 - `2026-12-07` — `T-012` — Pantalla `Perfil` con avatar, galería, ubicación, redes, medios de pago, copiar enlace y QR.
 - `2026-12-07` — `T-011` — Onboarding inicial atómico en 3 pasos y publicación de `/{slug}`.

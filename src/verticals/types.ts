@@ -106,11 +106,15 @@ export interface VerticalActiveSessionCopy {
 export interface VerticalPublicLandingCopy {
   readonly liveAvailableBadge: string;
   readonly liveQueueBadge: string;
+  readonly liveBusyBadge: string;
+  readonly closedNowBadge: string;
+  readonly waitApproxUnit: string;
   readonly directionsCta: string;
   readonly servicesTitle: string;
   readonly emptyServicesTitle: string;
   readonly emptyServicesHint: string;
   readonly scheduleTitle: string;
+  readonly breakLabel: string;
   readonly galleryTitle: string;
   readonly paymentMethodsTitle: string;
   readonly bookPrimaryCta: string;

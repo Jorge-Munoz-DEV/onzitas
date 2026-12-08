@@ -17,16 +17,46 @@ const deploymentEnvSchema = z
       .string()
       .min(32, 'CRON_SECRET debe tener al menos 32 caracteres aleatorios.'),
     MESSAGE_PROVIDER: z.enum(['simulator', 'whatsapp_cloud']).default('simulator'),
+    WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().min(1).optional(),
+    WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.string().min(8).optional(),
   })
-  .refine(
-    (data) =>
-      Boolean(data.NEXT_PUBLIC_SUPABASE_ANON_KEY || data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),
-    {
-      path: ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'],
-      message:
-        'Configura NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY o NEXT_PUBLIC_SUPABASE_ANON_KEY.',
-    },
-  );
+  .superRefine((data, ctx) => {
+    if (!data.NEXT_PUBLIC_SUPABASE_ANON_KEY && !data.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'],
+        message:
+          'Configura NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY o NEXT_PUBLIC_SUPABASE_ANON_KEY.',
+      });
+    }
+
+    if (data.MESSAGE_PROVIDER === 'whatsapp_cloud') {
+      if (!data.WHATSAPP_ACCESS_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['WHATSAPP_ACCESS_TOKEN'],
+          message: 'WHATSAPP_ACCESS_TOKEN es obligatorio cuando MESSAGE_PROVIDER=whatsapp_cloud.',
+        });
+      }
+      if (!data.WHATSAPP_PHONE_NUMBER_ID) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['WHATSAPP_PHONE_NUMBER_ID'],
+          message:
+            'WHATSAPP_PHONE_NUMBER_ID es obligatorio cuando MESSAGE_PROVIDER=whatsapp_cloud.',
+        });
+      }
+      if (!data.WHATSAPP_WEBHOOK_VERIFY_TOKEN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['WHATSAPP_WEBHOOK_VERIFY_TOKEN'],
+          message:
+            'WHATSAPP_WEBHOOK_VERIFY_TOKEN es obligatorio cuando MESSAGE_PROVIDER=whatsapp_cloud.',
+        });
+      }
+    }
+  });
 
 const leakedKeys = [
   'NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY',
