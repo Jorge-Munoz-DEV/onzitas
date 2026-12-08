@@ -112,8 +112,45 @@ export interface VerticalPublicLandingCopy {
   readonly emptyServicesHint: string;
   readonly scheduleTitle: string;
   readonly galleryTitle: string;
+  readonly paymentMethodsTitle: string;
   readonly bookPrimaryCta: string;
   readonly joinTodayQueueCta: string;
+}
+
+export interface VerticalProfileCopy {
+  readonly description: string;
+  readonly publicDetailsTitle: string;
+  readonly businessNameLabel: string;
+  readonly professionalNameLabel: string;
+  readonly bioLabel: string;
+  readonly addressLabel: string;
+  readonly latitudeLabel: string;
+  readonly longitudeLabel: string;
+  readonly instagramLabel: string;
+  readonly tiktokLabel: string;
+  readonly avatarLabel: string;
+  readonly galleryLabel: string;
+  readonly galleryHint: string;
+  readonly addImagesAction: string;
+  readonly removeImageAction: string;
+  readonly imageAlt: string;
+  readonly paymentsTitle: string;
+  readonly paymentsHint: string;
+  readonly shareTitle: string;
+  readonly copyLinkAction: string;
+  readonly showQrAction: string;
+  readonly linkCopied: string;
+  readonly linkCopyError: string;
+  readonly qrTitle: string;
+  readonly downloadQrAction: string;
+  readonly closeAction: string;
+  readonly saveAction: string;
+  readonly savingLabel: string;
+  readonly savedMessage: string;
+  readonly cleanupWarning: string;
+  readonly uploadError: string;
+  readonly invalidData: string;
+  readonly directionsCta: string;
 }
 
 export interface VerticalBookingCopy {
@@ -179,6 +216,7 @@ export interface VerticalCopyDictionary {
   readonly publicLanding: VerticalPublicLandingCopy;
   readonly booking: VerticalBookingCopy;
   readonly onboarding: VerticalOnboardingCopy;
+  readonly profile: VerticalProfileCopy;
   readonly whatsappTemplates: VerticalWhatsappTemplatesCopy;
 }
 

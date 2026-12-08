@@ -2,14 +2,19 @@
 
 ## Estado actual
 - **Fase:** 1
-- **Última tarea terminada:** `T-011`
-- **Tarea en curso:** ninguna; T-011 verificada en `fase-1-perfil`
+- **Última tarea terminada:** `T-012`
+- **Tarea en curso:** ninguna; T-012 verificada en `fase-1-perfil`
 - **Rama actual:** `fase-1-perfil`
-- **Último commit de implementación:** `T-011: onboarding inicial y publicación de negocio` (HEAD de esta rama)
-- **Herramienta y modelo de la última sesión:** Codex — onboarding autenticado y atómico
+- **Último commit de implementación:** `T-012: perfil público e imágenes` (HEAD de esta rama)
+- **Herramienta y modelo de la última sesión:** Codex — perfil público y gestión de imágenes
 
 ## Siguiente paso exacto
-Continuar Fase 1 en `fase-1-perfil` con **T-012**: perfil, avatar/galería, ubicación, redes, medios de pago y acciones de enlace/QR.
+Continuar Fase 1 en `fase-1-perfil` con **T-013**: alta, edición, orden y activación de servicios, incluida foto opcional; los cambios deben reflejarse en la landing pública.
+
+## Deudas técnicas abiertas
+- **DT-012-QR — QR de cola (planificada, no bloquea T-012):** el QR actual abre `/{slug}` porque `/{slug}/cola` aún no existe. En T-024 actualizar el destino a la pantalla de cola y cubrir el ingreso con E2E. Decisión relacionada: D-012.
+- **DT-012-REMOTE — publicar el trabajo de Fase 1 (pendiente de cierre de fase):** la migración `20261207001000_professional_profile_management.sql` y los cambios de T-011/T-012 solo se probaron en Supabase local; aún deben aplicarse al proyecto remoto y desplegarse al fusionar la fase. Antes de ese paso, ejecutar `supabase migration list --remote`, aplicar migraciones pendientes con autorización del dueño y verificar `/api/health`, `/perfil` y `/{slug}` en el despliegue.
+- **DT-012-VITE-WARNING — advertencia de configuración de Vitest (baja prioridad):** Vitest avisa que la sintaxis actual de `vitest.config.ts` y `vitest.integration.config.ts` no es compatible con el cargador nativo que se planea habilitar por defecto en una versión futura. Las pruebas pasan hoy; actualizar el formato/cargador y comprobar las dos suites cuando se acerque ese cambio de Vitest.
 
 ## Variables de entorno de `T-010`
 - `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app` — dominio asignado al despliegue Production; el dueño informó que las seis variables están creadas en Production, Preview y Development.
@@ -22,6 +27,8 @@ Continuar Fase 1 en `fase-1-perfil` con **T-012**: perfil, avatar/galería, ubic
 
 ## Detalles y límites comprobados
 - **T-011 verificada:** onboarding de tres pasos con datos de negocio/profesional, slug sugerido y vertical, horario semanal editable precargado, servicio sugerido por vertical y cinco métodos de pago. RPC autenticada atómica crea negocio/profesional/horarios/servicio/métodos/evento; se añadió `/onboarding`, guardia del panel y página pública mínima `/{slug}`. E2E móvil cubre login, publicación, acceso al panel y a la página pública.
+- **T-012 verificada:** perfil autenticado edita datos del negocio y profesional, ubicación y redes, medios de pago, avatar y galería mediante `FileStorage`; valida el formulario con Zod, convierte imágenes a WebP/JPEG de hasta 2 MB, guarda cambios atómicamente mediante RPC acotada y limpia medios retirados. La landing pública expone únicamente datos públicos, horarios y medios activos. Botones de copiar enlace y generar/descargar QR incluidos.
+- **Verificación T-012:** `pnpm verify` completo en verde: 41 pruebas unitarias, 45 pgTAP/RLS, 2 integración y build; `pnpm test:e2e --workers=1`: 4/4 escenarios móviles. El reinicio de Supabase fue local; ningún cambio fue aplicado al proyecto remoto.
 - **Verificación T-011:** `pnpm verify` completo en verde: arquitectura, lint, TypeScript, 39 unitarias, 34 pgTAP/RLS, 2 integración y build. `pnpm test:e2e`: 4/4 escenarios móviles.
 - **Límites:** T-011 está validada localmente; no se aplicó la nueva migración al Supabase remoto ni se desplegó esta rama. La landing queda en su versión mínima; su alcance completo corresponde a T-014. El selector de vertical y los datos del onboarding ya preservan la vertical elegida.
 - Los commits `99fd6d1` (workflow manual), `222b672` (Node 22), `f5bf589` (migración `030` y pruebas) y demás WIP de T-010 quedaron integrados en `main` al fusionar Fase 0.
@@ -56,6 +63,7 @@ Continuar Fase 1 en `fase-1-perfil` con **T-012**: perfil, avatar/galería, ubic
 - `2026-12-07` — Cierre T-010 — `main` está desplegada como Production en `https://onzitas.vercel.app`; portada, `/login` y `/api/health` verificados desde Chrome. Health devuelve `ok=true` y `supabaseConnected=true`; migraciones remotas `000`–`030` aplicadas; `pnpm verify` verde; revisión ciega completada. Login hasta `/hoy` queda pendiente de que el dueño envíe el enlace mágico.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-07` — `T-012` — Perfil, medios, imágenes, enlaces/QR, RPC y landing pública alineados; `pnpm verify` (41 unitarias, 45 pgTAP/RLS, 2 integración, build) y 4 E2E móviles pasan. Se registran DT-012-QR, DT-012-REMOTE y DT-012-VITE-WARNING.
 - `2026-12-07` — `T-011` — Onboarding en 3 pasos con alta atómica autenticada, horarios/servicio/métodos iniciales, guardia y página pública mínima; `pnpm verify` y 4 E2E móviles en verde.
 - `2026-12-07` — `WIP(T-010)` — Commits `99fd6d1` / `f49edad` habilitan y lanzan verificación manual en GitHub Actions; run `47900974976` terminó en verde.
 - `2026-12-07` — `WIP(T-010)` — Commit `222b672` eleva Node de CI a 22 tras fallo de Vitest 5 en Node 20; `pnpm verify` vuelve a pasar localmente.

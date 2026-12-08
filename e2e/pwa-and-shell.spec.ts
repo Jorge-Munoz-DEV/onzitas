@@ -113,7 +113,7 @@ test('serves valid PWA manifest, icons, service worker, and mobile panel shell n
 
   await nav.getByRole('link', { name: 'Perfil' }).click();
   await expect(page).toHaveURL(/\/perfil$/);
-  await expect(page.getByRole('heading', { name: 'Perfil' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Perfil', exact: true })).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
 });

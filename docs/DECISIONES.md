@@ -49,3 +49,8 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 ## D-011 — Alta inicial atómica del profesional (`2026-12-07`)
 - **Decisión:** El onboarding crea negocio, profesional, siete filas de horario, primer servicio, cinco métodos de pago y evento de uso mediante una única RPC `SECURITY DEFINER`, ejecutable solo por usuarios autenticados. La RPC valida la sesión, los datos y la unicidad del enlace, y confirma todo o nada.
 - **Motivo:** Las políticas RLS requieren un profesional existente para autorizar filas de negocio; permitir inserciones iniciales directas debilitaría el aislamiento. Una RPC estrecha resuelve el bootstrap sin abrir permisos genéricos y evita registros parciales ante errores o colisiones concurrentes.
+
+## D-012 — QR del perfil apunta a la landing del negocio hasta T-024 (`2026-12-07`)
+- **Decisión:** El QR que se ofrece desde `Perfil` apunta a `/{slug}`, la página pública funcional disponible en T-012. Al implementar T-024, el QR del profesional pasará a apuntar a `/{slug}/cola` para que el cliente pueda unirse a la fila.
+- **Motivo:** La ruta de cola y su flujo de ingreso todavía no existen; generar un QR hacia una ruta inexistente produciría un enlace roto.
+- **Seguimiento:** deuda técnica DT-012-QR registrada en `docs/PROGRESS.md`, con cierre previsto en T-024.
