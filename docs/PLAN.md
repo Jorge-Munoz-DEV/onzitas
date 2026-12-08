@@ -25,7 +25,7 @@ Convenciones:
 
 ---
 
-## Fase 1 — Perfil y servicios (rama `fase-1-perfil`)
+## Fase 1 — Perfil y servicios (rama `fase-1-perfil`, fusionada a `main` y desplegada)
 - [x] **T-011** `[m]` Onboarding en 3 pasos (nombre + `slug` sugerido, horario semanal precargado, primer servicio sugerido por vertical) + creación automática de los 5 `payment_methods` base. **AC:** un profesional recién autenticado deja publicada `/{slug}` en menos de 3 minutos.
 - [x] **T-012** `[m]` Pantalla `Perfil`: foto/avatar y galería vía `FileStorage`, bio, dirección, coordenadas (`lat`, `lng`), redes sociales, activación de métodos de pago y botones "Copiar enlace" / "Mostrar QR". **AC:** datos guardados y reflejados en la landing pública.
 - [x] **T-013** `[m]` Pantalla `Servicios`: crear, editar, ordenar y activar/desactivar servicios (nombre, precio entero COP, duración en minutos y foto opcional). **AC:** cambios visibles tras revalidación en `/{slug}`.
