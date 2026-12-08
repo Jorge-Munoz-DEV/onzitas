@@ -211,6 +211,10 @@ export interface VerticalOnboardingCopy {
   readonly professionalNameLabel: string;
   readonly slugLabel: string;
   readonly slugHint: string;
+  readonly slugCheckingHint: string;
+  readonly slugAvailableHint: string;
+  readonly slugTakenHint: string;
+  readonly slugInvalidHint: string;
   readonly verticalLabel: string;
   readonly scheduleTitle: string;
   readonly scheduleHint: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { BRAND } from '@/config/brand';
 import { isValidBusinessSlug, suggestBusinessSlug } from '@/core';
@@ -51,21 +51,63 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
   const [professionalName, setProfessionalName] = useState('');
   const [slug, setSlug] = useState('mi-negocio');
   const [slugTouched, setSlugTouched] = useState(false);
+  const [slugAvailability, setSlugAvailability] = useState<
+    'idle' | 'invalid' | 'checking' | 'available' | 'taken'
+  >('idle');
   const [schedule, setSchedule] = useState(createDefaultSchedule);
   const [serviceName, setServiceName] = useState(initialVertical?.manifest.suggestedServices[0]?.name ?? '');
   const [servicePriceCop, setServicePriceCop] = useState(String(initialVertical?.manifest.suggestedServices[0]?.suggestedPriceCop ?? 0));
   const [serviceDurationMin, setServiceDurationMin] = useState(String(initialVertical?.manifest.suggestedServices[0]?.durationMin ?? 45));
-  const [localError, setLocalError] = useState(false);
+  const [localError, setLocalError] = useState<'invalid_data' | 'slug_taken' | null>(null);
   const finishRequested = useRef(false);
   const [actionState, formAction, isPending] = useActionState(
     completeOnboardingAction,
     INITIAL_ONBOARDING_ACTION_STATE,
   );
 
+  useEffect(() => {
+    if (!isValidBusinessSlug(slug)) {
+      setSlugAvailability('invalid');
+      return;
+    }
+
+    const controller = new AbortController();
+    setSlugAvailability('checking');
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/public/slugs/${encodeURIComponent(slug)}`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          if (!controller.signal.aborted) setSlugAvailability('idle');
+          return;
+        }
+        const payload = (await response.json()) as { available?: unknown };
+        if (!controller.signal.aborted) {
+          setSlugAvailability(payload.available === true ? 'available' : 'taken');
+        }
+      } catch {
+        if (!controller.signal.aborted) setSlugAvailability('idle');
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [slug]);
+
   const vertical = verticals.find((item) => item.manifest.key === verticalKey) ?? initialVertical;
   if (!vertical) return null;
   const copy = vertical.copy.onboarding;
-  const errorMessage = localError ? copy.errors.invalidData : getErrorMessage(actionState, vertical);
+  const errorMessage =
+    localError === 'slug_taken'
+      ? copy.errors.slugUnavailable
+      : localError === 'invalid_data'
+        ? copy.errors.invalidData
+        : getErrorMessage(actionState, vertical);
   const appHost = new URL(publicAppUrl).host;
   const cssVariables = themeToCssVariables(vertical.theme) as CSSProperties;
 
@@ -88,19 +130,23 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
   }
 
   function continueStep() {
-    setLocalError(false);
+    setLocalError(null);
     if (step === 0) {
       if (
         businessName.trim().length < 2 ||
         professionalName.trim().length < 2 ||
         !isValidBusinessSlug(slug)
       ) {
-        setLocalError(true);
+        setLocalError('invalid_data');
+        return;
+      }
+      if (slugAvailability === 'taken') {
+        setLocalError('slug_taken');
         return;
       }
     }
     if (step === 1 && !onboardingScheduleSchema.safeParse(schedule).success) {
-      setLocalError(true);
+      setLocalError('invalid_data');
       return;
     }
     setStep((current) => Math.min(current + 1, 2));
@@ -194,6 +240,26 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
                       />
                     </div>
                     <span className="mt-1 block text-xs font-normal text-ink-muted">{copy.slugHint}</span>
+                    {slugAvailability !== 'idle' && (
+                      <span
+                        aria-live="polite"
+                        className={`mt-1 block text-xs font-medium ${
+                          slugAvailability === 'available'
+                            ? 'text-status-done-ink'
+                            : slugAvailability === 'taken' || slugAvailability === 'invalid'
+                              ? 'text-status-late-ink'
+                              : 'text-ink-muted'
+                        }`}
+                      >
+                        {slugAvailability === 'checking'
+                          ? copy.slugCheckingHint
+                          : slugAvailability === 'available'
+                            ? copy.slugAvailableHint
+                            : slugAvailability === 'taken'
+                              ? copy.slugTakenHint
+                              : copy.slugInvalidHint}
+                      </span>
+                    )}
                   </label>
                   <label className="block text-sm font-semibold text-ink">
                     {copy.verticalLabel}
@@ -345,7 +411,7 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
               {step > 0 && (
                 <button
                   className="min-h-12 flex-1 rounded-pill border border-border bg-surface px-5 text-sm font-semibold text-ink hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  onClick={() => { setLocalError(false); setStep((current) => Math.max(current - 1, 0)); }}
+                  onClick={() => { setLocalError(null); setStep((current) => Math.max(current - 1, 0)); }}
                   type="button"
                 >
                   {copy.backAction}

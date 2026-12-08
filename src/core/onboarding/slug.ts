@@ -1,3 +1,5 @@
+// Keep in sync with public.is_reserved_business_slug() in
+// supabase/migrations/20261207000000_atomic_professional_onboarding.sql
 export const RESERVED_BUSINESS_SLUGS = [
   'login',
   'onboarding',
@@ -18,7 +20,20 @@ export const RESERVED_BUSINESS_SLUGS = [
   'callback',
   '_next',
   'favicon-ico',
+  'icon',
+  'apple-icon',
+  'opengraph-image',
+  'twitter-image',
+  'robots-txt',
+  'sitemap-xml',
+  'sw-js',
 ] as const;
+
+export type ReservedBusinessSlug = (typeof RESERVED_BUSINESS_SLUGS)[number];
+
+export function isReservedBusinessSlug(slug: string): boolean {
+  return RESERVED_BUSINESS_SLUGS.includes(slug as ReservedBusinessSlug);
+}
 
 export function suggestBusinessSlug(name: string): string {
   const slug = name
@@ -38,6 +53,6 @@ export function isValidBusinessSlug(slug: string): boolean {
     slug.length >= 3 &&
     slug.length <= 40 &&
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) &&
-    !RESERVED_BUSINESS_SLUGS.includes(slug as (typeof RESERVED_BUSINESS_SLUGS)[number])
+    !isReservedBusinessSlug(slug)
   );
 }

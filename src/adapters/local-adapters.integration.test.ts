@@ -1,14 +1,8 @@
-import { execFileSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FakeClock, SimulatorMessageProvider, SupabaseFileStorage } from '@/adapters';
 import { buildBusinessMediaPath, FileStorageError } from '@/core';
-
-interface SupabaseStatusJson {
-  readonly API_URL: string;
-  readonly ANON_KEY: string;
-  readonly SERVICE_ROLE_KEY: string;
-}
+import { readLocalSupabaseStatus, type LocalSupabaseStatusJson } from './supabase/local-supabase-status';
 
 const VALID_1X1_PNG = Uint8Array.from(
   Buffer.from(
@@ -16,23 +10,6 @@ const VALID_1X1_PNG = Uint8Array.from(
     'base64',
   ),
 );
-
-function readLocalSupabaseStatus(): SupabaseStatusJson {
-  const raw = execFileSync('pnpm', ['dlx', 'supabase', 'status', '-o', 'json'], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      SUPABASE_TELEMETRY_DISABLED: '1',
-    },
-  });
-  const startIdx = raw.indexOf('{');
-  const endIdx = raw.lastIndexOf('}');
-
-  if (startIdx === -1 || endIdx === -1 || endIdx <= startIdx) {
-    throw new Error(`Could not parse supabase status JSON output: ${raw}`);
-  }
-  return JSON.parse(raw.slice(startIdx, endIdx + 1)) as SupabaseStatusJson;
-}
 
 interface TenantFixture {
   readonly userId: string;
@@ -44,7 +21,7 @@ interface TenantFixture {
 
 describe('Local Supabase integration: SupabaseFileStorage and SimulatorMessageProvider', () => {
   let adminClient: SupabaseClient;
-  let status: SupabaseStatusJson;
+  let status: LocalSupabaseStatusJson;
   let tenantA: TenantFixture;
   let tenantB: TenantFixture;
 

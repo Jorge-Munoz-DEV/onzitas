@@ -59,3 +59,8 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 - **Decisión:** `getConfiguredPublicOrigin()` devuelve el origen de `NEXT_PUBLIC_APP_URL` solo si es `https:` y su host no es local; en ese caso middleware, callback y `emailRedirectTo` lo usan como origen fijo. Si la URL configurada apunta a `localhost`, `127.0.0.1` o un host HTTP local, se mantiene el fallback por encabezados (`Origin`, `Host`, `X-Forwarded-*`) para desarrollo y CI.
 - **Motivo:** Evitar que un encabezado falsificado redirija el flujo de acceso mágico en producción, sin romper el desarrollo local ni las pruebas E2E que corren en `localhost`.
 - **Cierre de deuda:** resuelve `DT-AUD-ORIGIN` con pruebas unitarias en `src/adapters/supabase/middleware.test.ts` y `src/config/env.test.ts`.
+
+## D-014 — Disponibilidad de `slug` pública y con alcance total (`2026-12-08`)
+- **Decisión:** `GET /api/public/slugs/{slug}` consulta `public.is_business_slug_available(text)` (`SECURITY DEFINER`, sin caché) para confirmar en vivo si un enlace está libre; la función devuelve solo un booleano y detecta también slugs de negocios aún no publicados. La lista de rutas reservadas vive en una única función SQL (`is_reserved_business_slug`) y una prueba unitaria falla si diverge de `RESERVED_BUSINESS_SLUGS` en `src/core/onboarding/slug.ts`.
+- **Motivo:** Evitar que el profesional avance con un enlace que fallará al publicar, sin exponer datos de negocios en borrador (solo se revela que el enlace está ocupado) y sin mantener dos listas de rutas reservadas desincronizadas.
+- **Cierre de deuda:** resuelve `DT-015-SLUG-LIVE`; cubierto por pgTAP (colisión publicada, borrador, reservadas, formato) e integración con el stack local.

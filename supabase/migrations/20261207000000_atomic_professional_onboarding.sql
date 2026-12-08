@@ -1,3 +1,25 @@
+-- Single source of truth inside SQL for reserved public routes.
+-- Keep aligned with RESERVED_BUSINESS_SLUGS in src/core/onboarding/slug.ts.
+create or replace function public.is_reserved_business_slug(p_slug text)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select coalesce(
+    p_slug = any (array[
+      'login', 'onboarding', 'app', 'hoy', 'agenda', 'servicios', 'perfil',
+      'api', 't', 'admin', 'privacy', 'terms', 'manifest-webmanifest',
+      'reservar', 'cola', 'auth', 'callback', '_next', 'favicon-ico', 'icon',
+      'apple-icon', 'opengraph-image', 'twitter-image', 'robots-txt',
+      'sitemap-xml', 'sw-js'
+    ]::text[]),
+    false
+  );
+$$;
+
+revoke all on function public.is_reserved_business_slug(text) from public;
+
 -- Create a professional workspace as one authenticated, atomic operation.
 -- Direct table policies remain tenant-scoped; initial creation is only allowed
 -- through this narrowly scoped function.
@@ -45,11 +67,7 @@ begin
   if p_slug is null
     or char_length(p_slug) not between 3 and 40
     or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
-    or p_slug in (
-      'login', 'onboarding', 'app', 'hoy', 'agenda', 'servicios', 'perfil',
-      'api', 't', 'admin', 'privacy', 'terms', 'manifest-webmanifest',
-      'reservar', 'cola', 'auth', 'callback', '_next', 'favicon-ico'
-    ) then
+    or public.is_reserved_business_slug(p_slug) then
     raise exception using errcode = '22023', message = 'invalid_slug';
   end if;
 
