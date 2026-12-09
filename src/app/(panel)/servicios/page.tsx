@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
+import { getPublicMediaUrl } from '@/app/_lib/media-url';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
-import { getVertical } from '@/verticals';
+import { resolveVerticalOrDefault } from '@/verticals';
 import { ServicesManager } from './services-manager';
 
 const professionalRowSchema = z.object({
@@ -28,7 +29,7 @@ const serviceRowsSchema = z.array(
 
 export default async function ServicesPanelPage() {
   const user = await requireOnboardedProfessionalUser('/servicios');
-  const vertical = getVertical(user.vertical);
+  const vertical = resolveVerticalOrDefault(user.vertical);
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     notFound();
@@ -83,9 +84,7 @@ export default async function ServicesPanelPage() {
           priceCop: service.price_cop,
           durationMin: service.duration_min,
           photoPath: service.photo_storage_path,
-          photoUrl: service.photo_storage_path
-            ? storage.getPublicUrl(service.photo_storage_path)
-            : null,
+          photoUrl: getPublicMediaUrl(storage, service.photo_storage_path),
           isActive: service.is_active,
           sortOrder: service.sort_order,
         }))}

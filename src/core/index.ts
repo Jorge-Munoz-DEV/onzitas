@@ -31,6 +31,7 @@ export {
   buildBusinessMediaPath,
   FileStorageError,
   isAllowedImageMimeType,
+  isBusinessMediaPath,
   MAX_IMAGE_SIZE_BYTES,
   validateImageUpload,
   validateStorageObjectPath,

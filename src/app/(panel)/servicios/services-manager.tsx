@@ -351,7 +351,7 @@ export function ServicesManager({
                 width={88}
                 height={88}
                 unoptimized
-                className="h-22 w-22 rounded-2xl object-cover"
+                className="h-[88px] w-[88px] rounded-2xl object-cover"
               />
               <button
                 type="button"
@@ -404,7 +404,7 @@ export function ServicesManager({
           </button>
         </section>
       ) : (
-        <ul className="space-y-3" aria-label="Lista de servicios">
+        <ul className="space-y-3" aria-label={copy.listAriaLabel}>
           {services.map((service, index) => {
             const isBusy = busyServiceUuid === service.uuid;
             return (

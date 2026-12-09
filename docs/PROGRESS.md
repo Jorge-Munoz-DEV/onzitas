@@ -6,7 +6,7 @@
 - **Tarea en curso:** ninguna (siguiente `T-016`, Fase 2)
 - **Rama actual:** `main` (`28f5512`, desplegada en Vercel)
 - **Último commit de tarea:** `T-015: validación integral de slug con disponibilidad en vivo`
-- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — `T-014` y `T-015` cerradas, Fase 1 fusionada a `main` y migraciones aplicadas en remoto
+- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — `T-014` y `T-015` cerradas, Fase 1 desplegada y hallazgos medios de la revisión ciega corregidos
 
 ## Siguiente paso exacto
 Crear `fase-2-agenda` desde `main` y ejecutar **T-016**: edición de horarios semanales (`working_hours` con descanso) y bloqueos puntuales (`time_off`). **AC:** validaciones impiden rangos inválidos o descansos fuera de jornada; probado con tests.
@@ -16,13 +16,14 @@ Crear `fase-2-agenda` desde `main` y ejecutar **T-016**: edición de horarios se
 - **`DT-014-COLA` (cierra en `T-024`):** el CTA `"Entrar a la cola de hoy"` apunta a `/{slug}/cola`, ruta de la Fase 3.
 - **`DT-014-ESTIMATE` (cierra en `T-022`):** `estimated_wait_min` usa suma de duraciones + 15 min fijos si hay sesión activa; lo sustituye el motor de cola.
 - **`DT-012-QR` (cierra en `T-024`):** el QR en `Perfil` apunta temporalmente a `/{slug}` (`D-012`) hasta que exista `/{slug}/cola`.
-- **`DT-E2E-CLEANUP` (cierra en `T-040`):** los E2E dejan usuarios Auth, negocios y archivos en Storage del Supabase local; falta `globalTeardown`.
+- **`DT-E2E-CLEANUP` (cierra en `T-040`):** los E2E dejan usuarios Auth, negocios y archivos en Storage del Supabase local; falta `globalTeardown` (la base quedó en cero por limpieza manual, no automática).
+- **Revisión Fase 1:** `DT-REV1-TIMEOFF-OPEN` y `DT-REV1-WEEK-START` cierran en `T-016`; `DT-REV1-NOT-FOUND` y `DT-REV1-PRIVACY` en `T-019`; el resto (`RATE-LIMIT`, `SLUG-CHECKING`, `QR-FULLSCREEN`, `ORIGIN-HTTP`, `MW-TEST`, `SQL-PATH-REGEX`, `SESSION-TARGET`) en `T-041`.
 - **`DT-AUD-MSG-RACE`, `DT-AUD-NEW-VERT-SQL`:** hallazgos de endurecimiento con archivo y tarea objetivo en `docs/DEUDAS_TECNICAS.md`.
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente; Fase 1 completa, fusionada a `main` y desplegada.
-- **Cómo probar lo hecho:** local con `pnpm verify` (53 unitarias, 67 pgTAP SQL, 5 integración y build limpio), `pnpm exec playwright test --workers=1` (6/6 escenarios móviles) y Lighthouse móvil (Performance 100, LCP 0.8 s). Producción: `/api/health` → `ok:true` con `supabaseConnected:true`; `GET /api/public/slugs/{slug-libre}` → 200 `{"available":...}`; `/login` y `/manifest.webmanifest` 200; `/onboarding`, `/perfil`, `/servicios` → 307 al login; `/{slug}` inexistente → 404. Datos de prueba del Supabase local eliminados y verificados en cero.
+- **Archivos tocados:** ninguno pendiente; Fase 1 completa, fusionada a `main`, desplegada y con los hallazgos medios de la revisión corregidos.
+- **Cómo probar lo hecho:** local con `pnpm typecheck`, `pnpm lint`, `pnpm test` (54 unitarias) y `pnpm build` en verde tras los arreglos; el último `pnpm verify` completo (53 unitarias, 67 pgTAP, 5 integración) y `playwright test` (6/6) fue antes de los arreglos de revisión, que no tocan SQL ni E2E. Producción: `/api/health` → `ok:true`; `GET /api/public/slugs/{slug-libre}` → 200; rutas privadas 307 al login; `/{slug}` inexistente → 404. La base local quedó en cero por limpieza manual; los E2E siguen dejando residuos hasta `T-040`.
 
 ## Bloqueos y tareas saltadas
 - Ninguno.
@@ -38,6 +39,7 @@ Crear `fase-2-agenda` desde `main` y ejecutar **T-016**: edición de horarios se
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Fase 1 fusionada a `main` (`28f5512`) y desplegada: `supabase db push --remote` aplicado por el dueño y verificación de producción desde el entorno (`/api/health`, endpoint de slug, rutas privadas y landing 404). `DT-FASE1-REMOTE` resuelta.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-08` — Revisión ciega de Fase 1 (sin bloqueantes ni altos): se corrigieron los tres hallazgos medios (rutas de media con `..` que podían romper el render, textos accesibles hardcodeados fuera de `copy.ts` y modal QR sin teclado), más la caída del panel por vertical desconocida y una clase Tailwind inválida. El resto quedó registrado como deuda con tarea objetivo; el acento se fijó en `#9A4B16` (`D-015`) y el `SPEC` se alineó.
 - `2026-12-08` — Despliegue remoto de Fase 1: migraciones `20261207000000`–`20261207004000` aplicadas en `uvhhsxqcvwztpkwurnak`, `main` empujado a `28f5512` y verificado en `https://onzitas.vercel.app` (`/api/health` 200, sonda de slug 200, privadas 307, landing inexistente 404). Queda pendiente comprobar el magic link con un correo real del dueño.
 - `2026-12-08` — `T-015` — Validación integral del enlace público: longitud/formato/rutas reservadas en TS y SQL, sonda de disponibilidad en vivo (detecta colisiones incluso con negocios en borrador) y mensajes accesibles en el paso 1; `supabase db reset` reaplicó las nueve migraciones desde cero.
 - `2026-12-08` — `T-014` — Landing `/{slug}` servida con ISR mediante `createSupabasePublicReadClient()` (sin `cookies()`), RPC pública `get_public_business_live_status` + endpoint `/api/public/businesses/{slug}/live` para hidratar estado/cola sin romper el caché, refresco de 60 s, "Cómo llegar" a Google Maps por coordenadas, barra fija con `"Reservar"` y `"Entrar a la cola de hoy"`, y anclaje del origen de auth a `NEXT_PUBLIC_APP_URL` cuando es HTTPS público.

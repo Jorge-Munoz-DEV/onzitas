@@ -132,6 +132,7 @@ export interface VerticalProfileCopy {
   readonly longitudeLabel: string;
   readonly instagramLabel: string;
   readonly tiktokLabel: string;
+  readonly imagesSectionTitle: string;
   readonly avatarLabel: string;
   readonly galleryLabel: string;
   readonly galleryHint: string;
@@ -159,6 +160,7 @@ export interface VerticalProfileCopy {
 
 export interface VerticalServicesCopy {
   readonly description: string;
+  readonly listAriaLabel: string;
   readonly newServiceAction: string;
   readonly formCreateTitle: string;
   readonly formEditTitle: string;
@@ -205,6 +207,8 @@ export interface VerticalOnboardingCopy {
   readonly title: string;
   readonly description: string;
   readonly stepLabels: readonly [string, string, string];
+  readonly stepsAriaLabel: string;
+  readonly stepLabelPrefix: string;
   readonly identityTitle: string;
   readonly identityHint: string;
   readonly businessNameLabel: string;

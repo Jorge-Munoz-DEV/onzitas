@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
 import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
+import { isBusinessMediaPath } from '@/core';
 import { profileSubmissionSchema } from './schema';
 
 export type ProfileActionResult =
@@ -59,11 +60,10 @@ export async function saveProfileAction(formData: FormData): Promise<ProfileActi
     .maybeSingle();
   if (businessError || !business) return { status: 'error' };
 
-  const isOwnedMediaPath = (path: string, folder: 'avatar' | 'gallery') =>
-    new RegExp(`^${business.uuid}/${folder}/[A-Za-z0-9._-]+$`).test(path);
   if (
-    (parsed.data.avatarPath !== null && !isOwnedMediaPath(parsed.data.avatarPath, 'avatar')) ||
-    parsed.data.galleryPaths.some((path) => !isOwnedMediaPath(path, 'gallery'))
+    (parsed.data.avatarPath !== null &&
+      !isBusinessMediaPath(business.uuid, 'avatar', parsed.data.avatarPath)) ||
+    parsed.data.galleryPaths.some((path) => !isBusinessMediaPath(business.uuid, 'gallery', path))
   ) return { status: 'error' };
 
   const rpcPaymentMethods = parsed.data.paymentMethods.map((method) => ({

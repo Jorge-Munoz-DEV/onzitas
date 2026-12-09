@@ -110,18 +110,46 @@ export function validateImageUpload(input: UploadImageInput): ValidatedUploadIma
   };
 }
 
+const BUSINESS_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const MEDIA_FILENAME_PATTERN = /^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/;
+
 export function buildBusinessMediaPath(
   businessUuid: string,
   folder: 'avatar' | 'gallery' | 'services',
   fileName: string,
 ): string {
   const cleanUuid = businessUuid.trim().toLowerCase();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(cleanUuid)) {
+  if (!BUSINESS_UUID_PATTERN.test(cleanUuid)) {
     throw new FileStorageError('INVALID_PATH', 'El identificador público del negocio es inválido.');
   }
   const cleanFileName = fileName.trim();
-  if (!/^[a-zA-Z0-9._-]+$/.test(cleanFileName) || cleanFileName === '.' || cleanFileName === '..') {
+  if (!MEDIA_FILENAME_PATTERN.test(cleanFileName) || cleanFileName === '.' || cleanFileName === '..') {
     throw new FileStorageError('INVALID_PATH', 'El nombre del archivo es inválido.');
   }
   return validateStorageObjectPath(`${cleanUuid}/${folder}/${cleanFileName}`);
+}
+
+/** Rejects client-submitted paths that could escape `uuid/{folder}/`. */
+export function isBusinessMediaPath(
+  businessUuid: string,
+  folder: 'avatar' | 'gallery' | 'services',
+  rawPath: string,
+): boolean {
+  const cleanUuid = businessUuid.trim().toLowerCase();
+  if (!BUSINESS_UUID_PATTERN.test(cleanUuid)) return false;
+
+  let path: string;
+  try {
+    path = validateStorageObjectPath(rawPath);
+  } catch {
+    return false;
+  }
+
+  const segments = path.split('/');
+  return (
+    segments.length === 3 &&
+    segments[0] === cleanUuid &&
+    segments[1] === folder &&
+    MEDIA_FILENAME_PATTERN.test(segments[2] ?? '')
+  );
 }

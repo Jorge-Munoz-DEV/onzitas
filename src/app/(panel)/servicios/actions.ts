@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
+import { isBusinessMediaPath } from '@/core';
 import {
   reorderServicesSchema,
   saveServiceSubmissionSchema,
@@ -82,7 +83,7 @@ export async function saveServiceAction(formData: FormData): Promise<ServiceMuta
 
   if (
     parsed.data.photoPath !== null &&
-    !new RegExp(`^${context.businessUuid}/services/[A-Za-z0-9._-]+$`).test(parsed.data.photoPath)
+    !isBusinessMediaPath(context.businessUuid, 'services', parsed.data.photoPath)
   ) {
     return { status: 'error' };
   }

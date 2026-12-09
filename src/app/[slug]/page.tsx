@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
 import { createSupabasePublicReadClient } from '@/adapters/supabase/public-client';
 import { BRAND } from '@/config/brand';
+import { getPublicMediaUrl } from '@/app/_lib/media-url';
 import { isValidBusinessSlug } from '@/core';
 import { resolveVerticalOrDefault, themeToCssVariables } from '@/verticals';
 import {
@@ -104,16 +105,15 @@ const fetchPublicBusiness = cache(async (slug: string): Promise<{
   const business = parsed.data;
   const files = new SupabaseFileStorage({ supabase });
 
-  const avatarUrl = business.professional.avatar_storage_path
-    ? files.getPublicUrl(business.professional.avatar_storage_path)
-    : null;
-  const galleryUrls = business.professional.gallery_storage_paths.map((path) =>
-    files.getPublicUrl(path),
-  );
+  const avatarUrl = getPublicMediaUrl(files, business.professional.avatar_storage_path);
+  const galleryUrls = business.professional.gallery_storage_paths
+    .map((path) => getPublicMediaUrl(files, path))
+    .filter((url): url is string => url !== null);
   const servicePhotoUrls = new Map<string, string>();
   for (const service of business.services) {
-    if (service.photo_storage_path) {
-      servicePhotoUrls.set(service.uuid, files.getPublicUrl(service.photo_storage_path));
+    const photoUrl = getPublicMediaUrl(files, service.photo_storage_path);
+    if (photoUrl) {
+      servicePhotoUrls.set(service.uuid, photoUrl);
     }
   }
 

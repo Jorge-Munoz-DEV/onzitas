@@ -1,9 +1,9 @@
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
-import { getVertical } from '@/verticals';
+import { resolveVerticalOrDefault } from '@/verticals';
 
 export default async function AgendaPanelPage() {
   const user = await requireOnboardedProfessionalUser('/agenda');
-  const vertical = getVertical(user.vertical);
+  const vertical = resolveVerticalOrDefault(user.vertical);
 
   return (
     <section className="rounded-card bg-surface p-6 ring-1 ring-border/25">

@@ -64,3 +64,7 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 - **Decisión:** `GET /api/public/slugs/{slug}` consulta `public.is_business_slug_available(text)` (`SECURITY DEFINER`, sin caché) para confirmar en vivo si un enlace está libre; la función devuelve solo un booleano y detecta también slugs de negocios aún no publicados. La lista de rutas reservadas vive en una única función SQL (`is_reserved_business_slug`) y una prueba unitaria falla si diverge de `RESERVED_BUSINESS_SLUGS` en `src/core/onboarding/slug.ts`.
 - **Motivo:** Evitar que el profesional avance con un enlace que fallará al publicar, sin exponer datos de negocios en borrador (solo se revela que el enlace está ocupado) y sin mantener dos listas de rutas reservadas desincronizadas.
 - **Cierre de deuda:** resuelve `DT-015-SLUG-LIVE`; cubierto por pgTAP (colisión publicada, borrador, reservadas, formato) e integración con el stack local.
+
+## D-015 — Acento de `barber` en `#9A4B16` por contraste AA (`2026-12-08`)
+- **Decisión:** El acento de la vertical `barber` se mantiene en `#9A4B16` (usado en `theme.ts` y `globals.css`) y el `SPEC` se corrige a ese valor.
+- **Motivo:** El `#C26D2D` original daba ≈3.8:1 sobre blanco y no cumplía el mínimo AA de 4.5:1 que el propio `SPEC` exige para texto normal. `#9A4B16` supera 4.5:1 sobre las superficies claras de la vertical.

@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import QRCode from 'qrcode';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { compressImageForUpload } from '@/app/_lib/compress-image';
 import { buildBusinessMediaPath } from '@/core';
 import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
@@ -72,6 +72,8 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle');
   const [qrOpen, setQrOpen] = useState(false);
   const [qrImage, setQrImage] = useState<string | null>(null);
+  const qrDialogRef = useRef<HTMLElement | null>(null);
+  const qrCloseRef = useRef<HTMLButtonElement | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const galleryPreviews = useMemo(() => galleryFiles.map((file) => URL.createObjectURL(file)), [galleryFiles]);
   const publicUrl = `${new URL(appUrl).origin}/${business.slug}`;
@@ -87,6 +89,43 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
   }, [avatarFile]);
 
   useEffect(() => () => galleryPreviews.forEach((url) => URL.revokeObjectURL(url)), [galleryPreviews]);
+
+  useEffect(() => {
+    if (!qrOpen) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    qrCloseRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setQrOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusables = Array.from(
+        qrDialogRef.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [],
+      );
+      if (focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [qrOpen]);
 
   useEffect(() => {
     if (!qrOpen) return;
@@ -224,7 +263,7 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
       </section>
 
       <section className="rounded-card bg-surface p-5 ring-1 ring-border/25 sm:p-6" aria-labelledby="profile-images-title">
-        <h2 id="profile-images-title" className="text-lg font-bold text-ink">{copy.avatarLabel} y {copy.galleryLabel.toLowerCase()}</h2>
+        <h2 id="profile-images-title" className="text-lg font-bold text-ink">{copy.imagesSectionTitle}</h2>
         <p className="mt-1 text-sm leading-6 text-ink-muted">{copy.galleryHint}</p>
         <div className="mt-4 grid gap-4">
           <label className="block text-sm font-semibold text-ink">
@@ -307,7 +346,7 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
 
       {qrOpen && (
         <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setQrOpen(false); }}>
-          <section aria-labelledby="profile-qr-title" aria-modal="true" className="w-full max-w-sm rounded-card bg-surface p-5 text-center text-ink shadow-xl ring-1 ring-border/30" role="dialog">
+          <section ref={qrDialogRef} aria-labelledby="profile-qr-title" aria-modal="true" className="w-full max-w-sm rounded-card bg-surface p-5 text-center text-ink shadow-xl ring-1 ring-border/30" role="dialog">
             <h2 className="text-lg font-bold" id="profile-qr-title">{copy.qrTitle}</h2>
             <p className="mt-2 break-all text-sm text-ink-muted">{publicUrl}</p>
             {qrImage ? (
@@ -317,7 +356,7 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
             )}
             <div className="mt-4 flex gap-3">
               {qrImage && <a className="flex min-h-12 flex-1 items-center justify-center rounded-pill bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" download={`${business.slug}-qr.png`} href={qrImage}>{copy.downloadQrAction}</a>}
-              <button autoFocus className="min-h-12 flex-1 rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setQrOpen(false)} type="button">{copy.closeAction}</button>
+              <button ref={qrCloseRef} className="min-h-12 flex-1 rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setQrOpen(false)} type="button">{copy.closeAction}</button>
             </div>
           </section>
         </div>

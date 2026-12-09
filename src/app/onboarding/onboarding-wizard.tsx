@@ -165,12 +165,12 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
           <p className="mt-2 text-sm leading-6 text-ink-muted">{copy.description}</p>
         </header>
 
-        <ol aria-label="Pasos de configuración" className="mb-6 grid grid-cols-3 gap-2">
+        <ol aria-label={copy.stepsAriaLabel} className="mb-6 grid grid-cols-3 gap-2">
           {copy.stepLabels.map((label, index) => (
             <li key={label} aria-current={step === index ? 'step' : undefined}>
               <div className={`h-1.5 rounded-pill ${index <= step ? 'bg-accent' : 'bg-border/30'}`} />
               <p className={`mt-2 text-xs font-medium ${index === step ? 'text-ink' : 'text-ink-muted'}`}>
-                <span className="sr-only">Paso {index + 1}: </span>{label}
+                <span className="sr-only">{copy.stepLabelPrefix} {index + 1}: </span>{label}
               </p>
             </li>
           ))}

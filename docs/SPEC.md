@@ -481,7 +481,7 @@ Todo envío pasa por el caso de uso central `sendBusinessMessage` en `core/` que
 
 ### Identidad cromática propia (por vertical vía CSS variables)
 
-- **Vertical `barber`:** fondo cálido hueso (`#F7F4EF`), superficie blanca cálida (`#FFFFFF`), color primario carbón profundo (`#18181B`), acento único cobre/ámbar (`#C26D2D`), más semánticos suaves para estados (`esperando`, `en_curso`, `completado`, `retraso`). Contraste mínimo WCAG AA (≥ 4.5:1 en texto normal).
+- **Vertical `barber`:** fondo cálido hueso (`#F7F4EF`), superficie blanca cálida (`#FFFFFF`), color primario carbón profundo (`#18181B`), acento único cobre/ámbar (`#9A4B16`), más semánticos suaves para estados (`esperando`, `en_curso`, `completado`, `retraso`). Contraste mínimo WCAG AA (≥ 4.5:1 en texto normal).
 - **Vertical `demo_minimal`:** paleta neutra fría (pizarra/azul petróleo sobre gris perla) para comprobar visualmente en un segundo que el cambio de vertical transforma toda la interfaz mediante variables CSS sin tocar un solo componente.
 
 ---

@@ -11,6 +11,7 @@ import {
 import {
   buildBusinessMediaPath,
   FileStorageError,
+  isBusinessMediaPath,
   MAX_IMAGE_SIZE_BYTES,
 } from '@/core';
 
@@ -114,6 +115,19 @@ describe('FileStorage contracts and InMemoryFileStorage', () => {
         contentType: 'image/png',
       }),
     ).rejects.toBeInstanceOf(FileStorageError);
+  });
+
+  it('accepts only exact business media paths and blocks traversal segments', () => {
+    const avatar = buildBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'avatar', 'profile.webp');
+
+    expect(isBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'avatar', avatar)).toBe(true);
+    expect(isBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'gallery', avatar)).toBe(false);
+    expect(isBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'avatar', `${SAMPLE_BUSINESS_UUID}/gallery/profile.webp`)).toBe(false);
+    expect(isBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'avatar', `${SAMPLE_BUSINESS_UUID}/avatar/..`)).toBe(false);
+    expect(isBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'avatar', `${SAMPLE_BUSINESS_UUID}/avatar/.`)).toBe(false);
+    expect(isBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'avatar', `${SAMPLE_BUSINESS_UUID}/avatar/nested/profile.webp`)).toBe(false);
+    expect(isBusinessMediaPath(SAMPLE_BUSINESS_UUID, 'avatar', `${SAMPLE_BUSINESS_UUID}/avatar//profile.webp`)).toBe(false);
+    expect(isBusinessMediaPath('otro-negocio', 'avatar', avatar)).toBe(false);
   });
 
   it('SupabaseFileStorage delegates to Supabase Storage bucket after validation', async () => {

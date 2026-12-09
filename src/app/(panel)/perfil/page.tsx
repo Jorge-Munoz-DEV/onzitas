@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
+import { getPublicMediaUrl } from '@/app/_lib/media-url';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
 import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
 import { getSupabasePublicConfig } from '@/config/env';
-import { getVertical } from '@/verticals';
+import { resolveVerticalOrDefault } from '@/verticals';
 import { ProfileEditor } from './profile-editor';
 
 const paymentCodeSchema = z.enum(['cash', 'nequi', 'daviplata', 'bancolombia', 'bre_b']);
@@ -34,7 +35,7 @@ const paymentMethodsSchema = z.array(z.object({
 
 export default async function ProfilePanelPage() {
   const user = await requireOnboardedProfessionalUser('/perfil');
-  const vertical = getVertical(user.vertical);
+  const vertical = resolveVerticalOrDefault(user.vertical);
   const supabase = await createSupabaseServerClient();
   if (!supabase) notFound();
 
@@ -91,13 +92,11 @@ export default async function ProfilePanelPage() {
           professionalName: professional.data.display_name,
           bio: professional.data.bio ?? '',
           avatarPath: professional.data.avatar_storage_path,
-          avatarUrl: professional.data.avatar_storage_path
-            ? files.getPublicUrl(professional.data.avatar_storage_path)
-            : null,
-          gallery: professional.data.gallery_storage_paths.map((path) => ({
-            path,
-            url: files.getPublicUrl(path),
-          })),
+          avatarUrl: getPublicMediaUrl(files, professional.data.avatar_storage_path),
+          gallery: professional.data.gallery_storage_paths.flatMap((path) => {
+            const url = getPublicMediaUrl(files, path);
+            return url ? [{ path, url }] : [];
+          }),
         }}
         paymentMethods={paymentMethods.data.map((method) => ({
           code: method.code,
