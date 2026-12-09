@@ -33,8 +33,9 @@ SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db push --remote
 ```
 
 4. En **Supabase Dashboard → Authentication → URL Configuration**:
-   - **Site URL:** `https://<tu-dominio-vercel>`
-   - **Redirect URLs:** agrega `https://<tu-dominio-vercel>/auth/callback**` y `https://*-<tu-equipo>.vercel.app/auth/callback**` (si usas URLs de preview).
+   - **Site URL:** `https://<tu-dominio-vercel>` (nunca `http://localhost:3000` en producción).
+   - **Redirect URLs:** agrega `https://<tu-dominio-vercel>`, `https://<tu-dominio-vercel>/auth/callback**` y `https://*-<tu-equipo>.vercel.app/auth/callback**` (si usas URLs de preview).
+   - Si el correo de acceso llega a `http://localhost:3000/...`, estas dos listas están mal: Supabase descarta el `emailRedirectTo` de la app y usa su `Site URL` por defecto.
 
 ## 3. Desplegar en Vercel y verificar conexión
 
