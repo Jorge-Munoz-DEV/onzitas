@@ -68,3 +68,8 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 ## D-015 — Acento de `barber` en `#9A4B16` por contraste AA (`2026-12-08`)
 - **Decisión:** El acento de la vertical `barber` se mantiene en `#9A4B16` (usado en `theme.ts` y `globals.css`) y el `SPEC` se corrige a ese valor.
 - **Motivo:** El `#C26D2D` original daba ≈3.8:1 sobre blanco y no cumplía el mínimo AA de 4.5:1 que el propio `SPEC` exige para texto normal. `#9A4B16` supera 4.5:1 sobre las superficies claras de la vertical.
+
+## D-016 — Horario semanal por RPC, `time_off` con uuid y semana Lunes→Domingo (`2026-12-08`)
+- **Decisión:** El horario semanal se guarda completo (7 filas) mediante `save_professional_working_hours(jsonb)` con validación en Zod y en SQL; los bloqueos puntuales se crean/eliminan con `create_professional_time_off` / `delete_professional_time_off` sobre filas `time_off` que ahora tienen `uuid` público (no se expone el `id` secuencial) y una restricción `EXCLUDE USING gist` que impide solapes por profesional. Toda la interfaz (onboarding, editor de `Perfil`, `Agenda` y landing pública) muestra la semana de lunes a domingo mediante `WEEK_DISPLAY_ORDER` en `src/core/schedule/`.
+- **Motivo:** Evitar guardados parciales y descansos fuera de jornada, garantizar el anti-solape en la base (no solo en el formulario) y unificar la lectura semanal con la operación descrita en `SPEC` §8.1. El `time_off` activo también cierra el estado "abierto" de la landing, corrigiendo `DT-REV1-TIMEOFF-OPEN`.
+- **Cierre de deuda:** resuelve `DT-REV1-TIMEOFF-OPEN` y `DT-REV1-WEEK-START`; cubierto por 15 pgTAP, pruebas unitarias de reglas/zonas horarias y E2E móvil del flujo.

@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { BRAND } from '@/config/brand';
-import { isValidBusinessSlug, suggestBusinessSlug } from '@/core';
+import { isValidBusinessSlug, sortWorkingHoursForDisplay, suggestBusinessSlug } from '@/core';
 import { themeToCssVariables, type VerticalDefinition } from '@/verticals';
 import { completeOnboardingAction } from './actions';
 import {
@@ -284,7 +284,7 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
                   <p className="mt-1 text-sm leading-6 text-ink-muted">{copy.scheduleHint}</p>
                 </div>
                 <div className="space-y-3">
-                  {schedule.map((day) => (
+                  {sortWorkingHoursForDisplay(schedule).map((day) => (
                     <fieldset key={day.dayOfWeek} className="rounded-2xl border border-border/40 p-3">
                       <legend className="sr-only">{copy.weekdays[day.dayOfWeek]}</legend>
                       <label className="flex min-h-12 items-center gap-3 font-semibold text-ink">

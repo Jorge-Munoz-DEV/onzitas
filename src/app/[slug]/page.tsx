@@ -7,7 +7,7 @@ import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
 import { createSupabasePublicReadClient } from '@/adapters/supabase/public-client';
 import { BRAND } from '@/config/brand';
 import { getPublicMediaUrl } from '@/app/_lib/media-url';
-import { isValidBusinessSlug } from '@/core';
+import { isValidBusinessSlug, weekDisplayIndex } from '@/core';
 import { resolveVerticalOrDefault, themeToCssVariables } from '@/verticals';
 import {
   LiveBusinessStatusBadges,
@@ -278,7 +278,12 @@ export default async function PublicBusinessPage({
                 {vertical.copy.publicLanding.scheduleTitle}
               </h2>
               <ul className="mt-3 divide-y divide-border/15">
-                {business.working_hours.map((hours) => {
+                {[...business.working_hours]
+                  .sort(
+                    (left, right) =>
+                      weekDisplayIndex(left.day_of_week) - weekDisplayIndex(right.day_of_week),
+                  )
+                  .map((hours) => {
                   const hasBreak = Boolean(hours.break_start && hours.break_end);
                   return (
                     <li

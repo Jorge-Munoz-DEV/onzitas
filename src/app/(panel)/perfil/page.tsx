@@ -7,6 +7,7 @@ import { SupabaseFileStorage } from '@/adapters/storage/supabase-file-storage';
 import { getSupabasePublicConfig } from '@/config/env';
 import { resolveVerticalOrDefault } from '@/verticals';
 import { ProfileEditor } from './profile-editor';
+import { ScheduleEditor } from './schedule-editor';
 
 const paymentCodeSchema = z.enum(['cash', 'nequi', 'daviplata', 'bancolombia', 'bre_b']);
 const professionalSchema = z.object({
@@ -32,6 +33,14 @@ const paymentMethodsSchema = z.array(z.object({
   label: z.string().min(1),
   is_active: z.boolean(),
 })).length(5);
+const workingHoursSchema = z.array(z.object({
+  day_of_week: z.number().int().min(0).max(6),
+  is_working: z.boolean(),
+  start_time: z.string(),
+  end_time: z.string(),
+  break_start: z.string().nullable(),
+  break_end: z.string().nullable(),
+}));
 
 export default async function ProfilePanelPage() {
   const user = await requireOnboardedProfessionalUser('/perfil');
@@ -65,6 +74,15 @@ export default async function ProfilePanelPage() {
   if (methodsError) throw new Error('No se pudieron cargar los medios de pago.');
   const paymentMethods = paymentMethodsSchema.safeParse(methodsData);
   if (!paymentMethods.success) throw new Error('Los medios de pago guardados no son válidos.');
+
+  const { data: hoursData, error: hoursError } = await supabase
+    .from('working_hours')
+    .select('day_of_week, is_working, start_time, end_time, break_start, break_end')
+    .eq('professional_id', professional.data.id)
+    .order('day_of_week');
+  if (hoursError) throw new Error('No se pudo cargar el horario semanal.');
+  const workingHours = workingHoursSchema.safeParse(hoursData);
+  if (!workingHours.success) throw new Error('El horario semanal guardado no es válido.');
 
   const files = new SupabaseFileStorage({ supabase });
   const appUrl = getSupabasePublicConfig()?.appUrl ?? 'http://localhost:3000';
@@ -103,6 +121,26 @@ export default async function ProfilePanelPage() {
           label: method.label,
           isActive: method.is_active,
         }))}
+      />
+      <ScheduleEditor
+        copy={vertical.copy.schedule}
+        initialDays={workingHours.data.map((hours) => ({
+          dayOfWeek: hours.day_of_week,
+          isWorking: hours.is_working,
+          startTime: hours.start_time.slice(0, 5),
+          endTime: hours.end_time.slice(0, 5),
+          breakStart: hours.break_start?.slice(0, 5) ?? null,
+          breakEnd: hours.break_end?.slice(0, 5) ?? null,
+        }))}
+        labels={{
+          startTime: vertical.copy.onboarding.startTimeLabel,
+          endTime: vertical.copy.onboarding.endTimeLabel,
+          breakStart: vertical.copy.onboarding.breakStartLabel,
+          breakEnd: vertical.copy.onboarding.breakEndLabel,
+          openStatus: vertical.copy.onboarding.openStatusLabel,
+          closedStatus: vertical.copy.onboarding.closedStatusLabel,
+        }}
+        weekdays={vertical.copy.onboarding.weekdays}
       />
     </section>
   );

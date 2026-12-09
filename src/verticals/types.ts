@@ -202,6 +202,38 @@ export interface VerticalBookingCopy {
   readonly confirmBookingCta: string;
 }
 
+export interface VerticalTimeOffCopy {
+  readonly title: string;
+  readonly hint: string;
+  readonly listAriaLabel: string;
+  readonly upcomingTitle: string;
+  readonly emptyTitle: string;
+  readonly emptyHint: string;
+  readonly startDateLabel: string;
+  readonly startTimeLabel: string;
+  readonly endDateLabel: string;
+  readonly endTimeLabel: string;
+  readonly reasonLabel: string;
+  readonly reasonPlaceholder: string;
+  readonly createAction: string;
+  readonly deleteAction: string;
+  readonly savingLabel: string;
+  readonly savedMessage: string;
+  readonly deletedMessage: string;
+  readonly invalidData: string;
+  readonly overlapError: string;
+}
+
+export interface VerticalScheduleCopy {
+  readonly title: string;
+  readonly hint: string;
+  readonly saveAction: string;
+  readonly savingLabel: string;
+  readonly savedMessage: string;
+  readonly invalidData: string;
+  readonly timeOff: VerticalTimeOffCopy;
+}
+
 export interface VerticalOnboardingCopy {
   readonly eyebrow: string;
   readonly title: string;
@@ -261,6 +293,7 @@ export interface VerticalCopyDictionary {
   readonly onboarding: VerticalOnboardingCopy;
   readonly profile: VerticalProfileCopy;
   readonly services: VerticalServicesCopy;
+  readonly schedule: VerticalScheduleCopy;
   readonly whatsappTemplates: VerticalWhatsappTemplatesCopy;
 }
 

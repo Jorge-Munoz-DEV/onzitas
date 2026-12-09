@@ -55,3 +55,24 @@ export {
   type SendMessageInput,
   type SendMessageResult,
 } from './ports/message-provider';
+
+export {
+  CLOCK_TIME_PATTERN,
+  isValidClockTime,
+  isValidTimeOffRange,
+  isValidWorkingHoursDay,
+  isValidWorkingHoursWeek,
+  sortWorkingHoursForDisplay,
+  WEEK_DISPLAY_ORDER,
+  weekDisplayIndex,
+  type TimeOffRange,
+  type WorkingHoursDay,
+} from './schedule/working-hours';
+
+export {
+  formatZonedDateTimeRange,
+  getZonedDateLabel,
+  getZonedTimeLabel,
+  zonedDateTimeToUtcIso,
+} from './schedule/timezone';
+
