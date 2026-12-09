@@ -57,6 +57,17 @@ export {
 } from './ports/message-provider';
 
 export {
+  generateAvailableSlots,
+  type AvailabilityDay,
+  type AvailabilityInput,
+  type AvailabilityOptions,
+  type AvailabilityService,
+  type AvailabilityWindow,
+  type AvailableSlot,
+  type OccupiedRange,
+} from './schedule/availability';
+
+export {
   CLOCK_TIME_PATTERN,
   isValidClockTime,
   isValidTimeOffRange,
