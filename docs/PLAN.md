@@ -34,7 +34,7 @@ Convenciones:
 
 ---
 
-## Fase 2 — Agenda y reservas (rama `fase-2-agenda`)
+## Fase 2 — Agenda y reservas (rama `fase-2-agenda`; T-016 fusionada a `main` y desplegada, fase en curso)
 - [x] **T-016** `[d]` Edición de horarios semanales (`working_hours` con descanso) y bloqueos puntuales (`time_off`). **AC:** validaciones impiden rangos inválidos o descansos fuera de jornada; probado con tests.
 - [ ] **T-017** `[d]` `src/core/`: generador puro de huecos disponibles según suma de duración de servicios elegidos, horario semanal, descanso, `time_off`, citas activas, cola proyectada y ventana `[now + 30 min, +14 días]` con `Clock` inyectado en `America/Bogota`. **AC:** suite Vitest cubre bordes de medianoche, descansos, días cerrados y múltiples servicios.
 - [ ] **T-018** `[d]` Caso de uso y RPC/acción de reserva pública sin dobles reservas apoyado en `btree_gist` `EXCLUDE` + tope de 3 citas activas por celular + rate limit + honeypot. **AC:** prueba de integración dispara dos reservas simultáneas al mismo horario y exactamente una se confirma mientras la otra recibe rechazo limpio.

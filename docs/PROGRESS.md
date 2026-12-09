@@ -4,12 +4,12 @@
 - **Fase:** 2 en curso (agenda y reservas)
 - **Última tarea terminada:** `T-016`
 - **Tarea en curso:** ninguna (siguiente `T-017`, Fase 2)
-- **Rama actual:** `fase-2-agenda` (creada desde `main@35f34c6`)
-- **Último commit de tarea:** `T-016: horarios semanales y bloqueos puntuales`
+- **Rama actual:** `main` (T-016 fusionada desde `fase-2-agenda`; la rama queda disponible para T-017)
+- **Último commit de tarea:** `4f53755` `T-016: horarios semanales y bloqueos puntuales` (publicado en `main` junto al cierre documental `cd516ad`)
 - **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — `T-016` ejecutada por instrucción explícita del dueño, con `pnpm verify` completo y E2E en verde.
 
 ## Siguiente paso exacto
-Relevar a un **modelo fuerte** para **T-017** `[d]` (generador puro de huecos disponibles con `Clock` inyectado) y luego **T-018** `[d]` (reserva concurrente sin dobles citas). `T-019` depende de ambas. `T-016` era `[d]`; se abordó en esta sesión solo porque el dueño lo pidió de forma explícita y quedó cubierta por pruebas unitarias, pgTAP y E2E. La rama `fase-2-agenda` todavía no se empuja ni se fusiona.
+Relevar a un **modelo fuerte** para **T-017** `[d]` (generador puro de huecos disponibles con `Clock` inyectado) y luego **T-018** `[d]` (reserva concurrente sin dobles citas). `T-019` depende de ambas. `T-016` era `[d]`; se abordó en esta sesión solo porque el dueño lo pidió de forma explícita y quedó cubierta por pruebas unitarias, pgTAP y E2E. La migración `20261208000000` ya está aplicada en el Supabase remoto, `main` está publicado en `origin` y no quedan pasos manuales pendientes para `T-016`; continuar en `fase-2-agenda` partiendo de `main`.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-014-RESERVAR` (cierra en `T-019`):** el CTA fijo `"Reservar"` apunta a `/{slug}/reservar`, ruta de la Fase 2.
@@ -23,8 +23,8 @@ Relevar a un **modelo fuerte** para **T-017** `[d]` (generador puro de huecos di
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente; `T-016` completa con `pnpm verify` (lint, tipos, 74 unitarias, 83 pgTAP, 5 integración y build) y `playwright test e2e/schedule.spec.ts` en verde.
-- **Cómo probar lo hecho:** local con `pnpm dev` → `/perfil` (editar el horario semanal y guardar) → `/{slug}` (los horarios se muestran de lunes a domingo con el cambio aplicado) → `/agenda` (crear y quitar un bloqueo puntual). El estado en vivo de la landing muestra "Cerrado en este momento" mientras un bloqueo cubra la hora actual.
+- **Archivos tocados:** ninguno pendiente; `T-016` completa y desplegada con `pnpm verify` (lint, tipos, 74 unitarias, 83 pgTAP, 5 integración y build) y `playwright test e2e/schedule.spec.ts` en verde. Base local reseteada y sin residuos (`businesses`, `professionals`, `time_off` y `auth.users` en 0).
+- **Cómo probar lo hecho:** local con `pnpm dev` → `/perfil` (editar el horario semanal y guardar) → `/{slug}` (los horarios se muestran de lunes a domingo con el cambio aplicado) → `/agenda` (crear y quitar un bloqueo puntual). El estado en vivo de la landing muestra "Cerrado en este momento" mientras un bloqueo cubra la hora actual. En producción, el mismo flujo sobre `https://onzitas.vercel.app`.
 
 ## Bloqueos y tareas saltadas
 - **`T-017` y `T-018` siguen bloqueadas para modelo fuerte** (marcas `[d]`: motor de huecos y concurrencia de reservas). `T-019` depende de ambas. `T-016` se ejecutó en esta sesión por instrucción explícita del dueño.
@@ -40,8 +40,10 @@ Relevar a un **modelo fuerte** para **T-017** `[d]` (generador puro de huecos di
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Fase 1 fusionada a `main` (`28f5512`) y desplegada: `supabase db push --remote` aplicado por el dueño y verificación de producción desde el entorno (`/api/health`, endpoint de slug, rutas privadas y landing 404). `DT-FASE1-REMOTE` resuelta.
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Revisión ciega atendida, login real verificado en producción y cierre documental de Fase 1 (`main` en `80d154c`).
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — `T-016` completada (edición semanal con descanso, bloqueos `time_off` con uuid público y restricción `EXCLUDE` anti-solape, estado en vivo cerrado por bloqueo, semana Lunes→Domingo en onboarding/panel/landing; 16 pgTAP + 20 unitarias nuevas + E2E móvil) y deudas `DT-REV1-TIMEOFF-OPEN` y `DT-REV1-WEEK-START` resueltas.
+- `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Cierre de `T-016`: migración `20261208000000_working_hours_and_time_off.sql` aplicada en el Supabase remoto, `fase-2-agenda` fusionada a `main` por fast-forward y `main` publicado en `origin` (`cd516ad`). Producción verificada con `/api/health` → 200 `ok:true` y `supabase migration list --remote` sincronizado.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-08` — Cierre de `T-016` — Migración de horarios/bloqueos aplicada en producción, rama fusionada a `main` y desplegada; árbol limpio, base local reseteada y documentación alineada (SPEC, PROMPTS, PROGRESS, PLAN y deudas).
 - `2026-12-08` — `T-016` — RPCs `save_professional_working_hours`, `create_professional_time_off` y `delete_professional_time_off` con validación en TS y SQL, `time_off.uuid` + `EXCLUDE` por rango, editor de horario en `Perfil`, bloqueos en `Agenda`, `is_open_now` consciente de `time_off` y orden semanal unificado. `pnpm verify` completo y E2E de horario/bloqueos en verde; base local reseteada al cerrar.
 - `2026-12-08` — El dueño confirmó el flujo de acceso en producción tras corregir `Site URL` y `Redirect URLs` en Supabase (el enlace llegaba a `localhost:3000`). Fase 1 queda verificada de punta a punta; Fase 2 se releva a modelo fuerte porque varias de sus tareas son `[d]`.
 - `2026-12-08` — Revisión ciega de Fase 1 (sin bloqueantes ni altos): se corrigieron los tres hallazgos medios (rutas de media con `..` que podían romper el render, textos accesibles hardcodeados fuera de `copy.ts` y modal QR sin teclado), más la caída del panel por vertical desconocida y una clase Tailwind inválida. El resto quedó registrado como deuda con tarea objetivo; el acento se fijó en `#9A4B16` (`D-015`) y el `SPEC` se alineó.
