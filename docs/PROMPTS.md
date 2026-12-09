@@ -3,7 +3,7 @@
 Guía rápida de operación entre herramientas (Antigravity, OpenCode u otro agente) sin perder contexto ni quemar cuota innecesariamente.
 
 ## Regla de reparto de modelos
-- **Modelo fuerte / razonador (orquestador y tareas `[d]`):** úsalo para tareas marcadas `[d]` en `docs/PLAN.md` (`T-004`, `T-005`, `T-008`, `T-016`–`T-018`, `T-022`, `T-026`, `T-028`, `T-030`, `T-034`, `T-036`, `T-040`, `T-041`, `T-043`) y para revisiones de cierre de fase.
+- **Modelo fuerte / razonador (orquestador y tareas `[d]`):** úsalo para tareas marcadas `[d]` en `docs/PLAN.md` (`T-017`, `T-018`, `T-022`, `T-026`, `T-028`, `T-030`, `T-034`, `T-036`, `T-040`, `T-041`, `T-043`) y para revisiones de cierre de fase.
 - **Modelo ligero / económico (ejecutor de tareas `[m]`):** úsalo para tareas `[m]` donde los contratos y tablas ya existen.
 - **Control de cuota:** trabaja por bloques (1 sesión = un grupo corto de tareas o 1 fase, nunca todo el proyecto de golpe). Evita `/swarm` mientras mides el consumo real por fase.
 

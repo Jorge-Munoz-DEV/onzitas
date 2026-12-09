@@ -107,7 +107,7 @@ El agente construye el proyecto siguiendo `AGENTS.md`, `docs/PLAN.md` y esta esp
 ### Regla estricta de identificadores (`id` vs `uuid` vs `access_token`)
 
 1. **`id` (`BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY`):** llave primaria interna de todas las tablas de dominio. **Todas** las llaves foráneas internas (`business_id`, `professional_id`, `customer_id`, `service_id`, `appointment_id`, `queue_entry_id`, `session_id`, `receipt_id`, `payment_method_id`) apuntan al `id` numérico `BIGINT`.
-2. **`uuid` (`UUID NOT NULL UNIQUE DEFAULT gen_random_uuid()`):** presente en `businesses`, `professionals`, `services`, `customers`, `appointments`, `queue_entries`, `sessions` y `receipts`. Cualquier respuesta JSON enviada al cliente público o expuesta en atributos HTML usa `uuid`, nunca el `id` secuencial.
+2. **`uuid` (`UUID NOT NULL UNIQUE DEFAULT gen_random_uuid()`):** presente en `businesses`, `professionals`, `services`, `customers`, `appointments`, `queue_entries`, `sessions`, `receipts` y `time_off`. Cualquier respuesta JSON enviada al cliente público o expuesta en atributos HTML usa `uuid`, nunca el `id` secuencial.
 3. **`user_id` (`UUID NOT NULL UNIQUE REFERENCES auth.users(id)`):** exclusivo de `professionals` para vincular la sesión de Supabase Auth con el profesional.
 4. **`access_token` (`TEXT NOT NULL UNIQUE`):** token secreto aleatorio de alta entropía (mínimo 32 caracteres hexadecimales / 128 bits generados con `encode(gen_random_bytes(16), 'hex')`) en `appointments` y `queue_entries`. Es la única credencial que permite a un cliente sin cuenta ver el detalle privado de su turno en `/t/{token}`, confirmar asistencia, cancelar su cita o salirse de la cola. Nunca se permite cancelar ni consultar un turno privado pasando únicamente el número de celular.
 
@@ -203,15 +203,16 @@ Todas las tablas viven en `public`, tienen **RLS habilitado** (`ALTER TABLE ... 
 - `start_time TIME NOT NULL`
 - `end_time TIME NOT NULL`
 - `break_start TIME NULL`, `break_end TIME NULL`
-- Restricciones: `UNIQUE (professional_id, day_of_week)`, `CHECK (end_time > start_time)`, y si hay descanso `CHECK (break_start IS NOT NULL AND break_end IS NOT NULL AND break_start >= start_time AND break_end <= end_time AND break_end > break_start)`.
+- Restricciones: `UNIQUE (professional_id, day_of_week)`, `CHECK (end_time > start_time)` y descanso consistente: ambos nulos, o ambos presentes con `break_start >= start_time`, `break_end <= end_time` y `break_end > break_start`.
 
 #### 5. `time_off`
-- `id BIGINT PK`
+- `id BIGINT PK`, `uuid UUID UNIQUE NOT NULL`
 - `business_id BIGINT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE`
 - `professional_id BIGINT NOT NULL REFERENCES professionals(id) ON DELETE CASCADE`
 - `starts_at TIMESTAMPTZ NOT NULL`, `ends_at TIMESTAMPTZ NOT NULL`
 - `reason TEXT NULL`
 - `CHECK (ends_at > starts_at)`
+- **Restricción anti-solape:** `EXCLUDE USING gist (professional_id WITH =, tstzrange(starts_at, ends_at, '[)') WITH &&)` para que dos bloqueos del mismo profesional no se crucen nunca.
 
 #### 6. `customers`
 - `id BIGINT PK`, `uuid UUID UNIQUE NOT NULL`

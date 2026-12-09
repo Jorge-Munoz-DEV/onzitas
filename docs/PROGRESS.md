@@ -9,7 +9,7 @@
 - **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — `T-016` ejecutada por instrucción explícita del dueño, con `pnpm verify` completo y E2E en verde.
 
 ## Siguiente paso exacto
-Crear el commit de `T-016` y relevar a un **modelo fuerte** para **T-017** `[d]` (generador puro de huecos disponibles con `Clock` inyectado) y luego **T-018** `[d]` (reserva concurrente sin dobles citas). `T-019` depende de ambas. `T-016` era `[d]`; se abordó en esta sesión solo porque el dueño lo pidió de forma explícita y quedó cubierta por pruebas unitarias, pgTAP y E2E.
+Relevar a un **modelo fuerte** para **T-017** `[d]` (generador puro de huecos disponibles con `Clock` inyectado) y luego **T-018** `[d]` (reserva concurrente sin dobles citas). `T-019` depende de ambas. `T-016` era `[d]`; se abordó en esta sesión solo porque el dueño lo pidió de forma explícita y quedó cubierta por pruebas unitarias, pgTAP y E2E. La rama `fase-2-agenda` todavía no se empuja ni se fusiona.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-014-RESERVAR` (cierra en `T-019`):** el CTA fijo `"Reservar"` apunta a `/{slug}/reservar`, ruta de la Fase 2.
@@ -23,7 +23,7 @@ Crear el commit de `T-016` y relevar a un **modelo fuerte** para **T-017** `[d]`
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente; `T-016` completa con `pnpm verify` (lint, tipos, 73 unitarias, 83 pgTAP, 5 integración y build) y `playwright test e2e/schedule.spec.ts` en verde.
+- **Archivos tocados:** ninguno pendiente; `T-016` completa con `pnpm verify` (lint, tipos, 74 unitarias, 83 pgTAP, 5 integración y build) y `playwright test e2e/schedule.spec.ts` en verde.
 - **Cómo probar lo hecho:** local con `pnpm dev` → `/perfil` (editar el horario semanal y guardar) → `/{slug}` (los horarios se muestran de lunes a domingo con el cambio aplicado) → `/agenda` (crear y quitar un bloqueo puntual). El estado en vivo de la landing muestra "Cerrado en este momento" mientras un bloqueo cubra la hora actual.
 
 ## Bloqueos y tareas saltadas
@@ -39,11 +39,11 @@ Crear el commit de `T-016` y relevar a un **modelo fuerte** para **T-017** `[d]`
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — `T-015` completada (lista única de rutas reservadas en SQL sincronizada con TS por prueba, RPC `is_business_slug_available` SECURITY DEFINER, endpoint público sin caché, validación en vivo en el onboarding con estados verificar/disponible/ocupado/inválido, 9 pgTAP + 3 integración + unitarias) y `DT-015-SLUG-LIVE` resuelta.
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Fase 1 fusionada a `main` (`28f5512`) y desplegada: `supabase db push --remote` aplicado por el dueño y verificación de producción desde el entorno (`/api/health`, endpoint de slug, rutas privadas y landing 404). `DT-FASE1-REMOTE` resuelta.
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Revisión ciega atendida, login real verificado en producción y cierre documental de Fase 1 (`main` en `80d154c`).
-- `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — `T-016` completada (edición semanal con descanso, bloqueos `time_off` con uuid público y restricción `EXCLUDE` anti-solape, estado en vivo cerrado por bloqueo, semana Lunes→Domingo en onboarding/panel/landing; 15 pgTAP + 12 unitarias nuevas + E2E móvil) y deudas `DT-REV1-TIMEOFF-OPEN` y `DT-REV1-WEEK-START` resueltas.
+- `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — `T-016` completada (edición semanal con descanso, bloqueos `time_off` con uuid público y restricción `EXCLUDE` anti-solape, estado en vivo cerrado por bloqueo, semana Lunes→Domingo en onboarding/panel/landing; 16 pgTAP + 20 unitarias nuevas + E2E móvil) y deudas `DT-REV1-TIMEOFF-OPEN` y `DT-REV1-WEEK-START` resueltas.
 
 ## Bitácora (la más reciente arriba)
 - `2026-12-08` — `T-016` — RPCs `save_professional_working_hours`, `create_professional_time_off` y `delete_professional_time_off` con validación en TS y SQL, `time_off.uuid` + `EXCLUDE` por rango, editor de horario en `Perfil`, bloqueos en `Agenda`, `is_open_now` consciente de `time_off` y orden semanal unificado. `pnpm verify` completo y E2E de horario/bloqueos en verde; base local reseteada al cerrar.
-- `2026-12-08` — El dueño confirmó el flujo de acceso en producción tras corregir `Site URL` y `Redirect URLs` en Supabase (el enlace llegaba a `localhost:3000`). Fase 1 queda verificada de punta a punta; Fase 2 se releva a modelo fuerte porque sus primeras tres tareas son `[d]`.
+- `2026-12-08` — El dueño confirmó el flujo de acceso en producción tras corregir `Site URL` y `Redirect URLs` en Supabase (el enlace llegaba a `localhost:3000`). Fase 1 queda verificada de punta a punta; Fase 2 se releva a modelo fuerte porque varias de sus tareas son `[d]`.
 - `2026-12-08` — Revisión ciega de Fase 1 (sin bloqueantes ni altos): se corrigieron los tres hallazgos medios (rutas de media con `..` que podían romper el render, textos accesibles hardcodeados fuera de `copy.ts` y modal QR sin teclado), más la caída del panel por vertical desconocida y una clase Tailwind inválida. El resto quedó registrado como deuda con tarea objetivo; el acento se fijó en `#9A4B16` (`D-015`) y el `SPEC` se alineó.
 - `2026-12-08` — Despliegue remoto de Fase 1: migraciones `20261207000000`–`20261207004000` aplicadas en `uvhhsxqcvwztpkwurnak`, `main` empujado a `28f5512` y verificado en `https://onzitas.vercel.app` (`/api/health` 200, sonda de slug 200, privadas 307, landing inexistente 404). El magic link se verificó después con el correo real del dueño (ver entrada superior).
 - `2026-12-08` — `T-015` — Validación integral del enlace público: longitud/formato/rutas reservadas en TS y SQL, sonda de disponibilidad en vivo (detecta colisiones incluso con negocios en borrador) y mensajes accesibles en el paso 1; `supabase db reset` reaplicó las nueve migraciones desde cero.
