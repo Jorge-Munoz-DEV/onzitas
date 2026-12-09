@@ -9,7 +9,7 @@
 - **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — `T-014` y `T-015` cerradas, Fase 1 desplegada y hallazgos medios de la revisión ciega corregidos
 
 ## Siguiente paso exacto
-Crear `fase-2-agenda` desde `main` y ejecutar **T-016**: edición de horarios semanales (`working_hours` con descanso) y bloqueos puntuales (`time_off`). **AC:** validaciones impiden rangos inválidos o descansos fuera de jornada; probado con tests.
+Relevar a un **modelo fuerte**: crear `fase-2-agenda` desde `main` y ejecutar **T-016** `[d]` (horarios semanales con descanso y bloqueos `time_off`). Esta sesión no la improvisa por la regla de tareas `[d]`; T-017 y T-018 también son `[d]` y T-019 depende de ellas, así que Fase 2 no avanza con este modelo.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-014-RESERVAR` (cierra en `T-019`):** el CTA fijo `"Reservar"` apunta a `/{slug}/reservar`, ruta de la Fase 2.
@@ -26,7 +26,7 @@ Crear `fase-2-agenda` desde `main` y ejecutar **T-016**: edición de horarios se
 - **Cómo probar lo hecho:** local con `pnpm typecheck`, `pnpm lint`, `pnpm test` (54 unitarias) y `pnpm build` en verde tras los arreglos; el último `pnpm verify` completo (53 unitarias, 67 pgTAP, 5 integración) y `playwright test` (6/6) fue antes de los arreglos de revisión, que no tocan SQL ni E2E. Producción: `/api/health` → `ok:true`; `GET /api/public/slugs/{slug-libre}` → 200; rutas privadas 307 al login; `/{slug}` inexistente → 404. La base local quedó en cero por limpieza manual; los E2E siguen dejando residuos hasta `T-040`.
 
 ## Bloqueos y tareas saltadas
-- Ninguno.
+- **`T-016` bloqueada para modelo fuerte** (marca `[d]`: esquema de `working_hours`/`time_off` y validaciones de rangos). `T-017` y `T-018` también son `[d]` y `T-019` depende de ambas; Fase 2 no debe iniciarse con un modelo ligero.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -39,6 +39,7 @@ Crear `fase-2-agenda` desde `main` y ejecutar **T-016**: edición de horarios se
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Fase 1 fusionada a `main` (`28f5512`) y desplegada: `supabase db push --remote` aplicado por el dueño y verificación de producción desde el entorno (`/api/health`, endpoint de slug, rutas privadas y landing 404). `DT-FASE1-REMOTE` resuelta.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-08` — El dueño confirmó el flujo de acceso en producción tras corregir `Site URL` y `Redirect URLs` en Supabase (el enlace llegaba a `localhost:3000`). Fase 1 queda verificada de punta a punta; Fase 2 se releva a modelo fuerte porque sus primeras tres tareas son `[d]`.
 - `2026-12-08` — Revisión ciega de Fase 1 (sin bloqueantes ni altos): se corrigieron los tres hallazgos medios (rutas de media con `..` que podían romper el render, textos accesibles hardcodeados fuera de `copy.ts` y modal QR sin teclado), más la caída del panel por vertical desconocida y una clase Tailwind inválida. El resto quedó registrado como deuda con tarea objetivo; el acento se fijó en `#9A4B16` (`D-015`) y el `SPEC` se alineó.
 - `2026-12-08` — Despliegue remoto de Fase 1: migraciones `20261207000000`–`20261207004000` aplicadas en `uvhhsxqcvwztpkwurnak`, `main` empujado a `28f5512` y verificado en `https://onzitas.vercel.app` (`/api/health` 200, sonda de slug 200, privadas 307, landing inexistente 404). Queda pendiente comprobar el magic link con un correo real del dueño.
 - `2026-12-08` — `T-015` — Validación integral del enlace público: longitud/formato/rutas reservadas en TS y SQL, sonda de disponibilidad en vivo (detecta colisiones incluso con negocios en borrador) y mensajes accesibles en el paso 1; `supabase db reset` reaplicó las nueve migraciones desde cero.
