@@ -4,17 +4,18 @@
 - **Fase:** 2 en curso (agenda y reservas)
 - **Última tarea terminada:** `T-017`
 - **Tarea en curso:** ninguna (siguiente `T-018`, Fase 2)
-- **Rama actual:** `fase-2-agenda`
-- **Último commit de tarea:** `f972320` `T-017: generador puro de huecos disponibles` (rama `fase-2-agenda`; sin migraciones ni cambios remotos).
+- **Rama actual:** `fase-2-agenda` (publicada en `origin` para el handoff)
+- **Último commit de tarea:** `f972320` `T-017: generador puro de huecos disponibles`; HEAD de la rama: `e49ddce` (limpieza de validación duplicada).
 - **Herramienta y modelo de la última sesión:** Codex (implementación de `T-017`) y OpenCode (DeepSeek V4.1 Flash Free, revisión de cierre y `D-017`); `pnpm verify` completo en verde en esta sesión.
+- **Handoff:** listo para **Carbon** en `docs/PROMPTS.md` → Prompt 6 (T-018 con alcance, restricciones y criterio de cierre).
 
 ## Siguiente paso exacto
-Relevar a un **modelo fuerte** para **T-018** `[d]` (reserva pública concurrente). Alcance mínimo verificable:
+Entregar a **Carbon** el **Prompt 6** de `docs/PROMPTS.md` para ejecutar **T-018** `[d]` (reserva pública concurrente). Alcance mínimo verificable:
 1. Migración nueva con RPC `SECURITY DEFINER` (p. ej. `create_public_appointment`) que valide negocio publicado, servicios activos del negocio/profesional, suma de duración/precio, horario/descanso/`time_off`/citas/cola con el generador de `T-017`, ventana `now + 30 min` a +14 días y tope de 3 citas futuras activas por `(business_id, phone_e164)`.
 2. Insertar `customers` (upsert por teléfono, `data_policy_accepted_at`, `whatsapp_opt_in`) y `appointments` + `appointment_services` en una sola transacción; dejar que `EXCLUDE` (`btree_gist`) resuelva la carrera y mapear `23P01` a un rechazo limpio (`slot_taken`).
 3. Rate limit por IP/teléfono y honeypot en la frontera (Route Handler/Server Action) con Zod; nunca confiar en el cliente.
 4. Prueba de integración que dispare dos reservas simultáneas al mismo horario y demuestre que exactamente una se confirma y la otra recibe el error de conflicto.
-Después, `T-019` (UI de reserva) ya puede consumir ambos contratos. No iniciar `T-019` antes de `T-018`.
+Después, `T-019` (UI de reserva) ya puede consumir ambos contratos. No iniciar `T-019` antes de `T-018`. La migración nueva no se aplica al remoto en automático: el dueño ejecutará `pnpm dlx supabase db push --remote` al revisar el cierre.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-014-RESERVAR` (cierra en `T-019`):** el CTA fijo `"Reservar"` apunta a `/{slug}/reservar`, ruta de la Fase 2.
@@ -32,8 +33,8 @@ Después, `T-019` (UI de reserva) ya puede consumir ambos contratos. No iniciar 
 - **Cómo probar lo hecho:** `pnpm vitest run src/core/schedule/availability.test.ts` (anticipación de 30 min, descanso, días cerrados, cruce de medianoche, múltiples servicios, `time_off`/citas/cola y entradas inválidas) y, para la verificación completa, `pnpm verify`. No hay pantalla nueva que probar en el navegador hasta `T-019`.
 
 ## Bloqueos y tareas saltadas
-- **`T-018` reservada para modelo fuerte** (`[d]`: concurrencia, RPC, rate limit y honeypot). Por la regla 2 de `AGENTS.md`, un modelo ligero no la improvisa; `T-019` depende de `T-017` y `T-018`, así que la cadena se detiene aquí con el handoff de arriba.
-- **Tarea en curso:** ninguna; rama `fase-2-agenda` limpia y publicable cuando lo decida el dueño.
+- **`T-018` reservada para modelo fuerte** (`[d]`: concurrencia, RPC, rate limit y honeypot). Por la regla 2 de `AGENTS.md`, un modelo ligero no la improvisa; `T-019` depende de `T-017` y `T-018`, así que la cadena se detiene aquí con el handoff del Prompt 6.
+- **Tarea en curso:** ninguna; rama `fase-2-agenda` limpia y publicada en `origin`; `main` sigue intacto y desplegado.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -48,8 +49,10 @@ Después, `T-019` (UI de reserva) ya puede consumir ambos contratos. No iniciar 
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — `T-016` completada (edición semanal con descanso, bloqueos `time_off` con uuid público y restricción `EXCLUDE` anti-solape, estado en vivo cerrado por bloqueo, semana Lunes→Domingo en onboarding/panel/landing; 16 pgTAP + 20 unitarias nuevas + E2E móvil) y deudas `DT-REV1-TIMEOFF-OPEN` y `DT-REV1-WEEK-START` resueltas.
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Cierre de `T-016`: migración `20261208000000_working_hours_and_time_off.sql` aplicada en el Supabase remoto, `fase-2-agenda` fusionada a `main` por fast-forward y `main` publicado en `origin` (`cd516ad`). Producción verificada con `/api/health` → 200 `ok:true` y `supabase migration list --remote` sincronizado.
 - `2026-12-12` — OpenCode (DeepSeek V4.1 Flash Free) — Revisión de cierre de `T-017`: contrato congelado en `D-017` (semana completa, ventana hoy + 14 días, rejilla de 5 min, rangos semiabiertos y cola inyectada), prueba adicional de semana duplicada y `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build).
+- `2026-12-13` — OpenCode (DeepSeek V4.1 Flash Free) — Alineación de cierre y handoff: Prompt 6 para Carbon, rama `fase-2-agenda` publicada, deuda de proyección provisional de cola registrada y `pnpm verify` completo en verde.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-13` — Handoff de `T-018` preparado para **Carbon** — Prompt 6 en `docs/PROMPTS.md` con alcance, restricciones de seguridad/concurrencia, entregables, pruebas y criterio de cierre; `fase-2-agenda` publicada en `origin` y `DT-018-QUEUE-PROJECTION` registrada para `T-022`. Sin cambios de código; `pnpm verify` completo en verde.
 - `2026-12-12` — Cierre documental de `T-017` — Se congeló el contrato del generador en `D-017`, se retiró de la lista de tareas `[d]` pendientes y se documentó el handoff técnico de `T-018`; sin cambios de comportamiento, `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build).
 - `2026-12-08` — `T-017` — Generador puro de huecos en `core/schedule` con `Clock` inyectado, hoy a +14 días, suma de duraciones, validación de semana completa y exclusión de descansos, `time_off`, citas y cola proyectada. Bordes contiguos de cita/cola cubiertos por Vitest. `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build); siguiente tarea: T-018.
 - `2026-12-08` — Cierre de `T-016` — Migración de horarios/bloqueos aplicada en producción, rama fusionada a `main` y desplegada; árbol limpio, base local reseteada y documentación alineada (SPEC, PROMPTS, PROGRESS, PLAN y deudas).

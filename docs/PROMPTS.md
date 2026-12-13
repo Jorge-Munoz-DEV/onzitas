@@ -67,3 +67,32 @@ Revisa con rigor:
 4. Cobertura real de pruebas y casos borde omitidos.
 Devuelve una lista ordenada por severidad (Crítica, Alta, Media, Baja) indicando archivo y línea. No modifiques código.
 ```
+
+---
+
+## Prompt 6 — Handoff de `T-018` para un modelo fuerte (Carbon)
+
+*(Copiar completo en una sesión nueva con acceso al repositorio. La rama `fase-2-agenda` ya está publicada en `origin`.)*
+
+```text
+Eres el modelo fuerte que asume T-018 de OnZitas. Trabaja directamente en el repositorio, sobre la rama `fase-2-agenda` ya publicada en origin. No reinicies el proyecto, no reescribas T-017 y no empieces T-019.
+
+Lectura obligatoria, en este orden: AGENTS.md, docs/PROGRESS.md, docs/DECISIONES.md (D-001 a D-017), la Fase 2 de docs/PLAN.md y docs/SPEC.md §5, §7, §8.3, §9, §15 y §16. Antes de tocar código ejecuta `git status`, `git log -10 --oneline` y revisa `src/core/schedule/availability.ts` (T-017) y `supabase/migrations/20261208000000_working_hours_and_time_off.sql`.
+
+Estado real: T-017 está cerrada y verificada; `pnpm verify` termina en verde (81 unitarias, 83 pgTAP, 5 integración y build). T-018 es la única tarea que bloquea T-019. La base local se prueba contra Supabase CLI; el proyecto remoto ya está en producción y sus migraciones aplicadas no se editan.
+
+Objetivo T-018: caso de uso y RPC de reserva pública sin dobles reservas, apoyado en `btree_gist`/`EXCLUDE`, con tope de 3 citas futuras activas por celular y negocio, rate limit por IP/teléfono y honeypot. AC: una prueba de integración dispara dos reservas simultáneas al mismo horario y exactamente una se confirma mientras la otra recibe un rechazo limpio.
+
+Entregables obligatorios:
+1. Migración NUEVA en `supabase/migrations/` (nunca editar una aplicada). RPC `SECURITY DEFINER` con `set search_path = ''`, permisos explícitos y mínimos para `anon` (solo la reserva pública), sin `service_role` en la ruta de la aplicación.
+2. La RPC debe: resolver negocio publicado y su profesional activo por slug; validar que cada servicio esté activo y pertenezca al negocio/profesional; calcular precio y duración en servidor con snapshots; validar ventana `[now + 30 min, hoy + 14 días]`, horario/descanso, `time_off`, citas activas y cola; hacer upsert de `customers` por `(business_id, phone_e164)` guardando `data_policy_accepted_at` y `whatsapp_opt_in`; insertar `appointments` y `appointment_services` en una transacción; aplicar el tope de 3 citas futuras activas por teléfono y devolver al cliente solo `uuid` y `access_token`, nunca ids secuenciales.
+3. La carrera la resuelve la restricción `EXCLUDE` existente. No sustituyas la garantía con un `SELECT` previo. Mapea SQLSTATE `23P01` a un resultado limpio (por ejemplo `{ ok: false, code: 'slot_taken' }`) sin filtrar detalles internos ni PII.
+4. Frontera: Route Handler o Server Action con Zod, honeypot oculto (si llega lleno, respuesta genérica) y rate limit por IP/teléfono. Decide y documenta en `docs/DECISIONES.md` dónde vive el rate limit en serverless (tabla/ventana en Supabase u otra alternativa), cómo expira y cómo obtienes la IP de forma confiable en Next.js/Vercel sin confiar ciegamente en headers del cliente.
+5. Reutiliza `generateAvailableSlots` donde aporte (validación previa o UX); la verdad final de concurrencia es Postgres. Si necesitas la cola proyectada de hoy y T-022 aún no existe, implementa una proyección provisional mínima (suma de duraciones activas desde `now`, respetando citas fijas y `time_off`) aislada en una función reemplazable y registra `DT-018-QUEUE-PROJECTION` para T-022.
+6. Pruebas: unitarias para esquemas y mapeo de errores; pgTAP para permisos/RLS y para el tope de 3 citas; integración con el stack local usando la llave `anon` (nunca `service_role` para ejecutar la operación bajo prueba) que dispare dos reservas concurrentes al mismo horario y compruebe exactamente un éxito y un conflicto limpio. Limpia todos los datos de prueba y verifica con una consulta amplia que no quedaron residuos.
+7. Documentación: marca `T-018` en `docs/PLAN.md`, actualiza `docs/PROGRESS.md` (estado, siguiente `T-019`, comandos para reproducir), registra micro-decisiones en `docs/DECISIONES.md` y deudas en `docs/DEUDAS_TECNICAS.md`.
+8. Verificación: aplica la migración desde cero en local con `pnpm dlx supabase db reset` y ejecuta `pnpm verify` completo hasta verde (arquitectura, lint, tipos, unitarias, pgTAP, integración y build). No cierres la tarea si algo falla.
+9. Cierre: commit atómico `T-018: reserva pública sin dobles citas`. No hagas `supabase db push --remote`; deja anotado el comando exacto y la migración pendiente para que el dueño la aplique al remoto. No hagas force push ni cambies de rama.
+
+Entrega final: archivos tocados, evidencia real de la prueba concurrente (salida obtenida), hash del commit, decisiones registradas y deudas abiertas.
+```
