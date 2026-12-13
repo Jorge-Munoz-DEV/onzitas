@@ -268,5 +268,11 @@ describe('available slot generator (T-017)', () => {
     expect(() =>
       generateAvailableSlots(clock, input({ workingHours: week().slice(1) })),
     ).toThrow(/siete horarios válidos/);
+    expect(() =>
+      generateAvailableSlots(
+        clock,
+        input({ workingHours: week({ 6: { dayOfWeek: 5 } }) }),
+      ),
+    ).toThrow(/siete horarios válidos/);
   });
 });
