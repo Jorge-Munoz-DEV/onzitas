@@ -7,7 +7,7 @@
 - **Rama actual:** `fase-2-agenda`
 - **Último commit de tarea:** `T-018: reserva pública sin dobles citas` (previo: `f972320` `T-017: generador puro de huecos disponibles`).
 - **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — implementación y verificación integral de `T-018` (`pnpm verify` completo en verde: arquitectura, lint, tipos, 97 unitarias, 109 pgTAP, 7 integración con concurrencia real y build).
-- **Migración pendiente de aplicar en remoto por el dueño:** `supabase/migrations/20261213000000_public_appointment_booking.sql` con `pnpm dlx supabase db push --remote` al revisar/desplegar la rama.
+- **Remoto sincronizado (2026-12-13):** las 11 migraciones (incluida `20261213000000_public_appointment_booking.sql`) están aplicadas en el proyecto Supabase `uvhhsxqcvwztpkwurnak` y `fase-2-agenda` está publicada en `origin` (`0d8a68f`). Producción en Vercel sigue sirviendo `main` (`0370483`, T-016) por disciplina de fase.
 
 ## Siguiente paso exacto
 Ejecutar **`T-019`** `[m]` (flujo UI de reserva en 3 pasos y vista privada `/t/{token}` de cita) sobre la rama `fase-2-agenda`, consumiendo los contratos ya cerrados en `T-017` y `T-018`:
@@ -38,7 +38,7 @@ Ejecutar **`T-019`** `[m]` (flujo UI de reserva en 3 pasos y vista privada `/t/{
 
 ## Bloqueos y tareas saltadas
 - **Ningún bloqueo activo:** `T-018` (`[d]`) quedó resuelta y verificada; `T-019`, `T-020` y `T-021` son `[m]` y están desbloqueadas en orden sobre `fase-2-agenda`.
-- **Pendiente operativo del dueño al desplegar:** aplicar `supabase/migrations/20261213000000_public_appointment_booking.sql` en el proyecto remoto con `pnpm dlx supabase db push --remote`.
+- **Pendiente operativo del dueño:** ninguno. La migración de `T-018` ya está aplicada en el Supabase remoto (verificación: `supabase migration list --remote` sin diferencias).
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -55,8 +55,10 @@ Ejecutar **`T-019`** `[m]` (flujo UI de reserva en 3 pasos y vista privada `/t/{
 - `2026-12-12` — OpenCode (DeepSeek V4.1 Flash Free) — Revisión de cierre de `T-017`: contrato congelado en `D-017` (semana completa, ventana hoy + 14 días, rejilla de 5 min, rangos semiabiertos y cola inyectada), prueba adicional de semana duplicada y `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build).
 - `2026-12-13` — OpenCode (DeepSeek V4.1 Flash Free) — Alineación de cierre y handoff: Prompt 6 para Carbon, rama `fase-2-agenda` publicada, deuda de proyección provisional de cola registrada y `pnpm verify` completo en verde.
 - `2026-12-13` — Antigravity (Gemini 4 Carbon) — `T-018` completada: migración `20261213000000_public_appointment_booking.sql` (`public_rate_limits` con SHA-256 sin PII, `get_public_booking_context`, `create_public_appointment` con `EXCLUDE` `23P01` → `slot_taken` y tope serializado de 3 citas futuras activas por teléfono/negocio), proyección provisional de cola aislada (`DT-018-QUEUE-PROJECTION`), IP confiable + honeypot + Zod en `POST /api/public/businesses/[slug]/appointments`, `D-018` registrada y `pnpm verify` completo en verde (97 unitarias, 109 pgTAP, 7 integración con carrera concurrente `anon` y build).
+- `2026-12-13` — OpenCode (DeepSeek V4.1 Flash Free) — Alineación local ↔ remoto: migración de `T-018` aplicada en el Supabase de producción (`db push --remote`), rama `fase-2-agenda` publicada en `origin` y producción de Vercel verificada tras el cambio (salud 200, landing 200); sin cambios de código, `pnpm verify` completo en verde.
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-13` — Alineación local ↔ remoto: `supabase db push --remote` aplicó `20261213000000_public_appointment_booking.sql` en producción (verificado con `migration list --remote` sin diferencias y sonda real con llave publishable: `get_public_booking_context` responde, `create_public_appointment` valida, `public_rate_limits` rechaza a `anon` con `42501`), `fase-2-agenda` publicada en `origin` (`0d8a68f`) y Vercel verificado (`/api/health` 200 `ok:true`). Vercel CLI está deslogueado, así que las variables de entorno del proyecto no se pudieron auditar; el health confirma Supabase configurado y conectado.
 - `2026-12-13` — `T-018` — Reserva pública concurrente sin `service_role`: RPCs `get_public_booking_context` y `create_public_appointment` (`SECURITY DEFINER`, `set search_path = ''`), tabla `public_rate_limits` con RLS y digests SHA-256 (15 intentos/10 min por IP, 8/10 min por teléfono, 60/10 min por pasarela), bloqueo por fila de cliente para el tope de 3 citas futuras activas, carrera de horario resuelta por `btree_gist` `EXCLUDE` (`23P01` → `slot_taken`), proyección provisional de cola aislada en TS y SQL (`DT-018-QUEUE-PROJECTION`), honeypot + Zod en `POST /api/public/businesses/[slug]/appointments` y decisión `D-018`. `supabase db reset` + `pnpm verify` completos en verde (97 unitarias, 109 pgTAP, 7 integración sin residuos y build); siguiente tarea: `T-019`.
 - `2026-12-13` — Handoff de `T-018` preparado para **Carbon** — Prompt 6 en `docs/PROMPTS.md` con alcance, restricciones de seguridad/concurrencia, entregables, pruebas y criterio de cierre; `fase-2-agenda` publicada en `origin` y `DT-018-QUEUE-PROJECTION` registrada para `T-022`. Sin cambios de código; `pnpm verify` completo en verde.
 - `2026-12-12` — Cierre documental de `T-017` — Se congeló el contrato del generador en `D-017`, se retiró de la lista de tareas `[d]` pendientes y se documentó el handoff técnico de `T-018`; sin cambios de comportamiento, `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build).
