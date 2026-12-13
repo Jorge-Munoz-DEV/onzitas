@@ -362,9 +362,6 @@ export function generateAvailableSlots(
       days.push({ date: dateLabel, slots: [] });
       continue;
     }
-    if (!isValidWorkingHoursDay(hours)) {
-      invalidInput(`el horario de ${dateLabel} no es válido`);
-    }
 
     const dayStartMs = Math.max(
       zonedTimeToMs(date, hours.startTime, input.timeZone),
