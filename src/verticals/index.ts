@@ -17,6 +17,7 @@ export {
   type VerticalOnboardingCopy,
   type VerticalProfileCopy,
   type VerticalPublicLandingCopy,
+  type VerticalTokenCopy,
   type VerticalQueueCopy,
   type VerticalServicesCopy,
   type VerticalTermsCopy,

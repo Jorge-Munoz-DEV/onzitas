@@ -129,6 +129,8 @@ describe('VerticalDefinition contract suite', () => {
         expect(getContrastRatio(colors.ink, colors.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
         expect(getContrastRatio(colors.inkMuted, colors.canvas)).toBeGreaterThanOrEqual(4.5);
         expect(getContrastRatio(colors.inkMuted, colors.surface)).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(colors.inkMuted, colors.surfaceMuted)).toBeGreaterThanOrEqual(4.5);
+        expect(getContrastRatio(colors.inkMuted, colors.accentSoft)).toBeGreaterThanOrEqual(4.5);
         expect(getContrastRatio(colors.primaryForeground, colors.primary)).toBeGreaterThanOrEqual(
           4.5,
         );

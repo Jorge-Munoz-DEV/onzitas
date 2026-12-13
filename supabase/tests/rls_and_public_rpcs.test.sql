@@ -50,7 +50,7 @@ select ok(public.get_public_business('tenant-a-test') ? 'professional', 'public 
 select ok(public.get_public_business('tenant-a-test')::text not like '%910001%', 'public slug RPC does not expose sequential ids');
 select is(public.get_token_status('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa') ->> 'type', 'appointment', 'access token resolves appointment');
 select is(public.get_token_status('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb') ->> 'type', 'queue', 'access token resolves queue entry');
-select ok(public.cancel_appointment('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'), 'access token cancels eligible appointment');
+select ok((public.cancel_appointment('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa') ->> 'ok')::boolean, 'access token cancels eligible appointment');
 select ok(public.leave_queue('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'), 'access token leaves active queue entry');
 select ok(public.get_token_status('invalid-token') is null, 'invalid token format returns no private data');
 reset role;

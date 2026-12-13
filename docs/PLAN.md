@@ -34,11 +34,11 @@ Convenciones:
 
 ---
 
-## Fase 2 — Agenda y reservas (rama `fase-2-agenda`; T-016 en `main`, T-017 y T-018 en la rama, siguiente T-019)
+## Fase 2 — Agenda y reservas (rama `fase-2-agenda`; T-016 en `main`, T-017 a T-019 en la rama, siguiente T-020)
 - [x] **T-016** `[d]` Edición de horarios semanales (`working_hours` con descanso) y bloqueos puntuales (`time_off`). **AC:** validaciones impiden rangos inválidos o descansos fuera de jornada; probado con tests.
 - [x] **T-017** `[d]` `src/core/`: generador puro de huecos disponibles según suma de duración de servicios elegidos, horario semanal, descanso, `time_off`, citas activas, cola proyectada y ventana `[now + 30 min, +14 días]` con `Clock` inyectado en `America/Bogota`. **AC:** suite Vitest cubre bordes de medianoche, descansos, días cerrados y múltiples servicios.
 - [x] **T-018** `[d]` Caso de uso y RPC/acción de reserva pública sin dobles reservas apoyado en `btree_gist` `EXCLUDE` + tope de 3 citas activas por celular + rate limit + honeypot. **AC:** prueba de integración dispara dos reservas simultáneas al mismo horario y exactamente una se confirma mientras la otra recibe rechazo limpio.
-- [ ] **T-019** `[m]` Flujo UI de reserva en 3 pasos (`/{slug}/reservar`) con casilla obligatoria Ley 1581 (`/privacy`), casilla opcional de WhatsApp y vista privada `/t/{token}` de cita (detalle, "Agregar al calendario", confirmar asistencia y cancelar hasta 60 min antes). **AC:** prueba E2E móvil de reserva y cancelación por token en verde.
+- [x] **T-019** `[m]` Flujo UI de reserva en 3 pasos (`/{slug}/reservar`) con casilla obligatoria Ley 1581 (`/privacy`), casilla opcional de WhatsApp y vista privada `/t/{token}` de cita (detalle, "Agregar al calendario", confirmar asistencia y cancelar hasta 60 min antes). **AC:** prueba E2E móvil de reserva y cancelación por token en verde.
 - [ ] **T-020** `[m]` Pantalla `Agenda` del profesional (vista diaria por bloques con citas reales y agendamiento manual rápido en hueco libre). **AC:** citas creadas por web o manuales se visualizan correctamente en `America/Bogota`.
 - [ ] **T-021** `[m]` Máquina de transiciones de estado de cita en `core/` y controles en panel: confirmar, reprogramar hora, cancelar y marcar `no_asistio`. **AC:** transiciones inválidas son rechazadas con pruebas unitarias.
 

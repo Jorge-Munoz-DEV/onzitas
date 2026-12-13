@@ -2,43 +2,40 @@
 
 ## Estado actual
 - **Fase:** 2 en curso (agenda y reservas)
-- **Última tarea terminada:** `T-018`
-- **Tarea en curso:** ninguna (siguiente `T-019`, Fase 2)
+- **Última tarea terminada:** `T-019`
+- **Tarea en curso:** ninguna (siguiente `T-020`, Fase 2)
 - **Rama actual:** `fase-2-agenda`
-- **Último commit de tarea:** `T-018: reserva pública sin dobles citas` (previo: `f972320` `T-017: generador puro de huecos disponibles`).
-- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — implementación y verificación integral de `T-018` (`pnpm verify` completo en verde: arquitectura, lint, tipos, 97 unitarias, 109 pgTAP, 7 integración con concurrencia real y build).
-- **Remoto sincronizado (2026-12-13):** las 11 migraciones (incluida `20261213000000_public_appointment_booking.sql`) están aplicadas en el proyecto Supabase `uvhhsxqcvwztpkwurnak` y `fase-2-agenda` está publicada en `origin` (`0d8a68f`). Producción en Vercel sigue sirviendo `main` (`0370483`, T-016) por disciplina de fase.
+- **Último commit de tarea:** `T-019: flujo UI de reserva y vista privada /t/{token}` (previo: `0d8a68f` `T-018: reserva pública sin dobles citas`).
+- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — auditoría, endurecimiento y cierre integral del trabajo iniciado por DeepSeek en `T-019` (`pnpm verify` completo en verde: arquitectura, lint, tipos, 120 unitarias, 133 pgTAP, 7 integración, build y E2E móvil Playwright `e2e/public-booking.spec.ts`).
+- **Remoto:** las migraciones hasta `20261213000000_public_appointment_booking.sql` están en el proyecto Supabase `uvhhsxqcvwztpkwurnak`; la nueva migración `20261213001000_appointment_token_management.sql` (`T-019`) está verificada en local y pendiente de `supabase db push --remote` antes o al cerrar Fase 2. Producción en Vercel sigue sirviendo `main` (`0370483`, T-016) por disciplina de fase.
 
 ## Siguiente paso exacto
-Ejecutar **`T-019`** `[m]` (flujo UI de reserva en 3 pasos y vista privada `/t/{token}` de cita) sobre la rama `fase-2-agenda`, consumiendo los contratos ya cerrados en `T-017` y `T-018`:
-1. Ruta pública `/{slug}/reservar` en 3 pasos (servicios con suma en vivo → calendario horizontal hoy a +14 días vía `getPublicBookingAvailability` → formulario con prefijo `+57` editable, casilla obligatoria desmarcada de Ley 1581 con enlace a `/privacy`, casilla opcional de WhatsApp y campo honeypot oculto `website`) enviando a `POST /api/public/businesses/{slug}/appointments` y redirigiendo a `/t/{access_token}` (guardando el token en `localStorage`).
-2. Página pública `/privacy` (cierra `DT-REV1-PRIVACY`) y páginas propias `not-found.tsx` / `error.tsx` en español (cierra `DT-REV1-NOT-FOUND`, más cierre de `DT-014-RESERVAR`).
-3. Vista privada `/t/{token}` para cita (`get_token_status` / confirmación de asistencia / botón `"Agregar al calendario"` / cancelación con `cancel_appointment` hasta 60 min antes).
-4. Prueba E2E móvil Playwright de reserva pública y cancelación por token en verde, más `pnpm verify` completo.
+Ejecutar **`T-020`** `[m]` (pantalla `Agenda` del profesional: vista diaria por bloques con citas reales y agendamiento manual rápido en hueco libre, manteniendo la gestión existente de `time_off`) sobre la rama `fase-2-agenda`:
+1. Consultar citas reales del día seleccionado del profesional en `America/Bogota` junto con horario semanal (`working_hours`) y bloqueos (`time_off`).
+2. Renderizar bloques horarios del día mostrando citas reales (hora, cliente, servicios, estado) y huecos libres accionables.
+3. Permitir agendamiento manual rápido (`origin = 'manual'`) al tocar un hueco libre (nombre, celular normalizado a E.164 y selección de servicios activos), respetando la restricción `EXCLUDE` anti-solapes y revalidando el panel.
+4. Cubrir con pruebas unitarias/integración/E2E verificando visualización exacta en `America/Bogota` de citas web y manuales, más `pnpm verify` completo en verde.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
-- **`DT-014-RESERVAR` (cierra en `T-019`):** el CTA fijo `"Reservar"` apunta a `/{slug}/reservar`, ruta de la Fase 2.
 - **`DT-014-COLA` (cierra en `T-024`):** el CTA `"Entrar a la cola de hoy"` apunta a `/{slug}/cola`, ruta de la Fase 3.
 - **`DT-014-ESTIMATE` (cierra en `T-022`):** `estimated_wait_min` usa suma de duraciones + 15 min fijos si hay sesión activa; lo sustituye el motor de cola.
+- **`DT-018-QUEUE-PROJECTION` (cierra en `T-022`):** proyección provisional de cola aislada en TS y SQL hasta integrar el motor de predicción de Fase 3.
 - **`DT-012-QR` (cierra en `T-024`):** el QR en `Perfil` apunta temporalmente a `/{slug}` (`D-012`) hasta que exista `/{slug}/cola`.
 - **`DT-E2E-CLEANUP` (cierra en `T-040`):** los E2E dejan usuarios Auth, negocios y archivos en Storage del Supabase local; falta `globalTeardown`. Tras esta sesión la base local se dejó limpia con `supabase db reset`.
-- **Revisión Fase 1:** `DT-REV1-NOT-FOUND` y `DT-REV1-PRIVACY` cierran en `T-019`; el resto (`RATE-LIMIT`, `SLUG-CHECKING`, `QR-FULLSCREEN`, `ORIGIN-HTTP`, `MW-TEST`, `SQL-PATH-REGEX`, `SESSION-TARGET`) en `T-041`.
+- **Revisión Fase 1:** cerradas `DT-014-RESERVAR`, `DT-REV1-NOT-FOUND` y `DT-REV1-PRIVACY` en `T-019`; el resto (`RATE-LIMIT`, `SLUG-CHECKING`, `QR-FULLSCREEN`, `ORIGIN-HTTP`, `MW-TEST`, `SQL-PATH-REGEX`, `SESSION-TARGET`) cierra en `T-041`.
 - **`DT-AUD-MSG-RACE`, `DT-AUD-NEW-VERT-SQL`:** hallazgos de endurecimiento con archivo y tarea objetivo en `docs/DEUDAS_TECNICAS.md`.
-- **Resueltas en `T-016`:** `DT-REV1-TIMEOFF-OPEN` (el estado en vivo ya cierra con un `time_off` activo) y `DT-REV1-WEEK-START` (semana Lunes→Domingo en onboarding, panel y landing).
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente. `T-018` quedó cerrada con migración `20261213000000_public_appointment_booking.sql`, dominio puro (`src/core/booking/public-booking.ts`, `src/core/schedule/provisional-queue.ts`), adaptadores (`src/adapters/http/client-ip.ts`, `src/adapters/booking/public-booking-schema.ts`, `src/adapters/booking/public-booking.ts`), endpoint `POST /api/public/businesses/[slug]/appointments` y suites de pruebas unitarias, pgTAP e integración concurrente.
+- **Archivos tocados:** ninguno pendiente. `T-019` quedó cerrada con migración `20261213001000_appointment_token_management.sql`, dominio puro (`src/core/booking/appointment-token.ts`, `src/core/booking/calendar.ts`), adaptadores (`src/adapters/booking/appointment-token-schema.ts`, `src/adapters/booking/appointment-token.ts`), endpoint `GET /api/public/businesses/[slug]/availability`, asistente `src/app/[slug]/reservar/`, vista privada `src/app/t/[token]/`, `/privacy`, `not-found.tsx`, `error.tsx`, encabezados de seguridad en `next.config.ts` y suites unitarias, pgTAP y E2E móvil.
 - **Cómo probar lo hecho:**
   - Reset limpio de migraciones: `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset`
-  - Unitarias de reserva, cola provisional, IP y endpoint: `pnpm vitest run src/core/booking/public-booking.test.ts src/core/schedule/provisional-queue.test.ts src/adapters/http/client-ip.test.ts "src/app/api/public/businesses/[slug]/appointments/route.test.ts"`
-  - pgTAP de permisos/RLS/tope/rate limit: `pnpm run test:db`
-  - Concurrencia real con llave `anon`: `pnpm vitest run --config vitest.integration.config.mts src/adapters/booking/public-booking.integration.test.ts`
   - Verificación integral: `pnpm verify`
+  - E2E móvil de reserva, calendario, confirmación y cancelación por token: `pnpm test:e2e e2e/public-booking.spec.ts`
 
 ## Bloqueos y tareas saltadas
-- **Ningún bloqueo activo:** `T-018` (`[d]`) quedó resuelta y verificada; `T-019`, `T-020` y `T-021` son `[m]` y están desbloqueadas en orden sobre `fase-2-agenda`.
-- **Pendiente operativo del dueño:** ninguno. La migración de `T-018` ya está aplicada en el Supabase remoto (verificación: `supabase migration list --remote` sin diferencias).
+- **Ningún bloqueo activo:** `T-019` quedó cerrada y verificada; `T-020` y `T-021` son `[m]` y están desbloqueadas en orden sobre `fase-2-agenda`.
+- **Nota de despliegue remoto:** `20261213001000_appointment_token_management.sql` está probada en local y deberá aplicarse en el Supabase remoto (`supabase db push --remote`) antes de fusionar `fase-2-agenda` a `main`.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -56,8 +53,10 @@ Ejecutar **`T-019`** `[m]` (flujo UI de reserva en 3 pasos y vista privada `/t/{
 - `2026-12-13` — OpenCode (DeepSeek V4.1 Flash Free) — Alineación de cierre y handoff: Prompt 6 para Carbon, rama `fase-2-agenda` publicada, deuda de proyección provisional de cola registrada y `pnpm verify` completo en verde.
 - `2026-12-13` — Antigravity (Gemini 4 Carbon) — `T-018` completada: migración `20261213000000_public_appointment_booking.sql` (`public_rate_limits` con SHA-256 sin PII, `get_public_booking_context`, `create_public_appointment` con `EXCLUDE` `23P01` → `slot_taken` y tope serializado de 3 citas futuras activas por teléfono/negocio), proyección provisional de cola aislada (`DT-018-QUEUE-PROJECTION`), IP confiable + honeypot + Zod en `POST /api/public/businesses/[slug]/appointments`, `D-018` registrada y `pnpm verify` completo en verde (97 unitarias, 109 pgTAP, 7 integración con carrera concurrente `anon` y build).
 - `2026-12-13` — OpenCode (DeepSeek V4.1 Flash Free) — Alineación local ↔ remoto: migración de `T-018` aplicada en el Supabase de producción (`db push --remote`), rama `fase-2-agenda` publicada en `origin` y producción de Vercel verificada tras el cambio (salud 200, landing 200); sin cambios de código, `pnpm verify` completo en verde.
+- `2026-12-13` — OpenCode (DeepSeek) → Antigravity (Gemini 4 Carbon) — `T-019` completada: auditoría, corrección y cierre del trabajo en curso en `/{slug}/reservar` (3 pasos, Ley 1581, WhatsApp opcional, honeypot, recarga automática en paso 2 ante `slot_taken` y controles de puntero único de 48 px), vista privada `/t/{token}` (headers `no-referrer`/`no-store`/`noindex`, confirmación idempotente, descarga `.ics` pura con `Clock`+`BRAND` y cancelación con ventana de 60 min), `/privacy`, `not-found.tsx`/`error.tsx` en español, cierre de `DT-014-RESERVAR`/`DT-REV1-PRIVACY`/`DT-REV1-NOT-FOUND`, `D-019` registrada, E2E móvil Playwright en verde y `pnpm verify` completo en verde (120 unitarias, 133 pgTAP, 7 integración y build).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-13` — `T-019` — Relevo y cierre profesional del árbol dejado sin commit por DeepSeek: migración `20261213001000_appointment_token_management.sql` (`get_token_status` enriquecida sin PII, `confirm_appointment` y `cancel_appointment` idempotentes con `FOR UPDATE` y evento `appointment_cancelled`), generador `.ics` puro con `Clock` y `BRAND.slug` inyectados, `GET /api/public/businesses/[slug]/availability`, asistente `/{slug}/reservar` en 3 pasos (con recarga automática de horarios al paso 2 ante carrera `slot_taken`, controles de puntero único en calendario horizontal, contraste AA en placeholders/estados e indicador global `:focus-visible` compatible con `forced-colors`), vista privada `/t/{token}` con encabezados `no-referrer`/`no-store`, `/privacy` (Ley 1581) y páginas `not-found.tsx`/`error.tsx` en español. Resueltas `DT-014-RESERVAR`, `DT-REV1-PRIVACY` y `DT-REV1-NOT-FOUND`; registrada `D-019`. E2E móvil (`e2e/public-booking.spec.ts`), `supabase db reset` y `pnpm verify` completos en verde (120 unitarias, 133 pgTAP, 7 integración y build); siguiente tarea: `T-020`.
 - `2026-12-13` — Auditoría Vercel ↔ Supabase ↔ local: CLI de Vercel autenticado (`kalencho-adso`) y proyecto `onzitas` vinculado. Variables de producción correctas y sin fugas: `NEXT_PUBLIC_APP_URL=https://onzitas.vercel.app`, `NEXT_PUBLIC_SUPABASE_URL=https://uvhhsxqcvwztpkwurnak.supabase.co`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`sb_publishable_…`), `MESSAGE_PROVIDER=simulator`; `CRON_SECRET` y `SUPABASE_SERVICE_ROLE_KEY` presentes como *Sensitive* y solo en servidor. Producción sirve `main` (T-016, deploy del 8 dic) con `/api/public/slugs/{slug}` 200 contra la base remota y `/auth/callback` redirigiendo a `https://onzitas.vercel.app` (sin `localhost`). Preview de `fase-2-agenda` compiló y quedó `Ready`. `.gitignore` ahora excluye `.vercel` y `.env*`.
 - `2026-12-13` — Alineación local ↔ remoto: `supabase db push --remote` aplicó `20261213000000_public_appointment_booking.sql` en producción (verificado con `migration list --remote` sin diferencias y sonda real con llave publishable: `get_public_booking_context` responde, `create_public_appointment` valida, `public_rate_limits` rechaza a `anon` con `42501`), `fase-2-agenda` publicada en `origin` (`0d8a68f`) y Vercel verificado (`/api/health` 200 `ok:true`).
 - `2026-12-13` — `T-018` — Reserva pública concurrente sin `service_role`: RPCs `get_public_booking_context` y `create_public_appointment` (`SECURITY DEFINER`, `set search_path = ''`), tabla `public_rate_limits` con RLS y digests SHA-256 (15 intentos/10 min por IP, 8/10 min por teléfono, 60/10 min por pasarela), bloqueo por fila de cliente para el tope de 3 citas futuras activas, carrera de horario resuelta por `btree_gist` `EXCLUDE` (`23P01` → `slot_taken`), proyección provisional de cola aislada en TS y SQL (`DT-018-QUEUE-PROJECTION`), honeypot + Zod en `POST /api/public/businesses/[slug]/appointments` y decisión `D-018`. `supabase db reset` + `pnpm verify` completos en verde (97 unitarias, 109 pgTAP, 7 integración sin residuos y build); siguiente tarea: `T-019`.

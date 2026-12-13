@@ -1,4 +1,4 @@
-import type { MessageTemplateKey } from '@/core';
+import type { AppointmentStatus, MessageTemplateKey } from '@/core';
 
 export const WHATSAPP_OPT_OUT_KEYWORD = 'BAJA' as const;
 export const WHATSAPP_OPT_OUT_INSTRUCTION =
@@ -192,14 +192,88 @@ export interface VerticalServicesCopy {
 
 export interface VerticalBookingCopy {
   readonly title: string;
+  readonly subtitle: string;
+  readonly stepLabels: readonly [string, string, string];
+  readonly stepLabelPrefix: string;
   readonly stepServicesTitle: string;
   readonly stepDateTimeTitle: string;
   readonly stepCustomerTitle: string;
+  readonly servicesHint: string;
+  readonly emptyServicesTitle: string;
+  readonly emptyServicesHint: string;
+  readonly totalLabel: string;
+  readonly durationLabel: string;
+  readonly minutesShortUnit: string;
+  readonly backAction: string;
+  readonly continueAction: string;
+  readonly loadingSlotsLabel: string;
+  readonly loadSlotsError: string;
+  readonly retryAction: string;
+  readonly previousDaysAction: string;
+  readonly nextDaysAction: string;
+  readonly closedDayLabel: string;
   readonly emptySlotsTitle: string;
   readonly emptySlotsHint: string;
+  readonly chooseSlotHint: string;
+  readonly selectedSlotLabel: string;
+  readonly nameLabel: string;
+  readonly namePlaceholder: string;
+  readonly phoneLabel: string;
+  readonly phoneHint: string;
   readonly dataPolicyLabel: string;
+  readonly dataPolicyLinkLabel: string;
+  readonly dataPolicyRequiredError: string;
   readonly whatsappOptInLabel: string;
+  readonly whatsappOptInHint: string;
   readonly confirmBookingCta: string;
+  readonly submittingLabel: string;
+  readonly errors: {
+    readonly generic: string;
+    readonly slotTaken: string;
+    readonly slotUnavailable: string;
+    readonly rateLimited: string;
+    readonly appointmentLimit: string;
+    readonly businessUnavailable: string;
+    readonly invalidData: string;
+  };
+}
+
+export interface VerticalTokenCopy {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly statusLabels: Readonly<Record<AppointmentStatus, string>>;
+  readonly dateTimeLabel: string;
+  readonly servicesTitle: string;
+  readonly totalLabel: string;
+  readonly durationLabel: string;
+  readonly minutesShortUnit: string;
+  readonly businessLabel: string;
+  readonly addressLabel: string;
+  readonly directionsCta: string;
+  readonly confirmAttendanceCta: string;
+  readonly confirmingLabel: string;
+  readonly confirmedNotice: string;
+  readonly confirmError: string;
+  readonly confirmNotAllowed: string;
+  readonly addToCalendarCta: string;
+  readonly calendarError: string;
+  readonly cancelCta: string;
+  readonly cancelConfirmPrompt: string;
+  readonly cancelConfirmCta: string;
+  readonly cancelKeepCta: string;
+  readonly cancellingLabel: string;
+  readonly cancelledNotice: string;
+  readonly cancellationWindowClosed: string;
+  readonly cancelNotAllowed: string;
+  readonly cancelError: string;
+  readonly tokenCaption: string;
+  readonly linkReservedNotice: string;
+  readonly notFoundTitle: string;
+  readonly notFoundHint: string;
+  readonly backToBusinessCta: string;
+  readonly queuePendingTitle: string;
+  readonly queuePendingHint: string;
 }
 
 export interface VerticalTimeOffCopy {
@@ -290,6 +364,7 @@ export interface VerticalCopyDictionary {
   readonly activeSession: VerticalActiveSessionCopy;
   readonly publicLanding: VerticalPublicLandingCopy;
   readonly booking: VerticalBookingCopy;
+  readonly token: VerticalTokenCopy;
   readonly onboarding: VerticalOnboardingCopy;
   readonly profile: VerticalProfileCopy;
   readonly services: VerticalServicesCopy;

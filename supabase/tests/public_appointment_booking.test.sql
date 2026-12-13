@@ -273,7 +273,7 @@ select ok(
   )::boolean
   and (
     select coalesce((r ->> 'ok')::boolean, false)
-      and public.cancel_appointment(r ->> 'access_token')
+      and (public.cancel_appointment(r ->> 'access_token') ->> 'ok')::boolean
     from (
       select public.create_public_appointment(
         'booking-test-a',

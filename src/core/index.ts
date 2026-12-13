@@ -103,6 +103,30 @@ export {
 } from './booking/public-booking';
 
 export {
+  ACCESS_TOKEN_PATTERN,
+  APPOINTMENT_ACTION_ERROR_CODES,
+  APPOINTMENT_STATUSES,
+  CANCELLATION_MIN_LEAD_MINUTES,
+  canConfirmAppointmentAttendance,
+  canCustomerCancelAppointment,
+  isValidAccessToken,
+  mapAppointmentTokenActionResponse,
+  type AppointmentActionErrorCode,
+  type AppointmentActionResult,
+  type AppointmentStatus,
+  type PublicTokenView,
+  type TokenAppointmentBusiness,
+  type TokenAppointmentService,
+  type TokenAppointmentView,
+  type TokenQueueView,
+} from './booking/appointment-token';
+
+export {
+  buildAppointmentCalendarIcs,
+  type CalendarEventInput,
+} from './booking/calendar';
+
+export {
   CLOCK_TIME_PATTERN,
   isValidClockTime,
   isValidTimeOffRange,
