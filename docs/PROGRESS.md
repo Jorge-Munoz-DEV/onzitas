@@ -2,20 +2,19 @@
 
 ## Estado actual
 - **Fase:** 2 en curso (agenda y reservas)
-- **Última tarea terminada:** `T-017`
-- **Tarea en curso:** ninguna (siguiente `T-018`, Fase 2)
-- **Rama actual:** `fase-2-agenda` (publicada en `origin` para el handoff)
-- **Último commit de tarea:** `f972320` `T-017: generador puro de huecos disponibles`; HEAD de la rama: `e49ddce` (limpieza de validación duplicada).
-- **Herramienta y modelo de la última sesión:** Codex (implementación de `T-017`) y OpenCode (DeepSeek V4.1 Flash Free, revisión de cierre y `D-017`); `pnpm verify` completo en verde en esta sesión.
-- **Handoff:** listo para **Carbon** en `docs/PROMPTS.md` → Prompt 6 (T-018 con alcance, restricciones y criterio de cierre).
+- **Última tarea terminada:** `T-018`
+- **Tarea en curso:** ninguna (siguiente `T-019`, Fase 2)
+- **Rama actual:** `fase-2-agenda`
+- **Último commit de tarea:** `T-018: reserva pública sin dobles citas` (previo: `f972320` `T-017: generador puro de huecos disponibles`).
+- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) — implementación y verificación integral de `T-018` (`pnpm verify` completo en verde: arquitectura, lint, tipos, 97 unitarias, 109 pgTAP, 7 integración con concurrencia real y build).
+- **Migración pendiente de aplicar en remoto por el dueño:** `supabase/migrations/20261213000000_public_appointment_booking.sql` con `pnpm dlx supabase db push --remote` al revisar/desplegar la rama.
 
 ## Siguiente paso exacto
-Entregar a **Carbon** el **Prompt 6** de `docs/PROMPTS.md` para ejecutar **T-018** `[d]` (reserva pública concurrente). Alcance mínimo verificable:
-1. Migración nueva con RPC `SECURITY DEFINER` (p. ej. `create_public_appointment`) que valide negocio publicado, servicios activos del negocio/profesional, suma de duración/precio, horario/descanso/`time_off`/citas/cola con el generador de `T-017`, ventana `now + 30 min` a +14 días y tope de 3 citas futuras activas por `(business_id, phone_e164)`.
-2. Insertar `customers` (upsert por teléfono, `data_policy_accepted_at`, `whatsapp_opt_in`) y `appointments` + `appointment_services` en una sola transacción; dejar que `EXCLUDE` (`btree_gist`) resuelva la carrera y mapear `23P01` a un rechazo limpio (`slot_taken`).
-3. Rate limit por IP/teléfono y honeypot en la frontera (Route Handler/Server Action) con Zod; nunca confiar en el cliente.
-4. Prueba de integración que dispare dos reservas simultáneas al mismo horario y demuestre que exactamente una se confirma y la otra recibe el error de conflicto.
-Después, `T-019` (UI de reserva) ya puede consumir ambos contratos. No iniciar `T-019` antes de `T-018`. La migración nueva no se aplica al remoto en automático: el dueño ejecutará `pnpm dlx supabase db push --remote` al revisar el cierre.
+Ejecutar **`T-019`** `[m]` (flujo UI de reserva en 3 pasos y vista privada `/t/{token}` de cita) sobre la rama `fase-2-agenda`, consumiendo los contratos ya cerrados en `T-017` y `T-018`:
+1. Ruta pública `/{slug}/reservar` en 3 pasos (servicios con suma en vivo → calendario horizontal hoy a +14 días vía `getPublicBookingAvailability` → formulario con prefijo `+57` editable, casilla obligatoria desmarcada de Ley 1581 con enlace a `/privacy`, casilla opcional de WhatsApp y campo honeypot oculto `website`) enviando a `POST /api/public/businesses/{slug}/appointments` y redirigiendo a `/t/{access_token}` (guardando el token en `localStorage`).
+2. Página pública `/privacy` (cierra `DT-REV1-PRIVACY`) y páginas propias `not-found.tsx` / `error.tsx` en español (cierra `DT-REV1-NOT-FOUND`, más cierre de `DT-014-RESERVAR`).
+3. Vista privada `/t/{token}` para cita (`get_token_status` / confirmación de asistencia / botón `"Agregar al calendario"` / cancelación con `cancel_appointment` hasta 60 min antes).
+4. Prueba E2E móvil Playwright de reserva pública y cancelación por token en verde, más `pnpm verify` completo.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-014-RESERVAR` (cierra en `T-019`):** el CTA fijo `"Reservar"` apunta a `/{slug}/reservar`, ruta de la Fase 2.
@@ -29,12 +28,17 @@ Después, `T-019` (UI de reserva) ya puede consumir ambos contratos. No iniciar 
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente. `T-017` quedó en `f972320` con el generador puro (`src/core/schedule/availability.ts`), 7 pruebas unitarias y exportación desde `src/core/index.ts`. La semana debe traer las 7 filas y cada día se valida; los rangos son semiabiertos y la ventana es hoy + 14 días. `pnpm verify` pasó completo: lint, tipos, 81 unitarias, 83 pgTAP, 5 integración y build.
-- **Cómo probar lo hecho:** `pnpm vitest run src/core/schedule/availability.test.ts` (anticipación de 30 min, descanso, días cerrados, cruce de medianoche, múltiples servicios, `time_off`/citas/cola y entradas inválidas) y, para la verificación completa, `pnpm verify`. No hay pantalla nueva que probar en el navegador hasta `T-019`.
+- **Archivos tocados:** ninguno pendiente. `T-018` quedó cerrada con migración `20261213000000_public_appointment_booking.sql`, dominio puro (`src/core/booking/public-booking.ts`, `src/core/schedule/provisional-queue.ts`), adaptadores (`src/adapters/http/client-ip.ts`, `src/adapters/booking/public-booking-schema.ts`, `src/adapters/booking/public-booking.ts`), endpoint `POST /api/public/businesses/[slug]/appointments` y suites de pruebas unitarias, pgTAP e integración concurrente.
+- **Cómo probar lo hecho:**
+  - Reset limpio de migraciones: `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset`
+  - Unitarias de reserva, cola provisional, IP y endpoint: `pnpm vitest run src/core/booking/public-booking.test.ts src/core/schedule/provisional-queue.test.ts src/adapters/http/client-ip.test.ts "src/app/api/public/businesses/[slug]/appointments/route.test.ts"`
+  - pgTAP de permisos/RLS/tope/rate limit: `pnpm run test:db`
+  - Concurrencia real con llave `anon`: `pnpm vitest run --config vitest.integration.config.mts src/adapters/booking/public-booking.integration.test.ts`
+  - Verificación integral: `pnpm verify`
 
 ## Bloqueos y tareas saltadas
-- **`T-018` reservada para modelo fuerte** (`[d]`: concurrencia, RPC, rate limit y honeypot). Por la regla 2 de `AGENTS.md`, un modelo ligero no la improvisa; `T-019` depende de `T-017` y `T-018`, así que la cadena se detiene aquí con el handoff del Prompt 6.
-- **Tarea en curso:** ninguna; rama `fase-2-agenda` limpia y publicada en `origin`; `main` sigue intacto y desplegado.
+- **Ningún bloqueo activo:** `T-018` (`[d]`) quedó resuelta y verificada; `T-019`, `T-020` y `T-021` son `[m]` y están desbloqueadas en orden sobre `fase-2-agenda`.
+- **Pendiente operativo del dueño al desplegar:** aplicar `supabase/migrations/20261213000000_public_appointment_booking.sql` en el proyecto remoto con `pnpm dlx supabase db push --remote`.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -50,8 +54,10 @@ Después, `T-019` (UI de reserva) ya puede consumir ambos contratos. No iniciar 
 - `2026-12-08` — OpenCode (DeepSeek V4.1 Flash Free) — Cierre de `T-016`: migración `20261208000000_working_hours_and_time_off.sql` aplicada en el Supabase remoto, `fase-2-agenda` fusionada a `main` por fast-forward y `main` publicado en `origin` (`cd516ad`). Producción verificada con `/api/health` → 200 `ok:true` y `supabase migration list --remote` sincronizado.
 - `2026-12-12` — OpenCode (DeepSeek V4.1 Flash Free) — Revisión de cierre de `T-017`: contrato congelado en `D-017` (semana completa, ventana hoy + 14 días, rejilla de 5 min, rangos semiabiertos y cola inyectada), prueba adicional de semana duplicada y `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build).
 - `2026-12-13` — OpenCode (DeepSeek V4.1 Flash Free) — Alineación de cierre y handoff: Prompt 6 para Carbon, rama `fase-2-agenda` publicada, deuda de proyección provisional de cola registrada y `pnpm verify` completo en verde.
+- `2026-12-13` — Antigravity (Gemini 4 Carbon) — `T-018` completada: migración `20261213000000_public_appointment_booking.sql` (`public_rate_limits` con SHA-256 sin PII, `get_public_booking_context`, `create_public_appointment` con `EXCLUDE` `23P01` → `slot_taken` y tope serializado de 3 citas futuras activas por teléfono/negocio), proyección provisional de cola aislada (`DT-018-QUEUE-PROJECTION`), IP confiable + honeypot + Zod en `POST /api/public/businesses/[slug]/appointments`, `D-018` registrada y `pnpm verify` completo en verde (97 unitarias, 109 pgTAP, 7 integración con carrera concurrente `anon` y build).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-13` — `T-018` — Reserva pública concurrente sin `service_role`: RPCs `get_public_booking_context` y `create_public_appointment` (`SECURITY DEFINER`, `set search_path = ''`), tabla `public_rate_limits` con RLS y digests SHA-256 (15 intentos/10 min por IP, 8/10 min por teléfono, 60/10 min por pasarela), bloqueo por fila de cliente para el tope de 3 citas futuras activas, carrera de horario resuelta por `btree_gist` `EXCLUDE` (`23P01` → `slot_taken`), proyección provisional de cola aislada en TS y SQL (`DT-018-QUEUE-PROJECTION`), honeypot + Zod en `POST /api/public/businesses/[slug]/appointments` y decisión `D-018`. `supabase db reset` + `pnpm verify` completos en verde (97 unitarias, 109 pgTAP, 7 integración sin residuos y build); siguiente tarea: `T-019`.
 - `2026-12-13` — Handoff de `T-018` preparado para **Carbon** — Prompt 6 en `docs/PROMPTS.md` con alcance, restricciones de seguridad/concurrencia, entregables, pruebas y criterio de cierre; `fase-2-agenda` publicada en `origin` y `DT-018-QUEUE-PROJECTION` registrada para `T-022`. Sin cambios de código; `pnpm verify` completo en verde.
 - `2026-12-12` — Cierre documental de `T-017` — Se congeló el contrato del generador en `D-017`, se retiró de la lista de tareas `[d]` pendientes y se documentó el handoff técnico de `T-018`; sin cambios de comportamiento, `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build).
 - `2026-12-08` — `T-017` — Generador puro de huecos en `core/schedule` con `Clock` inyectado, hoy a +14 días, suma de duraciones, validación de semana completa y exclusión de descansos, `time_off`, citas y cola proyectada. Bordes contiguos de cita/cola cubiertos por Vitest. `pnpm verify` completo en verde (81 unitarias, 83 pgTAP, 5 integración y build); siguiente tarea: T-018.

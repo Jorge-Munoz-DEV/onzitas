@@ -68,6 +68,41 @@ export {
 } from './schedule/availability';
 
 export {
+  projectProvisionalQueueBlocks,
+  type ProvisionalActiveSession,
+  type ProvisionalQueueInput,
+} from './schedule/provisional-queue';
+
+export {
+  BOOKING_HORIZON_DAYS,
+  BOOKING_MIN_LEAD_MINUTES,
+  BOOKING_SLOT_STEP_MIN,
+  COLOMBIAN_LOCAL_MOBILE_PATTERN,
+  computePublicBookingAvailability,
+  DEFAULT_PHONE_COUNTRY_PREFIX,
+  E164_PHONE_PATTERN,
+  httpStatusForPublicBookingError,
+  isHoneypotTriggered,
+  isSlotInAvailabilityWindow,
+  isValidE164Phone,
+  mapPublicBookingRpcResponse,
+  MAX_ACTIVE_FUTURE_APPOINTMENTS_PER_CUSTOMER,
+  MAX_SERVICES_PER_BOOKING,
+  normalizePhoneToE164,
+  PUBLIC_BOOKING_ERROR_CODES,
+  PUBLIC_BOOKING_GATEWAY_MAX_ATTEMPTS,
+  PUBLIC_BOOKING_IP_MAX_ATTEMPTS,
+  PUBLIC_BOOKING_PHONE_MAX_ATTEMPTS,
+  PUBLIC_BOOKING_RATE_WINDOW_SEC,
+  type PublicBookingAvailabilityResult,
+  type PublicBookingConfirmation,
+  type PublicBookingErrorCode,
+  type PublicBookingResult,
+  type PublicBookingScheduleContext,
+  type PublicBookingServiceOption,
+} from './booking/public-booking';
+
+export {
   CLOCK_TIME_PATTERN,
   isValidClockTime,
   isValidTimeOffRange,
