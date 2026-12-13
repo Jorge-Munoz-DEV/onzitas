@@ -9,6 +9,7 @@ export {
   WHATSAPP_OPT_OUT_KEYWORD,
   type SuggestedServiceTemplate,
   type VerticalActiveSessionCopy,
+  type VerticalAgendaCopy,
   type VerticalBookingCopy,
   type VerticalCopyDictionary,
   type VerticalDefinition,

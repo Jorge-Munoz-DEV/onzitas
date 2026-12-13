@@ -146,3 +146,28 @@ export {
   zonedDateTimeToUtcIso,
 } from './schedule/timezone';
 
+export {
+  APPOINTMENT_ORIGINS,
+  buildDailyAgendaTimeline,
+  computeManualAppointmentEndLabel,
+  getZonedDayUtcBounds,
+  isValidCalendarDate,
+  MANUAL_BOOKING_ERROR_CODES,
+  mapManualBookingRpcResponse,
+  resolveSelectedAgendaDate,
+  shiftCalendarDate,
+  type AgendaActiveServiceOption,
+  type AgendaAppointmentRecord,
+  type AgendaAppointmentServiceSnapshot,
+  type AgendaTimeOffRecord,
+  type AppointmentOrigin,
+  type DailyAgendaBlock,
+  type DailyAgendaInput,
+  type DailyAgendaTimeline,
+  type FreeSlotStartOption,
+  type ManualBookingConfirmation,
+  type ManualBookingErrorCode,
+  type ManualBookingResult,
+} from './agenda/daily-agenda';
+
+

@@ -1,4 +1,4 @@
-import type { AppointmentStatus, MessageTemplateKey } from '@/core';
+import type { AppointmentOrigin, AppointmentStatus, MessageTemplateKey } from '@/core';
 
 export const WHATSAPP_OPT_OUT_KEYWORD = 'BAJA' as const;
 export const WHATSAPP_OPT_OUT_INSTRUCTION =
@@ -298,6 +298,58 @@ export interface VerticalTimeOffCopy {
   readonly overlapError: string;
 }
 
+export interface VerticalAgendaCopy {
+  readonly subtitle: string;
+  readonly daySectionTitle: string;
+  readonly dateInputLabel: string;
+  readonly previousDayAction: string;
+  readonly todayAction: string;
+  readonly nextDayAction: string;
+  readonly workingHoursPrefix: string;
+  readonly closedDayBadge: string;
+  readonly timelineAriaLabel: string;
+  readonly freeSlotTitle: string;
+  readonly freeSlotTapHint: string;
+  readonly freeSlotNoServicesHint: string;
+  readonly bookAtPrefix: string;
+  readonly breakBlockTitle: string;
+  readonly timeOffBlockTitle: string;
+  readonly minutesShortUnit: string;
+  readonly statusLabels: Readonly<Record<AppointmentStatus, string>>;
+  readonly originLabels: Readonly<Record<AppointmentOrigin, string>>;
+  readonly emptyClosedTitle: string;
+  readonly emptyClosedHint: string;
+  readonly emptyDayTitle: string;
+  readonly emptyDayHint: string;
+  readonly inactiveSectionTitle: string;
+  readonly inactiveListAriaLabel: string;
+  readonly manualFormTitle: string;
+  readonly manualFormSubtitle: string;
+  readonly startTimeLabel: string;
+  readonly endTimePreviewLabel: string;
+  readonly customerNameLabel: string;
+  readonly customerNamePlaceholder: string;
+  readonly phoneLabel: string;
+  readonly phoneHint: string;
+  readonly servicesLabel: string;
+  readonly totalLabel: string;
+  readonly durationLabel: string;
+  readonly saveManualAction: string;
+  readonly savingManualLabel: string;
+  readonly cancelManualAction: string;
+  readonly savedManualNotice: string;
+  readonly errors: {
+    readonly invalidInput: string;
+    readonly slotTaken: string;
+    readonly slotInPast: string;
+    readonly outsideWorkingHours: string;
+    readonly breakConflict: string;
+    readonly timeOffConflict: string;
+    readonly serviceNotAvailable: string;
+    readonly generic: string;
+  };
+}
+
 export interface VerticalScheduleCopy {
   readonly title: string;
   readonly hint: string;
@@ -368,6 +420,7 @@ export interface VerticalCopyDictionary {
   readonly onboarding: VerticalOnboardingCopy;
   readonly profile: VerticalProfileCopy;
   readonly services: VerticalServicesCopy;
+  readonly agenda: VerticalAgendaCopy;
   readonly schedule: VerticalScheduleCopy;
   readonly whatsappTemplates: VerticalWhatsappTemplatesCopy;
 }

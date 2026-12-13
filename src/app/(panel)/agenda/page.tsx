@@ -1,30 +1,20 @@
 import { notFound } from 'next/navigation';
-import { z } from 'zod';
+import { loadProfessionalDailyAgenda } from '@/adapters/agenda/daily-agenda';
+import { SystemClock } from '@/adapters/clock/system-clock';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
-import { getZonedDateLabel } from '@/core';
 import { resolveVerticalOrDefault } from '@/verticals';
+import { resolveOwnedBusinessContext } from '../_lib/owned-business';
+import { DailyAgendaView } from './daily-agenda-view';
 import { TimeOffManager } from './time-off-manager';
 
-const professionalRowSchema = z.object({
-  id: z.number().int().positive(),
-  business_id: z.number().int().positive(),
-});
+interface AgendaPanelPageProps {
+  readonly searchParams?: Promise<{
+    readonly date?: string | readonly string[];
+  }>;
+}
 
-const businessRowSchema = z.object({
-  timezone: z.string().min(1),
-});
-
-const timeOffRowsSchema = z.array(
-  z.object({
-    uuid: z.string().uuid(),
-    starts_at: z.string(),
-    ends_at: z.string(),
-    reason: z.string().nullable(),
-  }),
-);
-
-export default async function AgendaPanelPage() {
+export default async function AgendaPanelPage({ searchParams }: AgendaPanelPageProps) {
   const user = await requireOnboardedProfessionalUser('/agenda');
   const vertical = resolveVerticalOrDefault(user.vertical);
   const supabase = await createSupabaseServerClient();
@@ -32,58 +22,49 @@ export default async function AgendaPanelPage() {
     notFound();
   }
 
-  const { data: professionalData, error: professionalError } = await supabase
-    .from('professionals')
-    .select('id, business_id')
-    .eq('user_id', user.id)
-    .maybeSingle();
-  const professional = professionalError ? null : professionalRowSchema.safeParse(professionalData);
-  if (!professional?.success) {
+  const owned = await resolveOwnedBusinessContext(supabase, user.id);
+  if (!owned) {
     throw new Error('No se pudo cargar el espacio profesional.');
   }
 
-  const { data: businessData, error: businessError } = await supabase
-    .from('businesses')
-    .select('timezone')
-    .eq('id', professional.data.business_id)
-    .maybeSingle();
-  const business = businessError ? null : businessRowSchema.safeParse(businessData);
-  if (!business?.success) {
-    throw new Error('No se pudo cargar la configuración del negocio.');
-  }
+  const resolvedParams = searchParams ? await searchParams : undefined;
+  const rawDate = Array.isArray(resolvedParams?.date)
+    ? resolvedParams?.date[0]
+    : resolvedParams?.date;
 
-  const nowIso = new Date().toISOString();
-  const { data: blocksData, error: blocksError } = await supabase
-    .from('time_off')
-    .select('uuid, starts_at, ends_at, reason')
-    .eq('professional_id', professional.data.id)
-    .gte('ends_at', nowIso)
-    .order('starts_at', { ascending: true })
-    .limit(20);
-  const blocks = blocksError ? null : timeOffRowsSchema.safeParse(blocksData);
-  if (!blocks?.success) {
-    throw new Error('No se pudieron cargar los bloqueos puntuales.');
-  }
+  const agendaData = await loadProfessionalDailyAgenda(
+    supabase,
+    new SystemClock(),
+    {
+      businessId: owned.businessId,
+      professionalId: owned.professionalId,
+      slug: owned.slug,
+      timeZone: owned.timezone,
+    },
+    typeof rawDate === 'string' ? rawDate : null,
+  );
 
   return (
     <section className="space-y-5">
       <header className="rounded-card bg-surface p-6 ring-1 ring-border/25">
         <h1 className="text-2xl font-bold tracking-tight text-ink">{vertical.copy.nav.agenda}</h1>
-        <p className="mt-2 text-sm leading-6 text-ink-muted">
-          {vertical.copy.schedule.timeOff.hint}
-        </p>
+        <p className="mt-2 text-sm leading-6 text-ink-muted">{vertical.copy.agenda.subtitle}</p>
       </header>
+
+      <DailyAgendaView
+        activeServices={agendaData.activeServices}
+        copy={vertical.copy.agenda}
+        selectedDate={agendaData.selectedDate}
+        timeZone={agendaData.timeZone}
+        timeline={agendaData.timeline}
+        todayDate={agendaData.todayDate}
+      />
 
       <TimeOffManager
         copy={vertical.copy.schedule.timeOff}
-        initialBlocks={blocks.data.map((block) => ({
-          uuid: block.uuid,
-          startsAt: block.starts_at,
-          endsAt: block.ends_at,
-          reason: block.reason,
-        }))}
-        timeZone={business.data.timezone}
-        today={getZonedDateLabel(nowIso, business.data.timezone)}
+        initialBlocks={agendaData.upcomingTimeOff}
+        timeZone={agendaData.timeZone}
+        today={agendaData.todayDate}
       />
     </section>
   );
