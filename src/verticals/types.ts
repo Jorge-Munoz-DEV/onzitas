@@ -94,6 +94,10 @@ export interface VerticalQueueCopy {
   readonly emptyPublicQueueHint: string;
   readonly quickAddTitle: string;
   readonly quickAddSubmitCta: string;
+  readonly quickAddCloseCta: string;
+  readonly quickAddSavingLabel: string;
+  readonly quickAddDuplicateNotice: string;
+  readonly quickAddNoServicesNotice: string;
   readonly nameLabel: string;
   readonly namePlaceholder: string;
   readonly phoneLabel: string;

@@ -109,6 +109,8 @@ interface ComputedQueuePrediction {
   readonly cursorStartMs: number;
   readonly sessionEndMs: number;
   readonly hasActiveSession: boolean;
+  readonly shiftEndMs: number;
+  readonly fixedBlocks: readonly Interval[];
   readonly entries: readonly ComputedQueueEntry[];
 }
 
@@ -259,6 +261,8 @@ function computeQueuePrediction(clock: Clock, input: QueuePredictionInput): Comp
       cursorStartMs: nowMs,
       sessionEndMs,
       hasActiveSession,
+      shiftEndMs: nowMs,
+      fixedBlocks: [],
       entries: [],
     };
   }
@@ -310,6 +314,8 @@ function computeQueuePrediction(clock: Clock, input: QueuePredictionInput): Comp
     cursorStartMs,
     sessionEndMs,
     hasActiveSession,
+    shiftEndMs,
+    fixedBlocks,
     entries,
   };
 }
@@ -395,4 +401,94 @@ export function estimateQueueWaitMin(clock: Clock, input: QueuePredictionInput):
     }
   }
   return Math.max(0, Math.ceil((latestEndMs - computed.nowMs) / MS_PER_MINUTE));
+}
+
+
+export interface FreedGapSuggestion {
+  /** Queue entry id (as given in the input) that fits the free gap. */
+  readonly entryId: number;
+  readonly gapStartAt: string;
+  readonly gapEndAt: string;
+  readonly gapMin: number;
+}
+
+/**
+ * Detects a free gap before the next fixed block (appointment, break or
+ * `time_off`) and suggests calling the first waiting turn whose estimated
+ * duration fits it (SPEC §9, T-026). Returns `null` when the professional is
+ * busy, someone was already called, the day is closed or nothing fits.
+ */
+export function suggestFreedGapEntry(
+  clock: Clock,
+  input: QueuePredictionInput,
+): FreedGapSuggestion | null {
+  const computed = computeQueuePrediction(clock, input);
+  if (!computed.workingToday || computed.hasActiveSession) {
+    return null;
+  }
+  if (input.queueEntries.some((entry) => entry.status === 'llamado')) {
+    return null;
+  }
+
+  const cursorMs = computed.cursorStartMs;
+  const nextBlock = computed.fixedBlocks.find((block) => block.end > cursorMs);
+  if (!nextBlock || nextBlock.start <= cursorMs) {
+    return null;
+  }
+
+  const gapEndMs = Math.min(nextBlock.start, computed.shiftEndMs);
+  const gapMin = Math.floor((gapEndMs - cursorMs) / MS_PER_MINUTE);
+  if (gapMin < MIN_ESTIMATED_DURATION_MIN) {
+    return null;
+  }
+
+  const candidate = input.queueEntries
+    .filter((entry) => entry.status === 'esperando')
+    .slice()
+    .sort((left, right) => left.position - right.position || left.id - right.id)
+    .find((entry) => entry.durationMin <= gapMin);
+  if (!candidate) {
+    return null;
+  }
+
+  return {
+    entryId: candidate.id,
+    gapStartAt: new Date(cursorMs).toISOString(),
+    gapEndAt: new Date(gapEndMs).toISOString(),
+    gapMin,
+  };
+}
+
+export interface LateAppointmentInput {
+  readonly uuid: string;
+  readonly startsAt: string;
+  readonly status: PredictionAppointmentStatus;
+}
+
+export interface LateAppointment {
+  readonly uuid: string;
+  readonly startsAt: string;
+  readonly minutesLate: number;
+}
+
+/**
+ * Appointments not yet started whose start plus `late_tolerance_min` has
+ * passed (same cut-off the prediction uses to stop treating them as fixed).
+ */
+export function detectLateAppointments(
+  clock: Clock,
+  appointments: readonly LateAppointmentInput[],
+  lateToleranceMin: number = DEFAULT_LATE_TOLERANCE_MIN,
+): LateAppointment[] {
+  const nowMs = clock.now().getTime();
+  return appointments
+    .filter((item) => item.status === 'programada' || item.status === 'confirmada')
+    .map((item) => ({ item, startMs: Date.parse(item.startsAt) }))
+    .filter(({ startMs }) => Number.isFinite(startMs) && startMs + lateToleranceMin * MS_PER_MINUTE < nowMs)
+    .sort((left, right) => left.startMs - right.startMs)
+    .map(({ item, startMs }) => ({
+      uuid: item.uuid,
+      startsAt: item.startsAt,
+      minutesLate: Math.floor((nowMs - startMs) / MS_PER_MINUTE),
+    }));
 }

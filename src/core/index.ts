@@ -218,11 +218,16 @@ export {
 
 export {
   DEFAULT_LATE_TOLERANCE_MIN,
+  detectLateAppointments,
   estimateQueueWaitMin,
   MAX_MANUAL_OFFSET_MIN,
   predictQueueTimeline,
   projectQueueBusyRanges,
   QUEUE_DISPLAY_ROUNDING_MIN,
+  suggestFreedGapEntry,
+  type FreedGapSuggestion,
+  type LateAppointment,
+  type LateAppointmentInput,
   type PredictedQueueEntry,
   type PredictionActiveSession,
   type PredictionAppointmentStatus,
@@ -233,6 +238,20 @@ export {
   type QueuePrediction,
   type QueuePredictionInput,
 } from './queue/queue-prediction';
+
+export {
+  LATE_APPOINTMENT_ACTIONS,
+  mapProfessionalQueueRpcResponse,
+  normalizeQueueOffsetDelta,
+  PROFESSIONAL_QUEUE_ERROR_CODES,
+  PROFESSIONAL_QUEUE_STATUS_TARGETS,
+  QUEUE_OFFSET_STEP_MIN,
+  type LateAppointmentAction,
+  type ProfessionalQueueErrorCode,
+  type ProfessionalQueueResult,
+  type ProfessionalQueueStatusTarget,
+  type ProfessionalQueueSuccess,
+} from './queue/professional-queue-controls';
 
 export {
   httpStatusForPublicQueueJoinError,

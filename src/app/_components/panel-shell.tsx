@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { BRAND } from '@/config/brand';
+import { QuickAddQueueSheet, type QuickAddSubmit } from './quick-add-queue-sheet';
+import type { QuickAddService } from '@/adapters/queue/quick-add-services';
 import { themeToCssVariables, type VerticalDefinition } from '@/verticals';
 
 export interface PanelNavTargets {
@@ -25,6 +27,11 @@ interface PanelShellProps {
   readonly headerAction?: ReactNode;
   readonly activeTabOverride?: keyof PanelNavTargets;
   readonly navTargets?: PanelNavTargets;
+  /** Enables the central (+) in-person queue entry; omitted in static mockups. */
+  readonly quickAdd?: {
+    readonly services: readonly QuickAddService[];
+    readonly submit: QuickAddSubmit;
+  };
   readonly children: ReactNode;
 }
 
@@ -71,11 +78,11 @@ export function PanelShell({
   headerAction,
   activeTabOverride,
   navTargets = DEFAULT_NAV_TARGETS,
+  quickAdd,
   children,
 }: PanelShellProps) {
   const pathname = usePathname();
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-  const [selectedServiceIndex, setSelectedServiceIndex] = useState(0);
 
   const cssVariables = themeToCssVariables(vertical.theme) as CSSProperties;
 
@@ -138,8 +145,9 @@ export function PanelShell({
               type="button"
               aria-label={vertical.copy.nav.quickAddLabel}
               aria-expanded={isQuickAddOpen}
+              disabled={!quickAdd}
               onClick={() => setIsQuickAddOpen(true)}
-              className="inline-flex h-14 w-14 -translate-y-2 items-center justify-center rounded-pill bg-accent text-2xl font-bold text-accent-foreground shadow-lg ring-4 ring-canvas transition-transform active:scale-95"
+              className="inline-flex h-14 w-14 -translate-y-2 disabled:opacity-60 items-center justify-center rounded-pill bg-accent text-2xl font-bold text-accent-foreground shadow-lg ring-4 ring-canvas transition-transform active:scale-95"
             >
               +
             </button>
@@ -160,7 +168,7 @@ export function PanelShell({
         </div>
       </nav>
 
-      {isQuickAddOpen ? (
+      {isQuickAddOpen && quickAdd ? (
         <div
           role="dialog"
           aria-modal="true"
@@ -169,90 +177,13 @@ export function PanelShell({
           style={cssVariables}
           className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4"
         >
-          <div className="w-full max-w-[448px] rounded-card bg-surface p-6 text-ink shadow-2xl ring-1 ring-border/25">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="quick-add-sheet-title" className="text-lg font-bold text-ink">
-                {vertical.copy.queue.quickAddTitle}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsQuickAddOpen(false)}
-                className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-pill bg-surface-muted px-4 text-sm font-semibold text-ink"
-              >
-                Cerrar
-              </button>
-            </div>
-
-            <form
-              className="mt-4 space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                setIsQuickAddOpen(false);
-              }}
-            >
-              <div>
-                <label htmlFor="quick-customer-name" className="block text-sm font-medium text-ink">
-                  Nombre del {vertical.copy.terms.customerSingular.toLowerCase()}
-                </label>
-                <input
-                  id="quick-customer-name"
-                  name="fullName"
-                  type="text"
-                  required
-                  placeholder="Ej. Andrés Gómez"
-                  className="mt-1.5 block min-h-12 w-full rounded-2xl bg-canvas px-4 py-3 text-base text-ink ring-1 ring-border/35"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="quick-customer-phone"
-                  className="block text-sm font-medium text-ink"
-                >
-                  Celular
-                </label>
-                <input
-                  id="quick-customer-phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  required
-                  defaultValue={BRAND.defaultCountryCallingCode}
-                  className="mt-1.5 block min-h-12 w-full rounded-2xl bg-canvas px-4 py-3 text-base text-ink ring-1 ring-border/35"
-                />
-              </div>
-
-              <div>
-                <p className="text-sm font-medium text-ink">{vertical.copy.nav.services}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {vertical.manifest.suggestedServices.map((service, idx) => {
-                    const active = idx === selectedServiceIndex;
-                    return (
-                      <button
-                        key={service.name}
-                        type="button"
-                        onClick={() => setSelectedServiceIndex(idx)}
-                        className={`inline-flex min-h-12 items-center rounded-pill px-4 py-2 text-sm font-semibold transition-colors ${
-                          active
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-surface-muted text-ink ring-1 ring-border/25'
-                        }`}
-                      >
-                        {service.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-accent px-6 py-3 text-base font-semibold text-accent-foreground"
-              >
-                {vertical.copy.queue.quickAddSubmitCta}
-              </button>
-            </form>
-          </div>
+          <QuickAddQueueSheet
+            services={quickAdd.services}
+            submit={quickAdd.submit}
+            copy={vertical.copy.queue}
+            customerLabel={`Nombre del ${vertical.copy.terms.customerSingular.toLowerCase()}`}
+            onClose={() => setIsQuickAddOpen(false)}
+          />
         </div>
       ) : null}
     </div>
