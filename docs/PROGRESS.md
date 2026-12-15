@@ -5,7 +5,7 @@
 - **Última tarea terminada:** `T-023` (Realtime de la cola del día en `Hoy` y `/t/{token}`)
 - **Tarea en curso:** ninguna; siguiente `T-024`
 - **Rama actual:** `fase-3-cola` (creada desde `main` en `e2ee1dd`)
-- **Último commit de tarea:** `T-023: realtime de la cola del día en Hoy y /t/{token}`.
+- **Último commit de tarea:** `T-023: realtime de la cola del día en Hoy y /t/{token}` (`0bb2e18`).
 - **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) implementó `T-023`: migración `20261215000000_queue_live_status.sql` (publicación Realtime, trigger `realtime.send` saneado y RPC `get_queue_day_context`), adaptadores `src/adapters/queue/`, cola en vivo en `Hoy` y `/t/{token}` con botón "Salirme de la cola"; `pnpm verify` completo en verde (163 unitarias, 195 pgTAP, 7 integración y build).
 - **Remoto:** Supabase `uvhhsxqcvwztpkwurnak` con las 14 migraciones aplicadas hasta `20261213003000_professional_appointment_lifecycle.sql` (`supabase migration list --remote` sin pendientes, verificado el 2026-12-15). `main` en `origin` apunta a `e2ee1dd` y Vercel sirve esa versión (`/api/health` → 200 `ok:true`).
 
