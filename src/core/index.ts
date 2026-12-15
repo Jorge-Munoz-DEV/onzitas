@@ -203,3 +203,30 @@ export {
 } from './agenda/appointment-status';
 
 
+
+export {
+  estimateServiceDurationMin,
+  estimateTurnDurationMin,
+  MAX_ESTIMATED_DURATION_MIN,
+  MIN_ESTIMATED_DURATION_MIN,
+  MIN_HISTORY_SAMPLES,
+  MOVING_AVERAGE_WINDOW,
+  type ServiceDurationInput,
+  type SingleServiceSessionSample,
+} from './queue/duration-estimate';
+
+export {
+  DEFAULT_LATE_TOLERANCE_MIN,
+  MAX_MANUAL_OFFSET_MIN,
+  predictQueueTimeline,
+  QUEUE_DISPLAY_ROUNDING_MIN,
+  type PredictedQueueEntry,
+  type PredictionActiveSession,
+  type PredictionAppointmentStatus,
+  type PredictionFixedAppointment,
+  type PredictionQueueEntry,
+  type PredictionQueueStatus,
+  type PredictionRange,
+  type QueuePrediction,
+  type QueuePredictionInput,
+} from './queue/queue-prediction';

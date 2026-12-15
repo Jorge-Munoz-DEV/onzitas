@@ -2,22 +2,21 @@
 
 ## Estado actual
 - **Fase:** 3 iniciada en rama `fase-3-cola` (Fase 2 completada, auditada, desplegada en Supabase remoto y fusionada a `main` el 2026-12-15)
-- **Última tarea terminada:** `T-021` (Fase 2 cerrada)
-- **Tarea en curso:** ninguna; `T-022` `[d]` queda bloqueada para modelo fuerte por regla de `AGENTS.md` (este ejecutor es un modelo económico)
+- **Última tarea terminada:** `T-022` (motor puro de cola y predicción en `src/core/queue/`)
+- **Tarea en curso:** ninguna; siguiente `T-023`
 - **Rama actual:** `fase-3-cola` (creada desde `main` en `e2ee1dd`)
 - **Último commit de tarea:** `T-021: máquina de estados de citas y controles en agenda` (`e2ee1dd`, fusionado a `main` y publicado en `origin`).
 - **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) implementó `T-021` + auditoría ciega; OpenCode (DeepSeek V4.1 Flash Free) aplicó las 3 migraciones pendientes en Supabase remoto, fusionó `fase-2-agenda` a `main`, publicó `main` en `origin` (`e2ee1dd`), verificó `/api/health` 200 y abrió `fase-3-cola` con relevo documentado.
 - **Remoto:** Supabase `uvhhsxqcvwztpkwurnak` con las 14 migraciones aplicadas hasta `20261213003000_professional_appointment_lifecycle.sql` (`supabase migration list --remote` sin pendientes, verificado el 2026-12-15). `main` en `origin` apunta a `e2ee1dd` y Vercel sirve esa versión (`/api/health` → 200 `ok:true`).
 
 ## Siguiente paso exacto
-1. **Modelo fuerte: ejecutar `T-022` `[d]` en la rama `fase-3-cola`:**
-   - Motor puro en `src/core/` de cola virtual y predicción de hora en línea de tiempo única (media móvil de últimas 20 sesiones completadas de servicio único, respeto estricto de citas fijas y descansos, propagación de `manual_offset_min` y redondeo a 5 min), cerrando `DT-014-ESTIMATE` y `DT-018-QUEUE-PROJECTION`.
-   - El relevo no tiene código a medias; `T-023` y siguientes de Fase 3 dependen de los archivos que produzca `T-022`, por lo que no se avanza a tareas `[m]` hasta cerrarlo.
+1. **`T-023` `[m]`:** suscripción Realtime a la cola del día en `Hoy` y `/t/{token}`, consumiendo `predictQueueTimeline` y `estimateTurnDurationMin` de `@/core`.
+2. **Pendiente de `T-022` por falta de Docker:** en la sesión de `T-022` Docker no estaba disponible, así que `pnpm verify` se ejecutó por tramos (arch, lint, tipos, 159 pruebas unitarias y build en verde) y `test:db` / `test:integration` no se pudieron correr. No se tocó SQL ni migraciones. Antes de fusionar la fase, ejecutar `pnpm verify` completo con `supabase start`.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-014-COLA` (cierra en `T-024`):** el CTA `"Entrar a la cola de hoy"` apunta a `/{slug}/cola`, ruta de la Fase 3.
-- **`DT-014-ESTIMATE` (cierra en `T-022`):** `estimated_wait_min` usa suma de duraciones + 15 min fijos si hay sesión activa; lo sustituye el motor de cola.
-- **`DT-018-QUEUE-PROJECTION` (cierra en `T-022`):** proyección provisional de cola aislada en TS y SQL hasta integrar el motor de predicción de Fase 3.
+- **`DT-014-ESTIMATE` (motor listo en `T-022`; cierra al integrarlo en `T-023`/`T-024`):** `estimated_wait_min` usa suma de duraciones + 15 min fijos si hay sesión activa; lo sustituye el motor de cola.
+- **`DT-018-QUEUE-PROJECTION` (motor listo en `T-022`; cierra al sustituir `projectProvisionalQueueBlocks` y la RPC SQL en `T-023`/`T-024`):** proyección provisional de cola aislada en TS y SQL hasta integrar el motor de predicción de Fase 3.
 - **`DT-012-QR` (cierra en `T-024`):** el QR en `Perfil` apunta temporalmente a `/{slug}` (`D-012`) hasta que exista `/{slug}/cola`.
 - **`DT-E2E-CLEANUP` (cierra en `T-040`):** los E2E dejan usuarios Auth, negocios y archivos en Storage del Supabase local; falta `globalTeardown`. Tras esta sesión la base local se dejó limpia con `supabase db reset`.
 - **Revisión Fase 1:** cerradas `DT-014-RESERVAR`, `DT-REV1-NOT-FOUND` y `DT-REV1-PRIVACY` en `T-019`; el resto (`RATE-LIMIT`, `SLUG-CHECKING`, `QR-FULLSCREEN`, `ORIGIN-HTTP`, `MW-TEST`, `SQL-PATH-REGEX`, `SESSION-TARGET`) cierra en `T-041`.

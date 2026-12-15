@@ -45,7 +45,7 @@ Convenciones:
 ---
 
 ## Fase 3 — Cola virtual (rama `fase-3-cola`)
-- [ ] **T-022** `[d]` `src/core/`: motor de cola virtual y predicción de hora en línea de tiempo única (media móvil de últimas 20 sesiones de servicio único, respeto estricto de citas fijas y descansos, propagación de `manual_offset_min` y redondeo a 5 min). **AC:** pruebas unitarias deterministas cubren mezclas de cola + citas fijas + sesión en curso.
+- [x] **T-022** `[d]` `src/core/`: motor de cola virtual y predicción de hora en línea de tiempo única (media móvil de últimas 20 sesiones de servicio único, respeto estricto de citas fijas y descansos, propagación de `manual_offset_min` y redondeo a 5 min). **AC:** pruebas unitarias deterministas cubren mezclas de cola + citas fijas + sesión en curso.
 - [ ] **T-023** `[m]` Suscripción Supabase Realtime acotada a la cola del día en `Hoy` (profesional) y en `/t/{token}` (cliente, con posición en vivo, hora aproximada y botón "Salirme de la cola"). **AC:** posición cambia en vivo sin recargar y sin filtrar teléfonos ni apellidos de terceros.
 - [ ] **T-024** `[m]` Vista QR a pantalla completa del profesional y pantalla pública `/{slug}/cola` (nombre, celular, servicio principal preseleccionado y políticas). **AC:** un cliente entra a la cola en menos de 20 s y recibe su vista `/t/{token}`.
 - [ ] **T-025** `[m]` Modal rápido del botón central `(+)` para que el profesional agregue clientes presenciales en 2 campos + prevención de duplicados el mismo `queue_date`. **AC:** intentar meter dos veces el mismo celular activo el mismo día devuelve aviso limpio sin duplicar fila.
