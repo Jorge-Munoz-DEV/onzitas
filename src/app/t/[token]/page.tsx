@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache, type CSSProperties } from 'react';
 import { getPublicTokenStatus } from '@/adapters/booking/appointment-token';
+import { getPublicQueueStatus } from '@/adapters/queue/public-queue';
 import { SystemClock } from '@/adapters/clock/system-clock';
 import {
   canConfirmAppointmentAttendance,
@@ -13,6 +14,7 @@ import {
 import { BRAND } from '@/config/brand';
 import { resolveVerticalOrDefault, themeToCssVariables } from '@/verticals';
 import { AppointmentActions } from './appointment-actions';
+import { QueueLiveStatus } from './queue-live-status';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,28 +84,47 @@ export default async function AppointmentTokenPage({
   if (view.type === 'queue') {
     const vertical = resolveVerticalOrDefault(view.vertical);
     const cssVariables = themeToCssVariables(vertical.theme) as CSSProperties;
+    const queueResult = await getPublicQueueStatus(token, { clock: new SystemClock() });
+    if (!queueResult.ok) {
+      throw new Error('No pudimos cargar tu turno en la fila.');
+    }
+    const queueView = queueResult.view;
     return (
       <main
         data-vertical={vertical.manifest.key}
         style={cssVariables}
         className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10 text-ink"
       >
-        <div className="w-full max-w-[480px] rounded-card bg-surface p-7 ring-1 ring-border/25">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
-            {vertical.copy.token.eyebrow}
-          </p>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">
-            {vertical.copy.token.queuePendingTitle}
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-ink-muted">
-            {vertical.copy.token.queuePendingHint}
-          </p>
-          <p className="mt-5 rounded-2xl bg-canvas p-4 text-sm font-semibold text-ink ring-1 ring-border/25">
-            {vertical.copy.queue.positionLabel}: {view.position}
-          </p>
+        <div className="w-full max-w-[480px] space-y-4">
+          <div className="rounded-card bg-surface p-7 ring-1 ring-border/25">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+              {vertical.copy.token.eyebrow}
+            </p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">
+              {vertical.copy.token.queuePendingTitle}
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-ink-muted">
+              {vertical.copy.token.queuePendingHint}
+            </p>
+            <p className="mt-4 text-sm font-semibold text-ink">{queueView.businessName}</p>
+          </div>
+
+          <QueueLiveStatus
+            token={token}
+            uuid={queueView.uuid}
+            initialStatus={queueView.status}
+            initialPosition={queueView.position}
+            initialEstimatedStartAt={queueView.estimatedStartAt}
+            initialEstimatedEndAt={queueView.estimatedEndAt}
+            initialExceedsShift={queueView.exceedsShift}
+            timezone={queueView.timezone}
+            copy={vertical.copy.token}
+            queueCopy={vertical.copy.queue}
+          />
+
           <Link
-            href={`/${view.businessSlug}`}
-            className="mt-4 inline-flex min-h-12 items-center justify-center rounded-pill bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+            href={`/${queueView.businessSlug}`}
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
           >
             {vertical.copy.token.backToBusinessCta}
           </Link>

@@ -1,9 +1,30 @@
+import { notFound } from 'next/navigation';
+import { loadProfessionalQueueDay } from '@/adapters/queue/professional-queue';
+import { SystemClock } from '@/adapters/clock/system-clock';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
+import { createSupabaseServerClient } from '@/adapters/supabase/server';
 import { resolveVerticalOrDefault } from '@/verticals';
+import { resolveOwnedBusinessContext } from '../_lib/owned-business';
+import { TodayQueue } from './today-queue';
 
 export default async function TodayPanelPage() {
   const user = await requireOnboardedProfessionalUser('/hoy');
   const vertical = resolveVerticalOrDefault(user.vertical);
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    notFound();
+  }
+
+  const owned = await resolveOwnedBusinessContext(supabase, user.id);
+  if (!owned) {
+    throw new Error('No se pudo cargar el espacio profesional.');
+  }
+
+  const queueDay = await loadProfessionalQueueDay(supabase, new SystemClock(), {
+    businessId: owned.businessId,
+    professionalId: owned.professionalId,
+    timeZone: owned.timezone,
+  });
 
   return (
     <div className="space-y-4">
@@ -21,10 +42,13 @@ export default async function TodayPanelPage() {
         </p>
       </section>
 
-      <section className="rounded-card bg-surface p-6 ring-1 ring-border/25">
-        <h2 className="text-lg font-semibold text-ink">{vertical.copy.today.emptyQueueTitle}</h2>
-        <p className="mt-1 text-sm text-ink-muted">{vertical.copy.today.emptyQueueHint}</p>
-      </section>
+      <TodayQueue
+        professionalId={owned.professionalId}
+        timeZone={queueDay.timeZone}
+        entries={queueDay.entries}
+        workingToday={queueDay.workingToday}
+        copy={vertical.copy.today}
+      />
     </div>
   );
 }

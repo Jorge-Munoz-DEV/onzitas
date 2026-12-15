@@ -18,7 +18,7 @@ export interface SingleServiceSessionSample {
 }
 
 export interface ServiceDurationInput {
-  readonly serviceId: number;
+  readonly serviceId: number | string;
   readonly catalogDurationMin: number;
   /** Completed single-service sessions of this service, in any order. */
   readonly samples?: readonly SingleServiceSessionSample[];

@@ -2,21 +2,22 @@
 
 ## Estado actual
 - **Fase:** 3 iniciada en rama `fase-3-cola` (Fase 2 completada, auditada, desplegada en Supabase remoto y fusionada a `main` el 2026-12-15)
-- **Última tarea terminada:** `T-022` (motor puro de cola y predicción en `src/core/queue/`)
-- **Tarea en curso:** ninguna; siguiente `T-023`
+- **Última tarea terminada:** `T-023` (Realtime de la cola del día en `Hoy` y `/t/{token}`)
+- **Tarea en curso:** ninguna; siguiente `T-024`
 - **Rama actual:** `fase-3-cola` (creada desde `main` en `e2ee1dd`)
-- **Último commit de tarea:** `T-022: motor de cola virtual y predicción de hora en core` (`ff9ff12`).
-- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) implementó `T-022` (`src/core/queue/`, 21 pruebas nuevas); OpenCode (DeepSeek V4.1 Flash Free) levantó `supabase start` y corrió `pnpm verify` completo en verde (arquitectura, lint, tipos, 159 unitarias, 180 pgTAP, 7 integración y build).
+- **Último commit de tarea:** `T-023: realtime de la cola del día en Hoy y /t/{token}`.
+- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) implementó `T-023`: migración `20261215000000_queue_live_status.sql` (publicación Realtime, trigger `realtime.send` saneado y RPC `get_queue_day_context`), adaptadores `src/adapters/queue/`, cola en vivo en `Hoy` y `/t/{token}` con botón "Salirme de la cola"; `pnpm verify` completo en verde (163 unitarias, 195 pgTAP, 7 integración y build).
 - **Remoto:** Supabase `uvhhsxqcvwztpkwurnak` con las 14 migraciones aplicadas hasta `20261213003000_professional_appointment_lifecycle.sql` (`supabase migration list --remote` sin pendientes, verificado el 2026-12-15). `main` en `origin` apunta a `e2ee1dd` y Vercel sirve esa versión (`/api/health` → 200 `ok:true`).
 
 ## Siguiente paso exacto
-1. **`T-023` `[m]`:** suscripción Realtime a la cola del día en `Hoy` y `/t/{token}`, consumiendo `predictQueueTimeline` y `estimateTurnDurationMin` de `@/core`.
-2. **`T-022` verificada:** `supabase start` + `pnpm verify` completo en verde el 2026-12-15 (159 unitarias, 180 pgTAP, 7 integración y build); sin cambios de SQL ni migraciones. Lista para fusionar la fase cuando corresponda.
+1. **`T-024` `[m]`:** vista QR a pantalla completa del profesional y pantalla pública `/{slug}/cola` con alta a la cola, reutilizando `get_queue_day_context` y el motor de predicción ya integrado en `T-023`.
+2. **`T-023` verificada:** migración nueva `20261215000000_queue_live_status.sql` aplicada solo en local; pendiente `supabase db push --remote` al cerrar la fase.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-014-COLA` (cierra en `T-024`):** el CTA `"Entrar a la cola de hoy"` apunta a `/{slug}/cola`, ruta de la Fase 3.
-- **`DT-014-ESTIMATE` (motor listo en `T-022`; cierra al integrarlo en `T-023`/`T-024`):** `estimated_wait_min` usa suma de duraciones + 15 min fijos si hay sesión activa; lo sustituye el motor de cola.
-- **`DT-018-QUEUE-PROJECTION` (motor listo en `T-022`; cierra al sustituir `projectProvisionalQueueBlocks` y la RPC SQL en `T-023`/`T-024`):** proyección provisional de cola aislada en TS y SQL hasta integrar el motor de predicción de Fase 3.
+- **`DT-014-ESTIMATE` (cierra en `T-024`):** `get_public_business_live_status` sigue calculando `estimated_wait_min` con la suma de duraciones + 15 min fijos si hay sesión activa (landing pública). `Hoy` y `/t/{token}` ya usan `predictQueueTimeline`; falta unificar el estado en vivo público.
+- **`DT-018-QUEUE-PROJECTION` (cierra en `T-024`):** `projectProvisionalQueueBlocks` y `get_provisional_queue_busy_ranges` siguen alimentando la vista pública de disponibilidad; la cola ya usa el motor real (`predictQueueTimeline`) en `Hoy` y `/t/{token}`.
+- **`DT-023-E2E-LIVE` (cierra en `T-024`):** no existe todavía UI para crear turnos de cola, así que el E2E de "posición cambia sin recargar" no se puede automatizar; el canal se verificó con pgTAP sobre `realtime.messages` y consulta manual al stack local. Se automatiza en cuanto `/{slug}/cola` permita entrar a la fila.
 - **`DT-012-QR` (cierra en `T-024`):** el QR en `Perfil` apunta temporalmente a `/{slug}` (`D-012`) hasta que exista `/{slug}/cola`.
 - **`DT-E2E-CLEANUP` (cierra en `T-040`):** los E2E dejan usuarios Auth, negocios y archivos en Storage del Supabase local; falta `globalTeardown`. Tras esta sesión la base local se dejó limpia con `supabase db reset`.
 - **Revisión Fase 1:** cerradas `DT-014-RESERVAR`, `DT-REV1-NOT-FOUND` y `DT-REV1-PRIVACY` en `T-019`; el resto (`RATE-LIMIT`, `SLUG-CHECKING`, `QR-FULLSCREEN`, `ORIGIN-HTTP`, `MW-TEST`, `SQL-PATH-REGEX`, `SESSION-TARGET`) cierra en `T-041`.
@@ -24,15 +25,15 @@
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente. Fase 2 cerrada y fusionada; rama `fase-3-cola` limpia en `main` (`e2ee1dd`) a la espera de que un modelo fuerte tome `T-022` `[d]`.
+- **Archivos tocados:** ninguno pendiente. `T-023` completa en `fase-3-cola` (migración nueva, adaptadores de cola, `Hoy` y `/t/{token}`).
 - **Cómo probar lo hecho:**
   - Reset limpio de migraciones: `pnpm dlx supabase db reset`
   - Verificación integral: `pnpm verify`
-  - E2E móvil completo de Fase 2: `pnpm run test:e2e e2e/agenda-daily.spec.ts e2e/public-booking.spec.ts e2e/schedule.spec.ts`
+  - Canal Realtime y no fuga de PII: `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase test db supabase/tests/queue_live_status.test.sql`
+  - E2E móvil de Fase 2 (regresión): `pnpm run test:e2e e2e/agenda-daily.spec.ts e2e/public-booking.spec.ts e2e/schedule.spec.ts`
 
 ## Bloqueos y tareas saltadas
-- **`T-022` `[d]` bloqueada para modelo fuerte:** por regla de `AGENTS.md` §Flujo por tarea 2, un modelo económico no improvisa tareas `[d]`. Es la primera tarea de Fase 3 y `T-023` depende de sus archivos, así que la fase no avanza hasta que un modelo fuerte implemente el motor de cola. La rama `fase-3-cola` ya está abierta desde `main` (`e2ee1dd`) y el árbol está limpio.
-- **Sin bloqueos de credenciales:** las 3 migraciones pendientes (`20261213001000`, `20261213002000`, `20261213003000`) se aplicaron en Supabase remoto el 2026-12-15 y la lista remota quedó sincronizada.
+- **Sin bloqueos de credenciales:** las 3 migraciones de Fase 2 (`20261213001000`, `20261213002000`, `20261213003000`) se aplicaron en Supabase remoto el 2026-12-15 y la lista remota quedó sincronizada. La migración de `T-023` (`20261215000000`) corre solo en local y se sube al remoto al cerrar la fase.
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -55,8 +56,10 @@
 - `2026-12-13` → `2026-12-15` — Antigravity (Gemini 4 Carbon) — `T-021` completada + auditoría ciega de cierre de Fase 2 resuelta al 100 %: máquina pura de estados en `src/core/agenda/appointment-status.ts`, trigger `BEFORE UPDATE` `enforce_appointment_lifecycle`, RPCs `transition_professional_appointment_status` y `reschedule_professional_appointment`, controles de 1–2 toques en `Agenda`, resolución de hallazgos `A-1`, `M-1`..`M-3` y `B-1`..`B-4`, decisión `D-021`, E2E móviles de Fase 2 en verde y `pnpm verify` completo en verde (138 unitarias, 180 pgTAP, 7 integración y build).
 - `2026-12-15` — OpenCode (DeepSeek V4.1 Flash Free) — Cierre remoto de Fase 2: `supabase db push --remote` aplicó `20261213001000_appointment_token_management.sql`, `20261213002000_manual_appointment_booking.sql` y `20261213003000_professional_appointment_lifecycle.sql` en `uvhhsxqcvwztpkwurnak` (14/14 migraciones sincronizadas), `fase-2-agenda` fusionada por fast-forward a `main` (`e2ee1dd`) y publicada en `origin`; `/api/health` 200 `ok:true`. Abierta rama `fase-3-cola` con `T-022` `[d]` documentada como bloqueada para modelo fuerte.
 - `2026-12-15` — OpenCode (DeepSeek V4.1 Flash Free) — Verificación completa de `T-022` (`ff9ff12`) con `supabase start` + `pnpm verify` en verde (159 unitarias, 180 pgTAP, 7 integración y build).
+- `2026-12-15` — OpenCode (DeepSeek V4.1 Flash Free) — `T-023` completada: migración `20261215000000_queue_live_status.sql` (`queue_entries` en `supabase_realtime`, trigger `realtime.send` con payload saneado por `uuid` y RPC `get_queue_day_context` solo con `service_uuid`), adaptadores `src/adapters/queue/` (`professional-queue`, `public-queue`, esquemas Zod), cola del día en `Hoy` con suscripción autenticada y `router.refresh()`, `/t/{token}` con posición/hora en vivo, sondeo de respaldo y "Salirme de la cola"; `D-023` registrada, `DT-023-E2E-LIVE` abierta y `pnpm verify` completo en verde (163 unitarias, 195 pgTAP en 13 archivos, 7 integración y build).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-15` — `T-023` — Realtime de la cola del día. Migración `20261215000000_queue_live_status.sql`: `queue_entries` en la publicación `supabase_realtime`, trigger `public.notify_queue_entry_change` que emite `realtime.send` público al topic `queue-entry:<uuid>` con `{uuid, position, status, estimated_start_at}`, y RPC `get_queue_day_context(text)` (`SECURITY DEFINER`) que entrega solo la composición anónima del día con `service_uuid`. Adaptadores `src/adapters/queue/{queue-schema,professional-queue,public-queue}.ts` reutilizan `predictQueueTimeline`/`estimateTurnDurationMin`; `Hoy` muestra la fila con suscripción `postgres_changes` filtrada por `professional_id`; `/t/{token}` muestra posición, hora estimada, aviso de cierre de jornada y botón "Salirme de la cola" (`leave_queue`) con `aria-live` y objetivos de 48 px. 15 pgTAP nuevos (publicación, broadcast sin PII, proyección sin IDs ni teléfonos, `anon` sigue sin `SELECT` sobre `queue_entries`) y 4 unitarias nuevas. `pnpm verify` completo en verde: arquitectura, lint, tipos, 163 unitarias, 195 pgTAP en 13 archivos, 7 integración en 3 archivos y `next build`.
 - `2026-12-15` — Verificación completa de `T-022` — `supabase start` + `pnpm verify` completo en verde (arquitectura, lint, tipos, 159 unitarias, 180 pgTAP en 12 archivos, 7 integración en 3 archivos y `next build`). El commit `ff9ff12` queda validado sin cambios de código ni SQL.
 - `2026-12-15` — Cierre remoto de Fase 2 y apertura de `fase-3-cola` — `supabase db push --remote --yes` aplicó las 3 migraciones pendientes en el proyecto `uvhhsxqcvwztpkwurnak` y `migration list --remote` confirmó 14/14 sincronizadas; `fase-2-agenda` fusionada por fast-forward a `main` y publicada en `origin` (`e2ee1dd`), `/api/health` responde 200 `ok:true`. Abierta rama `fase-3-cola`; `T-022` `[d]` queda bloqueada para modelo fuerte según `AGENTS.md` (el ejecutor actual es económico y `T-023` depende de sus archivos), por lo que la fase no avanza hasta ese relevo.
 - `2026-12-15` — `T-021` + Revisión ciega de Fase 2 — Máquina pura de estados de citas (`programada`, `confirmada`, `en_curso`, `completada`, `cancelada`, `no_asistio`) con matriz exhaustiva 6×6 en `src/core/agenda/appointment-status.ts`, migración `20261213003000_professional_appointment_lifecycle.sql` (trigger `enforce_appointment_lifecycle` contra mutaciones directas de estado/identidad/totales, `transition_professional_appointment_status` con `appointment_cancelled`/`appointment_no_show` en `usage_events` y guardia `starts_at <= now()` para `no_asistio`, y `reschedule_professional_appointment` con validación de jornada/descanso/`time_off` y `btree_gist` `EXCLUDE` → `slot_taken`), controles táctiles `min-h-12` de 1–2 toques en `DailyAgendaView` (`Confirmar`, `Mover hora` con chips rápidos, `No asistió` y `Cancelar cita`), y resolución completa de la auditoría ciega independiente de Fase 2 (`A-1` cota `[5, 9600]` en duraciones acumuladas de sesión/cola, `M-1` validación estricta `+57` de 10 dígitos nacionales, `M-2` preservación de `whatsapp_opt_in = true` previo en reservas repetidas, `M-3` bloqueo de `no_asistio` futuro, `B-1`..`B-4`). Registrada `D-021`; `supabase db reset`, E2E móviles (`e2e/agenda-daily.spec.ts`, `e2e/public-booking.spec.ts`, `e2e/schedule.spec.ts`) y `pnpm verify` completos en verde (138 unitarias, 180 pgTAP, 7 integración y build). Fase 2 lista para `supabase db push --remote` y merge a `main`.

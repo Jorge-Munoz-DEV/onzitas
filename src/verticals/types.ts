@@ -1,4 +1,9 @@
-import type { AppointmentOrigin, AppointmentStatus, MessageTemplateKey } from '@/core';
+import type {
+  AppointmentOrigin,
+  AppointmentStatus,
+  MessageTemplateKey,
+  PredictionQueueStatus,
+} from '@/core';
 
 export const WHATSAPP_OPT_OUT_KEYWORD = 'BAJA' as const;
 export const WHATSAPP_OPT_OUT_INSTRUCTION =
@@ -73,6 +78,9 @@ export interface VerticalTodayCopy {
   readonly emptyQueueTitle: string;
   readonly emptyQueueHint: string;
   readonly showQrCta: string;
+  readonly queueLiveBadge: string;
+  readonly queueEstimatedLabel: string;
+  readonly queueEstimatePending: string;
 }
 
 export interface VerticalQueueCopy {
@@ -275,6 +283,18 @@ export interface VerticalTokenCopy {
   readonly backToBusinessCta: string;
   readonly queuePendingTitle: string;
   readonly queuePendingHint: string;
+  readonly queueStatusLabels: Readonly<Record<PredictionQueueStatus, string>>;
+  readonly queueLiveBadge: string;
+  readonly queueEstimatePending: string;
+  readonly queueExceedsShiftNotice: string;
+  readonly queueLeftTitle: string;
+  readonly queueLeftHint: string;
+  readonly queueLeaveConfirmPrompt: string;
+  readonly queueLeaveConfirmCta: string;
+  readonly queueLeaveKeepCta: string;
+  readonly queueLeavingLabel: string;
+  readonly queueLeaveError: string;
+  readonly queueRefreshError: string;
 }
 
 export interface VerticalTimeOffCopy {
