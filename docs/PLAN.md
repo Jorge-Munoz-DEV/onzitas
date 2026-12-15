@@ -1,6 +1,6 @@
 # PLAN — OnZitas (v1)
 
-Fase actual: `2` *(actualiza este número al cerrar y fusionar cada fase)*
+Fase actual: `3` *(actualiza este número al cerrar y fusionar cada fase)*
 
 Convenciones:
 - `[d]` = **difícil** (requiere modelo fuerte/razonador: arquitectura de datos, RLS, algoritmos de `core/`, concurrencia, `pg_cron`, E2E integral o auditoría).
@@ -34,7 +34,7 @@ Convenciones:
 
 ---
 
-## Fase 2 — Agenda y reservas (rama `fase-2-agenda`; `T-016` a `T-021` completadas y auditadas en local, lista para `db push --remote` y fusión a `main`)
+## Fase 2 — Agenda y reservas (rama `fase-2-agenda`, fusionada a `main` y migraciones aplicadas en Supabase remoto el 2026-12-15)
 - [x] **T-016** `[d]` Edición de horarios semanales (`working_hours` con descanso) y bloqueos puntuales (`time_off`). **AC:** validaciones impiden rangos inválidos o descansos fuera de jornada; probado con tests.
 - [x] **T-017** `[d]` `src/core/`: generador puro de huecos disponibles según suma de duración de servicios elegidos, horario semanal, descanso, `time_off`, citas activas, cola proyectada y ventana `[now + 30 min, +14 días]` con `Clock` inyectado en `America/Bogota`. **AC:** suite Vitest cubre bordes de medianoche, descansos, días cerrados y múltiples servicios.
 - [x] **T-018** `[d]` Caso de uso y RPC/acción de reserva pública sin dobles reservas apoyado en `btree_gist` `EXCLUDE` + tope de 3 citas activas por celular + rate limit + honeypot. **AC:** prueba de integración dispara dos reservas simultáneas al mismo horario y exactamente una se confirma mientras la otra recibe rechazo limpio.
