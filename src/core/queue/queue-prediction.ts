@@ -5,6 +5,7 @@
  */
 
 import type { Clock } from '../ports/clock';
+import type { OccupiedRange } from '../schedule/availability';
 import { getZonedDateLabel, zonedDateTimeToUtcIso } from '../schedule/timezone';
 import { isValidWorkingHoursWeek, type WorkingHoursDay } from '../schedule/working-hours';
 import {
@@ -94,6 +95,23 @@ interface Interval {
   end: number;
 }
 
+interface ComputedQueueEntry {
+  readonly id: number;
+  readonly queuePosition: number;
+  readonly exactStartMs: number;
+  readonly exactEndMs: number;
+  readonly exceedsShift: boolean;
+}
+
+interface ComputedQueuePrediction {
+  readonly nowMs: number;
+  readonly workingToday: boolean;
+  readonly cursorStartMs: number;
+  readonly sessionEndMs: number;
+  readonly hasActiveSession: boolean;
+  readonly entries: readonly ComputedQueueEntry[];
+}
+
 function invalidPrediction(detail: string): never {
   throw new Error(`Predicción de cola inválida: ${detail}.`);
 }
@@ -173,19 +191,7 @@ function zonedTimeToMs(dateLabel: string, time: string, timeZone: string): numbe
   return Date.parse(iso);
 }
 
-/**
- * Predicts start times for today's active queue entries.
- *
- * 1. `cursor = max(now, shift start)`; with an in-progress session,
- *    `cursor = max(now, startedAt + max(estimatedDuration, historicalMean))`.
- * 2. Fixed blocks: weekly break, `time_off` and `programada`/`confirmada`
- *    appointments that have not expired (`startsAt + lateTolerance >= now`).
- * 3. Active entries (`esperando`/`llamado`) are walked by `position` ascending; each takes
- *    the first free continuous interval `[t, t + D]` from the cursor.
- * 4. Estimate = `t + manual_offset_min` (never before `now`), rounded to 5 min; the cursor
- *    advances to `max(now, t + D + manual_offset_min)`, propagating the offset to the rest.
- */
-export function predictQueueTimeline(clock: Clock, input: QueuePredictionInput): QueuePrediction {
+function computeQueuePrediction(clock: Clock, input: QueuePredictionInput): ComputedQueuePrediction {
   if (typeof input.timeZone !== 'string' || input.timeZone.trim() === '') {
     invalidPrediction('la zona horaria está vacía');
   }
@@ -224,6 +230,7 @@ export function predictQueueTimeline(clock: Clock, input: QueuePredictionInput):
     }
   }
 
+  const hasActiveSession = Boolean(input.activeSession);
   let sessionEndMs = nowMs;
   if (input.activeSession) {
     const startedMs = Date.parse(input.activeSession.startedAt);
@@ -246,7 +253,14 @@ export function predictQueueTimeline(clock: Clock, input: QueuePredictionInput):
     (day) => day.dayOfWeek === calendarDayOfWeek(todayLabel),
   );
   if (!todayHours || !todayHours.isWorking) {
-    return { entries: [], cursorStartAt: now.toISOString(), workingToday: false };
+    return {
+      nowMs,
+      workingToday: false,
+      cursorStartMs: nowMs,
+      sessionEndMs,
+      hasActiveSession,
+      entries: [],
+    };
   }
 
   const shiftStartMs = zonedTimeToMs(todayLabel, todayHours.startTime, input.timeZone);
@@ -272,24 +286,113 @@ export function predictQueueTimeline(clock: Clock, input: QueuePredictionInput):
   const fixedBlocks = mergeIntervals(rawFixed);
 
   let cursorMs = Math.max(nowMs, shiftStartMs, sessionEndMs);
-  const cursorStartAt = new Date(cursorMs).toISOString();
-  const entries: PredictedQueueEntry[] = [];
+  const cursorStartMs = cursorMs;
+  const entries: ComputedQueueEntry[] = [];
 
   activeEntries.forEach((entry, index) => {
     const durationMs = entry.durationMin * MS_PER_MINUTE;
     const offsetMs = entry.manualOffsetMin * MS_PER_MINUTE;
     const slotStartMs = findEarliestContinuousSlot(cursorMs, durationMs, fixedBlocks);
-    const startMs = Math.max(nowMs, slotStartMs + offsetMs);
-    const roundedStartMs = roundToDisplayStep(startMs);
+    const exactStartMs = Math.max(nowMs, slotStartMs + offsetMs);
     entries.push({
       id: entry.id,
       queuePosition: index + 1,
-      estimatedStartAt: new Date(roundedStartMs).toISOString(),
-      estimatedEndAt: new Date(roundedStartMs + durationMs).toISOString(),
+      exactStartMs,
+      exactEndMs: exactStartMs + durationMs,
       exceedsShift: slotStartMs + durationMs > shiftEndMs,
     });
     cursorMs = Math.max(nowMs, slotStartMs + durationMs + offsetMs);
   });
 
-  return { entries, cursorStartAt, workingToday: true };
+  return {
+    nowMs,
+    workingToday: true,
+    cursorStartMs,
+    sessionEndMs,
+    hasActiveSession,
+    entries,
+  };
+}
+
+function buildBusyRanges(computed: ComputedQueuePrediction): OccupiedRange[] {
+  if (!computed.workingToday) {
+    return [];
+  }
+
+  const ranges: OccupiedRange[] = [];
+  if (computed.hasActiveSession && computed.sessionEndMs > computed.nowMs) {
+    ranges.push({
+      startsAt: new Date(computed.nowMs).toISOString(),
+      endsAt: new Date(computed.sessionEndMs).toISOString(),
+    });
+  }
+  for (const entry of computed.entries) {
+    ranges.push({
+      startsAt: new Date(entry.exactStartMs).toISOString(),
+      endsAt: new Date(entry.exactEndMs).toISOString(),
+    });
+  }
+  return ranges;
+}
+
+/**
+ * Predicts start times for today's active queue entries.
+ *
+ * 1. `cursor = max(now, shift start)`; with an in-progress session,
+ *    `cursor = max(now, startedAt + max(estimatedDuration, historicalMean))`.
+ * 2. Fixed blocks: weekly break, `time_off` and `programada`/`confirmada`
+ *    appointments that have not expired (`startsAt + lateTolerance >= now`).
+ * 3. Active entries (`esperando`/`llamado`) are walked by `position` ascending; each takes
+ *    the first free continuous interval `[t, t + D]` from the cursor.
+ * 4. Estimate = `t + manual_offset_min` (never before `now`), rounded to 5 min; the cursor
+ *    advances to `max(now, t + D + manual_offset_min)`, propagating the offset to the rest.
+ */
+export function predictQueueTimeline(clock: Clock, input: QueuePredictionInput): QueuePrediction {
+  const computed = computeQueuePrediction(clock, input);
+  return {
+    workingToday: computed.workingToday,
+    cursorStartAt: new Date(computed.cursorStartMs).toISOString(),
+    entries: computed.entries.map((entry) => {
+      const roundedStartMs = roundToDisplayStep(entry.exactStartMs);
+      const durationMs = entry.exactEndMs - entry.exactStartMs;
+      return {
+        id: entry.id,
+        queuePosition: entry.queuePosition,
+        estimatedStartAt: new Date(roundedStartMs).toISOString(),
+        estimatedEndAt: new Date(roundedStartMs + durationMs).toISOString(),
+        exceedsShift: entry.exceedsShift,
+      };
+    }),
+  };
+}
+
+/**
+ * Exact interval projection (no display rounding) used by public availability
+ * and today's booking conflict checks so both share the prediction algorithm.
+ */
+export function projectQueueBusyRanges(
+  clock: Clock,
+  input: QueuePredictionInput,
+): OccupiedRange[] {
+  return buildBusyRanges(computeQueuePrediction(clock, input));
+}
+
+/**
+ * Estimated wait in whole minutes until the active session and every active
+ * queue turn finish, using the exact projected intervals (ceil to the minute).
+ */
+export function estimateQueueWaitMin(clock: Clock, input: QueuePredictionInput): number {
+  const computed = computeQueuePrediction(clock, input);
+  const ranges = buildBusyRanges(computed);
+  if (ranges.length === 0) {
+    return 0;
+  }
+  let latestEndMs = computed.nowMs;
+  for (const range of ranges) {
+    const endMs = Date.parse(range.endsAt);
+    if (endMs > latestEndMs) {
+      latestEndMs = endMs;
+    }
+  }
+  return Math.max(0, Math.ceil((latestEndMs - computed.nowMs) / MS_PER_MINUTE));
 }

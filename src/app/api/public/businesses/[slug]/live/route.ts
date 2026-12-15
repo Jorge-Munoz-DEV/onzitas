@@ -1,63 +1,30 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { z } from 'zod';
-import { createSupabasePublicReadClient } from '@/adapters/supabase/public-client';
-import { isValidBusinessSlug } from '@/core';
-
-const slugParamSchema = z.string().trim().refine(isValidBusinessSlug, 'invalid_slug');
-
-const liveStatusPayloadSchema = z.object({
-  works_today: z.boolean(),
-  is_open_now: z.boolean(),
-  has_active_session: z.boolean(),
-  waiting_queue_count: z.number().int().nonnegative(),
-  estimated_wait_min: z.number().int().nonnegative(),
-});
+import { getPublicLiveStatus } from '@/adapters/queue/public-live-status';
 
 export async function GET(
   _request: NextRequest,
   context: { readonly params: Promise<{ slug: string }> },
 ): Promise<NextResponse> {
-  const { slug: rawSlug } = await context.params;
-  const parsedSlug = slugParamSchema.safeParse(rawSlug);
-  if (!parsedSlug.success) {
-    return NextResponse.json({ error: 'invalid_slug' }, { status: 400 });
+  const { slug } = await context.params;
+  const result = await getPublicLiveStatus(slug);
+
+  if (!result.ok) {
+    switch (result.code) {
+      case 'invalid_slug':
+        return NextResponse.json({ error: 'invalid_slug' }, { status: 400 });
+      case 'not_found':
+        return NextResponse.json({ error: 'not_found' }, { status: 404 });
+      case 'unavailable':
+        return NextResponse.json({ error: 'unavailable' }, { status: 503 });
+      case 'upstream_error':
+        return NextResponse.json({ error: 'upstream_error' }, { status: 500 });
+    }
   }
 
-  const supabase = createSupabasePublicReadClient();
-  if (!supabase) {
-    return NextResponse.json({ error: 'unavailable' }, { status: 503 });
-  }
-
-  const { data, error } = await supabase.rpc('get_public_business_live_status', {
-    p_slug: parsedSlug.data,
+  return NextResponse.json(result.status, {
+    status: 200,
+    headers: {
+      'Cache-Control': 'public, max-age=15, stale-while-revalidate=30',
+    },
   });
-
-  if (error) {
-    return NextResponse.json({ error: 'upstream_error' }, { status: 500 });
-  }
-
-  if (data === null) {
-    return NextResponse.json({ error: 'not_found' }, { status: 404 });
-  }
-
-  const parsedStatus = liveStatusPayloadSchema.safeParse(data);
-  if (!parsedStatus.success) {
-    return NextResponse.json({ error: 'invalid_payload' }, { status: 500 });
-  }
-
-  return NextResponse.json(
-    {
-      worksToday: parsedStatus.data.works_today,
-      isOpenNow: parsedStatus.data.is_open_now,
-      hasActiveSession: parsedStatus.data.has_active_session,
-      waitingQueueCount: parsedStatus.data.waiting_queue_count,
-      estimatedWaitMin: parsedStatus.data.estimated_wait_min,
-    },
-    {
-      status: 200,
-      headers: {
-        'Cache-Control': 'public, max-age=15, stale-while-revalidate=30',
-      },
-    },
-  );
 }

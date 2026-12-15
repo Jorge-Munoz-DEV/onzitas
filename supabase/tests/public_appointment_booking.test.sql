@@ -67,9 +67,9 @@ select ok(
   'consume_public_rate_limit is internal-only'
 );
 select ok(
-  not has_function_privilege('anon', 'public.get_provisional_queue_busy_ranges(bigint, bigint, text, timestamptz)', 'execute')
-  and not has_function_privilege('authenticated', 'public.get_provisional_queue_busy_ranges(bigint, bigint, text, timestamptz)', 'execute'),
-  'get_provisional_queue_busy_ranges is internal-only'
+  not has_function_privilege('anon', 'public.get_queue_busy_ranges(bigint, bigint, text, timestamptz)', 'execute')
+  and not has_function_privilege('authenticated', 'public.get_queue_busy_ranges(bigint, bigint, text, timestamptz)', 'execute'),
+  'get_queue_busy_ranges is internal-only'
 );
 
 -- 6. Deterministic check of provisional queue projection helper with fixed timestamp.
@@ -85,7 +85,7 @@ insert into public.queue_entries (
 select is(
   (
     select count(*)::integer
-    from public.get_provisional_queue_busy_ranges(
+    from public.get_queue_busy_ranges(
       995002, 985002, 'America/Bogota', timestamptz '2026-12-14 15:00:00+00'
     ) as r
     where r.starts_at = timestamptz '2026-12-14 15:00:00+00'

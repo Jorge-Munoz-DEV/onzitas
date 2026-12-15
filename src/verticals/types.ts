@@ -94,6 +94,30 @@ export interface VerticalQueueCopy {
   readonly emptyPublicQueueHint: string;
   readonly quickAddTitle: string;
   readonly quickAddSubmitCta: string;
+  readonly nameLabel: string;
+  readonly namePlaceholder: string;
+  readonly phoneLabel: string;
+  readonly phoneHint: string;
+  readonly servicesLabel: string;
+  readonly minutesShortUnit: string;
+  readonly dataPolicyLabel: string;
+  readonly dataPolicyLinkLabel: string;
+  readonly dataPolicyRequiredError: string;
+  readonly whatsappOptInLabel: string;
+  readonly whatsappOptInHint: string;
+  readonly honeypotLabel: string;
+  readonly submittingLabel: string;
+  readonly alreadyInQueueMessage: string;
+  readonly noServicesTitle: string;
+  readonly noServicesHint: string;
+  readonly backToBusinessCta: string;
+  readonly errors: {
+    readonly generic: string;
+    readonly rateLimited: string;
+    readonly serviceUnavailable: string;
+    readonly businessUnavailable: string;
+    readonly invalidData: string;
+  };
 }
 
 export interface VerticalActiveSessionCopy {
@@ -155,7 +179,9 @@ export interface VerticalProfileCopy {
   readonly linkCopied: string;
   readonly linkCopyError: string;
   readonly qrTitle: string;
+  readonly qrHint: string;
   readonly downloadQrAction: string;
+  readonly printQrAction: string;
   readonly closeAction: string;
   readonly saveAction: string;
   readonly savingLabel: string;

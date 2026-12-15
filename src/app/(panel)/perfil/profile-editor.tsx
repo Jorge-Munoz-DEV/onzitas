@@ -77,6 +77,7 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const galleryPreviews = useMemo(() => galleryFiles.map((file) => URL.createObjectURL(file)), [galleryFiles]);
   const publicUrl = `${new URL(appUrl).origin}/${business.slug}`;
+  const queueUrl = `${publicUrl}/cola`;
 
   useEffect(() => {
     if (!avatarFile) {
@@ -130,10 +131,10 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
   useEffect(() => {
     if (!qrOpen) return;
     let active = true;
-    void QRCode.toDataURL(publicUrl, {
+    void QRCode.toDataURL(queueUrl, {
       errorCorrectionLevel: 'M',
       margin: 2,
-      width: 320,
+      width: 512,
       color: { dark: '#111111', light: '#FFFFFF' },
     }).then((url) => {
       if (active) setQrImage(url);
@@ -141,7 +142,7 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
       if (active) setQrImage(null);
     });
     return () => { active = false; };
-  }, [publicUrl, qrOpen]);
+  }, [queueUrl, qrOpen]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -345,20 +346,52 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
       </button>
 
       {qrOpen && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setQrOpen(false); }}>
-          <section ref={qrDialogRef} aria-labelledby="profile-qr-title" aria-modal="true" className="w-full max-w-sm rounded-card bg-surface p-5 text-center text-ink shadow-xl ring-1 ring-border/30" role="dialog">
-            <h2 className="text-lg font-bold" id="profile-qr-title">{copy.qrTitle}</h2>
-            <p className="mt-2 break-all text-sm text-ink-muted">{publicUrl}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 sm:p-4" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setQrOpen(false); }}>
+          <style>{`
+            @media print {
+              body * { visibility: hidden !important; }
+              #qr-print-sheet, #qr-print-sheet * { visibility: visible !important; }
+              #qr-print-sheet {
+                display: flex !important;
+                position: fixed;
+                inset: 0;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 16px;
+                padding: 32px;
+                background: #ffffff;
+                color: #111111;
+                text-align: center;
+              }
+              #qr-print-sheet img { width: 320px; height: 320px; }
+            }
+          `}</style>
+          <section ref={qrDialogRef} aria-labelledby="profile-qr-title" aria-modal="true" className="flex min-h-dvh w-full max-w-3xl flex-col items-center justify-between gap-4 overflow-y-auto bg-surface p-5 text-center text-ink shadow-xl ring-1 ring-border/30 sm:min-h-0 sm:max-h-[92dvh] sm:rounded-card sm:p-6" role="dialog">
+            <div className="space-y-1">
+              <h2 className="text-xl font-bold" id="profile-qr-title">{copy.qrTitle}</h2>
+              <p className="text-sm text-ink-muted">{copy.qrHint}</p>
+              <p className="mt-2 break-all text-sm font-medium text-ink-muted">{queueUrl}</p>
+            </div>
             {qrImage ? (
-              <Image alt={`${copy.qrTitle}: ${business.name}`} className="mx-auto mt-4 h-64 w-64" height={256} src={qrImage} unoptimized width={256} />
+              <Image alt={`${copy.qrTitle}: ${business.name}`} className="mx-auto h-auto max-h-[55dvh] w-auto max-w-[84vw] rounded-2xl sm:max-h-[58dvh]" height={512} src={qrImage} unoptimized width={512} />
             ) : (
-              <p className="mt-4 text-sm text-ink-muted" role="status">{copy.savingLabel}</p>
+              <p className="text-sm text-ink-muted" role="status">{copy.savingLabel}</p>
             )}
-            <div className="mt-4 flex gap-3">
-              {qrImage && <a className="flex min-h-12 flex-1 items-center justify-center rounded-pill bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" download={`${business.slug}-qr.png`} href={qrImage}>{copy.downloadQrAction}</a>}
-              <button ref={qrCloseRef} className="min-h-12 flex-1 rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setQrOpen(false)} type="button">{copy.closeAction}</button>
+            <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-3">
+              {qrImage && <a className="flex min-h-12 items-center justify-center rounded-pill bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" download={`${business.slug}-qr.png`} href={qrImage}>{copy.downloadQrAction}</a>}
+              {qrImage && <button className="min-h-12 rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => window.print()} type="button">{copy.printQrAction}</button>}
+              <button ref={qrCloseRef} className="min-h-12 rounded-pill border border-border px-4 text-sm font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent" onClick={() => setQrOpen(false)} type="button">{copy.closeAction}</button>
             </div>
           </section>
+          <div id="qr-print-sheet" aria-hidden="true" className="hidden">
+            <p>{copy.qrTitle}</p>
+            <p>{business.name}</p>
+            {qrImage ? (
+              <img alt="" src={qrImage} />
+            ) : null}
+            <p>{queueUrl}</p>
+          </div>
         </div>
       )}
     </form>

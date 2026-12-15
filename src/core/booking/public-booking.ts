@@ -10,9 +10,15 @@ import {
   type OccupiedRange,
 } from '../schedule/availability';
 import {
-  projectProvisionalQueueBlocks,
-  type ProvisionalActiveSession,
-} from '../schedule/provisional-queue';
+  buildPredictionQueueEntries,
+  type QueueContextEntry,
+  type QueueContextHistorySample,
+} from '../queue/queue-context';
+import {
+  projectQueueBusyRanges,
+  type PredictionActiveSession,
+  type PredictionAppointmentStatus,
+} from '../queue/queue-prediction';
 import type { WorkingHoursDay } from '../schedule/working-hours';
 
 export const E164_PHONE_PATTERN = /^\+[1-9][0-9]{7,14}$/;
@@ -64,9 +70,12 @@ export interface PublicBookingScheduleContext {
   readonly services: readonly PublicBookingServiceOption[];
   readonly workingHours: readonly WorkingHoursDay[];
   readonly timeOff: readonly OccupiedRange[];
-  readonly appointments: readonly OccupiedRange[];
-  readonly activeSession: ProvisionalActiveSession | null;
-  readonly waitingQueueDurationsMin: readonly number[];
+  readonly appointments: readonly (OccupiedRange & {
+    readonly status: PredictionAppointmentStatus;
+  })[];
+  readonly activeSession: PredictionActiveSession | null;
+  readonly queueEntries: readonly QueueContextEntry[];
+  readonly history: readonly QueueContextHistorySample[];
 }
 
 export interface PublicBookingConfirmation {
@@ -161,7 +170,7 @@ export function isHoneypotTriggered(value: string | null | undefined): boolean {
 
 /**
  * Pure schedule & availability calculator built directly on `generateAvailableSlots` (T-017)
- * and `projectProvisionalQueueBlocks` (DT-018-QUEUE-PROJECTION).
+ * and the shared queue prediction engine (`projectQueueBusyRanges`).
  */
 export function computePublicBookingAvailability(
   clock: Clock,
@@ -201,13 +210,13 @@ export function computePublicBookingAvailability(
     totalDurationMin += found.durationMin;
   }
 
-  const queueBlocks = projectProvisionalQueueBlocks(clock, {
+  const queueBlocks = projectQueueBusyRanges(clock, {
     timeZone: context.timeZone,
     workingHours: context.workingHours,
     timeOff: context.timeOff,
     appointments: context.appointments,
     activeSession: context.activeSession,
-    waitingQueueDurationsMin: context.waitingQueueDurationsMin,
+    queueEntries: buildPredictionQueueEntries(context.queueEntries, context.history),
   });
 
   const availability = generateAvailableSlots(
@@ -217,7 +226,10 @@ export function computePublicBookingAvailability(
       services: selectedServices.map((service) => ({ durationMin: service.durationMin })),
       workingHours: context.workingHours,
       timeOff: context.timeOff,
-      appointments: context.appointments,
+      appointments: context.appointments.map((appointment) => ({
+        startsAt: appointment.startsAt,
+        endsAt: appointment.endsAt,
+      })),
       queueBlocks,
     },
     {

@@ -3,7 +3,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   ACCESS_TOKEN_PATTERN,
-  estimateTurnDurationMin,
+  buildPredictionQueueEntries,
   predictQueueTimeline,
   type Clock,
   type PredictionAppointmentStatus,
@@ -108,34 +108,6 @@ function mapWorkingHours(rows: QueueDayContext['working_hours']): WorkingHoursDa
   }));
 }
 
-function groupHistoryByService(
-  history: QueueDayContext['history'],
-): Map<string, { endedAt: string; durationSec: number }[]> {
-  const samples = new Map<string, { endedAt: string; durationSec: number }[]>();
-  for (const sample of history) {
-    const bucket = samples.get(sample.service_uuid) ?? [];
-    bucket.push({ endedAt: sample.ended_at, durationSec: sample.duration_sec });
-    samples.set(sample.service_uuid, bucket);
-  }
-  return samples;
-}
-
-function estimateEntryDurationMin(
-  entry: QueueDayContext['queue_entries'][number],
-  samplesByService: Map<string, { endedAt: string; durationSec: number }[]>,
-): number {
-  if (entry.services.length === 0) {
-    return Math.min(9600, Math.max(5, entry.duration_min));
-  }
-  return estimateTurnDurationMin(
-    entry.services.map((service) => ({
-      serviceId: service.service_uuid,
-      catalogDurationMin: service.duration_min,
-      samples: samplesByService.get(service.service_uuid) ?? [],
-    })),
-  );
-}
-
 /**
  * Reads the token holder's queue context and recomputes the positional estimate
  * with the same pure engine used by the professional panel (SPEC §9).
@@ -171,18 +143,28 @@ export async function getPublicQueueStatus(
   }
 
   const context = parsed.data as QueueDayContext;
-  const samplesByService = groupHistoryByService(context.history);
-  const queueEntries = context.queue_entries.map((entry) => ({
-    id: entry.position,
-    position: entry.position,
-    status: entry.status,
-    durationMin: estimateEntryDurationMin(entry, samplesByService),
-    manualOffsetMin: entry.manual_offset_min,
-  }));
+  const queueEntries = buildPredictionQueueEntries(
+    context.queue_entries.map((entry) => ({
+      position: entry.position,
+      status: entry.status,
+      manualOffsetMin: entry.manual_offset_min,
+      durationMin: entry.duration_min,
+      services: entry.services.map((service) => ({
+        serviceUuid: service.service_uuid,
+        durationMin: service.duration_min,
+      })),
+    })),
+    context.history.map((sample) => ({
+      serviceUuid: sample.service_uuid,
+      endedAt: sample.ended_at,
+      durationSec: sample.duration_sec,
+    })),
+  );
 
   const ownEntry = queueEntries.find((entry) => entry.position === context.entry.position);
   let prediction: { estimatedStartAt: string; estimatedEndAt: string; exceedsShift: boolean } | null =
     null;
+  let predictedPosition: number | null = null;
   let workingToday = false;
 
   if (
@@ -213,6 +195,7 @@ export async function getPublicQueueStatus(
       workingToday = timeline.workingToday;
       const predicted = timeline.entries.find((entry) => entry.id === ownEntry.id);
       if (predicted) {
+        predictedPosition = predicted.queuePosition;
         prediction = {
           estimatedStartAt: predicted.estimatedStartAt,
           estimatedEndAt: predicted.estimatedEndAt,
@@ -230,7 +213,7 @@ export async function getPublicQueueStatus(
       type: 'queue',
       uuid: context.entry.uuid,
       status: context.entry.status,
-      position: context.entry.position,
+      position: predictedPosition ?? context.entry.position,
       queueDate: context.entry.queue_date,
       estimatedStartAt: prediction?.estimatedStartAt ?? null,
       estimatedEndAt: prediction?.estimatedEndAt ?? null,

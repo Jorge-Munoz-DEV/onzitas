@@ -42,26 +42,26 @@ values (952001, 972001, 'Servicio Base', 25000, 35);
 set local role anon;
 
 select is(
-  public.get_public_business_live_status('draft-status-biz'),
+  public.get_public_business_live_context('draft-status-biz'),
   null,
   'unpublished business returns null live status'
 );
 
 select is(
-  (public.get_public_business_live_status('live-status-biz') ->> 'waiting_queue_count')::integer,
+  (public.get_public_business_live_context('live-status-biz') ->> 'waiting_queue_count')::integer,
   1,
   'live status reports active waiting queue count for today'
 );
 
 select is(
-  (public.get_public_business_live_status('live-status-biz') ->> 'estimated_wait_min')::integer,
+  (public.get_public_business_live_context('live-status-biz') -> 'queue_entries' -> 0 ->> 'duration_min')::integer,
   35,
-  'live status sums snapshot durations for today waiting queue'
+  'live context exposes snapshot duration of the waiting turn for the pure prediction engine'
 );
 
 select ok(
-  public.get_public_business_live_status('live-status-biz')::text not like '%Cliente Privado%'
-    and public.get_public_business_live_status('live-status-biz')::text not like '%3009998877%',
+  public.get_public_business_live_context('live-status-biz')::text not like '%Cliente Privado%'
+    and public.get_public_business_live_context('live-status-biz')::text not like '%3009998877%',
   'live status never leaks customer PII'
 );
 

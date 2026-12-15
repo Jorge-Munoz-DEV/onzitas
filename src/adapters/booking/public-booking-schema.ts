@@ -1,12 +1,18 @@
 import { z } from 'zod';
 import {
-  CLOCK_TIME_PATTERN,
   DEFAULT_PHONE_COUNTRY_PREFIX,
   isValidBusinessSlug,
-  MAX_PROVISIONAL_QUEUE_DURATION_MIN,
   MAX_SERVICES_PER_BOOKING,
   normalizePhoneToE164,
 } from '@/core';
+import {
+  queueActiveSessionSchema,
+  queueAppointmentRowSchema,
+  queueContextEntrySchema,
+  queueHistorySampleSchema,
+  queueTimeOffRowSchema,
+  queueWorkingHoursRowSchema,
+} from '@/adapters/queue/queue-schema';
 
 export const bookingSlugSchema = z
   .string()
@@ -60,11 +66,6 @@ export const publicBookingSubmissionSchema = z.object({
 export type PublicBookingSubmissionInput = z.input<typeof publicBookingSubmissionSchema>;
 export type ValidatedPublicBookingSubmission = z.output<typeof publicBookingSubmissionSchema>;
 
-const sqlClockTimeSchema = z
-  .string()
-  .transform((raw) => raw.slice(0, 5))
-  .refine((value) => CLOCK_TIME_PATTERN.test(value), 'invalid_clock_time');
-
 export const publicBookingContextRpcSchema = z.object({
   business_uuid: z.string().uuid(),
   slug: bookingSlugSchema,
@@ -78,35 +79,10 @@ export const publicBookingContextRpcSchema = z.object({
       sort_order: z.number().int(),
     }),
   ),
-  working_hours: z.array(
-    z.object({
-      day_of_week: z.number().int().min(0).max(6),
-      is_working: z.boolean(),
-      start_time: sqlClockTimeSchema,
-      end_time: sqlClockTimeSchema,
-      break_start: sqlClockTimeSchema.nullable(),
-      break_end: sqlClockTimeSchema.nullable(),
-    }),
-  ),
-  time_off: z.array(
-    z.object({
-      starts_at: z.string(),
-      ends_at: z.string(),
-    }),
-  ),
-  appointments: z.array(
-    z.object({
-      starts_at: z.string(),
-      ends_at: z.string(),
-    }),
-  ),
-  active_session: z
-    .object({
-      started_at: z.string(),
-      planned_duration_min: z.number().int().min(5).max(MAX_PROVISIONAL_QUEUE_DURATION_MIN),
-    })
-    .nullable(),
-  waiting_queue_durations_min: z.array(
-    z.number().int().min(5).max(MAX_PROVISIONAL_QUEUE_DURATION_MIN),
-  ),
+  working_hours: z.array(queueWorkingHoursRowSchema),
+  time_off: z.array(queueTimeOffRowSchema),
+  appointments: z.array(queueAppointmentRowSchema),
+  active_session: queueActiveSessionSchema,
+  queue_entries: z.array(queueContextEntrySchema),
+  history: z.array(queueHistorySampleSchema),
 });

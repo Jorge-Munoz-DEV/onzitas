@@ -68,11 +68,12 @@ export {
 } from './schedule/availability';
 
 export {
-  MAX_PROVISIONAL_QUEUE_DURATION_MIN,
-  projectProvisionalQueueBlocks,
-  type ProvisionalActiveSession,
-  type ProvisionalQueueInput,
-} from './schedule/provisional-queue';
+  buildPredictionQueueEntries,
+  groupHistorySamplesByService,
+  type QueueContextEntry,
+  type QueueContextHistorySample,
+  type QueueContextService,
+} from './queue/queue-context';
 
 export {
   BOOKING_HORIZON_DAYS,
@@ -217,8 +218,10 @@ export {
 
 export {
   DEFAULT_LATE_TOLERANCE_MIN,
+  estimateQueueWaitMin,
   MAX_MANUAL_OFFSET_MIN,
   predictQueueTimeline,
+  projectQueueBusyRanges,
   QUEUE_DISPLAY_ROUNDING_MIN,
   type PredictedQueueEntry,
   type PredictionActiveSession,
@@ -230,3 +233,16 @@ export {
   type QueuePrediction,
   type QueuePredictionInput,
 } from './queue/queue-prediction';
+
+export {
+  httpStatusForPublicQueueJoinError,
+  mapPublicQueueJoinRpcResponse,
+  PUBLIC_QUEUE_JOIN_ERROR_CODES,
+  PUBLIC_QUEUE_JOIN_GATEWAY_MAX_ATTEMPTS,
+  PUBLIC_QUEUE_JOIN_IP_MAX_ATTEMPTS,
+  PUBLIC_QUEUE_JOIN_PHONE_MAX_ATTEMPTS,
+  PUBLIC_QUEUE_JOIN_RATE_WINDOW_SEC,
+  type PublicQueueJoinConfirmation,
+  type PublicQueueJoinErrorCode,
+  type PublicQueueJoinResult,
+} from './queue/public-queue-join';

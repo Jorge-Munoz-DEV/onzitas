@@ -32,7 +32,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /**
  * Loads non-PII occupancy via `get_public_booking_context` (`anon` client) and computes
- * bookable slots in `src/core/` with `projectProvisionalQueueBlocks` + `generateAvailableSlots`.
+ * bookable slots in `src/core/` with the shared queue prediction engine.
  */
 export async function getPublicBookingAvailability(
   params: {
@@ -93,17 +93,32 @@ export async function getPublicBookingAvailability(
       startsAt: range.starts_at,
       endsAt: range.ends_at,
     })),
-    appointments: raw.appointments.map((range) => ({
-      startsAt: range.starts_at,
-      endsAt: range.ends_at,
+    appointments: raw.appointments.map((appointment) => ({
+      startsAt: appointment.starts_at,
+      endsAt: appointment.ends_at,
+      status: appointment.status,
     })),
     activeSession: raw.active_session
       ? {
           startedAt: raw.active_session.started_at,
-          plannedDurationMin: raw.active_session.planned_duration_min,
+          estimatedDurationMin: raw.active_session.estimated_duration_min,
         }
       : null,
-    waitingQueueDurationsMin: raw.waiting_queue_durations_min,
+    queueEntries: raw.queue_entries.map((entry) => ({
+      position: entry.position,
+      status: entry.status,
+      manualOffsetMin: entry.manual_offset_min,
+      durationMin: entry.duration_min,
+      services: entry.services.map((service) => ({
+        serviceUuid: service.service_uuid,
+        durationMin: service.duration_min,
+      })),
+    })),
+    history: raw.history.map((sample) => ({
+      serviceUuid: sample.service_uuid,
+      endedAt: sample.ended_at,
+      durationSec: sample.duration_sec,
+    })),
   };
 
   const clock = deps.clock ?? new SystemClock();

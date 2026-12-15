@@ -1,0 +1,117 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(14);
+
+insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+values
+  ('86000000-0000-4000-8000-000000000006', 'authenticated', 'authenticated', 'queue-join-owner@test.local', '', now(), now(), now()),
+  ('86000000-0000-4000-8000-000000000007', 'authenticated', 'authenticated', 'queue-join-draft@test.local', '', now(), now(), now());
+
+insert into public.businesses (id, uuid, slug, name, timezone, is_onboarding_complete)
+overriding system value values
+  (988501, '77777777-6666-4777-8777-777777777776', 'queue-join-test', 'Estudio Join', 'America/Bogota', true),
+  (988502, '77777777-7777-4777-8777-777777777777', 'queue-join-draft', 'Estudio Join Borrador', 'America/Bogota', false);
+
+insert into public.professionals (id, uuid, business_id, user_id, display_name, is_active)
+overriding system value values
+  (998501, '88888888-6666-4888-8888-888888888886', 988501, '86000000-0000-4000-8000-000000000006', 'Pro Join', true),
+  (998502, '88888888-7777-4888-8888-888888888887', 988502, '86000000-0000-4000-8000-000000000007', 'Pro Borrador', true);
+
+insert into public.services (id, uuid, business_id, professional_id, name, price_cop, duration_min, is_active, sort_order)
+overriding system value values
+  (978501, '99999999-6666-4999-8999-999999999996', 988501, 998501, 'Servicio Join', 30000, 30, true, 0),
+  (978502, '99999999-7777-4999-8999-999999999997', 988501, 998501, 'Servicio Inactivo', 20000, 20, false, 1);
+
+insert into public.working_hours (business_id, professional_id, day_of_week, is_working, start_time, end_time)
+select 988501, 998501, d, true, '00:00'::time, '23:59'::time
+from generate_series(0, 6) as d;
+
+set local role anon;
+
+-- 1-4. Domain rejections.
+select is(
+  public.create_public_queue_entry('queue-join-draft', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Uno', '+573002220001', true, false, null) ->> 'code',
+  'business_not_found',
+  'draft business rejects queue join'
+);
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Uno', '+573002220001', false, false, null) ->> 'code',
+  'data_policy_required',
+  'data policy acceptance is mandatory (Ley 1581)'
+);
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-7777-4999-8999-999999999997'::uuid, 'Cliente Uno', '+573002220001', true, false, null) ->> 'code',
+  'service_not_available',
+  'inactive service is rejected'
+);
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Uno', '3002220001', true, false, null) ->> 'code',
+  'invalid_input',
+  'phone must be E.164'
+);
+
+-- 5-8. Successful join returns uuid, token, position, and exposes no sequential ids.
+create temp table join_result as
+select public.create_public_queue_entry(
+  'queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Uno', '+573002220001', true, true, null
+) as result;
+grant select on join_result to anon;
+
+select is((select result ->> 'ok' from join_result), 'true', 'first customer joins the queue');
+select is((select (result ->> 'position')::integer from join_result), 1, 'first customer gets position 1');
+select ok(
+  (select result ->> 'access_token' from join_result) ~ '^[0-9a-f]{32}$'
+    and (select result::text from join_result) not like '%988501%'
+    and (select result::text from join_result) not like '%998501%',
+  'response carries a 128-bit token and no sequential ids'
+);
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Uno', '+573002220001', true, false, null) ->> 'code',
+  'already_in_queue',
+  'same phone cannot duplicate an active queue entry the same day'
+);
+
+-- 9. Second customer gets the next position.
+select is(
+  (public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Dos', '+573002220002', true, false, null) ->> 'position')::integer,
+  2,
+  'second customer gets position 2'
+);
+
+-- 10. Rate limit by IP digest.
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Tres', '+573002220003', true, false, 'not-a-digest') ->> 'code',
+  'invalid_input',
+  'malformed client ip digest is rejected'
+);
+
+reset role;
+
+-- 11-12. Persisted effects: snapshot service, usage event and consent.
+select is(
+  (select count(*)::integer from public.queue_entry_services qes
+    join public.queue_entries qe on qe.id = qes.queue_entry_id
+    where qe.business_id = 988501 and qes.duration_min_snapshot = 30 and qes.price_cop_snapshot = 30000),
+  2,
+  'each queue entry stores the service snapshot'
+);
+select is(
+  (select count(*)::integer from public.usage_events where business_id = 988501 and event_type = 'queue_joined' and origin = 'public_web'),
+  2,
+  'queue_joined usage events are recorded'
+);
+
+-- 13-14. Privileges: rate limits table stays closed and the internal projector is not callable.
+select ok(
+  not has_function_privilege('anon', 'public.get_queue_busy_ranges(bigint, bigint, text, timestamptz)', 'execute')
+    and not has_function_privilege('authenticated', 'public.get_queue_busy_ranges(bigint, bigint, text, timestamptz)', 'execute'),
+  'get_queue_busy_ranges is internal-only'
+);
+select ok(
+  has_function_privilege('anon', 'public.create_public_queue_entry(text, uuid, text, text, boolean, boolean, text)', 'execute')
+    and not has_table_privilege('anon', 'public.queue_entries', 'select'),
+  'anon can join via RPC but cannot read queue_entries directly'
+);
+
+select * from finish();
+rollback;

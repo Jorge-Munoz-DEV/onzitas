@@ -48,10 +48,12 @@ function sampleContext(): PublicBookingScheduleContext {
       {
         startsAt: '2026-12-14T15:00:00.000Z', // 10:00 - 10:30 local
         endsAt: '2026-12-14T15:30:00.000Z',
+        status: 'programada',
       },
     ],
     activeSession: null,
-    waitingQueueDurationsMin: [],
+    queueEntries: [],
+    history: [],
   };
 }
 

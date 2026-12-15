@@ -133,7 +133,7 @@ where professional_id = 994001;
 
 set local role anon;
 select is(
-  (public.get_public_business_live_status('schedule-test') ->> 'is_open_now')::boolean,
+  (public.get_public_business_live_context('schedule-test') ->> 'is_open_now')::boolean,
   false,
   'an active time_off block closes the public live status'
 );
@@ -162,7 +162,7 @@ reset role;
 
 set local role anon;
 select is(
-  (public.get_public_business_live_status('schedule-test') ->> 'is_open_now')::boolean,
+  (public.get_public_business_live_context('schedule-test') ->> 'is_open_now')::boolean,
   true,
   'the business is open again after removing the block'
 );

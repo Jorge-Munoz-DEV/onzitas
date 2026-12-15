@@ -381,7 +381,7 @@ values
 set local role anon;
 
 select is(
-  (public.get_public_booking_context('lifecycle-agenda-own') #>> '{active_session,planned_duration_min}')::integer,
+  (public.get_public_booking_context('lifecycle-agenda-own') #>> '{active_session,estimated_duration_min}')::integer,
   600,
   'get_public_booking_context preserves summed multi-item session duration > 480 min within [5, 9600]'
 );

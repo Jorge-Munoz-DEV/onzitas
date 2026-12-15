@@ -15,6 +15,61 @@ export const queueStatusSchema = z.enum([
   'cancelado',
 ]);
 
+export const queueContextEntrySchema = z.object({
+  position: z.number().int().positive(),
+  status: queueStatusSchema,
+  manual_offset_min: z.number().int(),
+  duration_min: z.number().int().min(1).max(9600),
+  services: z.array(
+    z.object({
+      service_uuid: z.string().uuid(),
+      duration_min: z.number().int().min(1).max(9600),
+    }),
+  ),
+});
+
+export const queueWorkingHoursRowSchema = z.object({
+  day_of_week: z.number().int().min(0).max(6),
+  is_working: z.boolean(),
+  start_time: timeFieldSchema,
+  end_time: timeFieldSchema,
+  break_start: timeFieldSchema.nullable(),
+  break_end: timeFieldSchema.nullable(),
+});
+
+export const queueTimeOffRowSchema = z.object({
+  starts_at: z.string(),
+  ends_at: z.string(),
+});
+
+export const predictionAppointmentStatusSchema = z.enum([
+  'programada',
+  'confirmada',
+  'en_curso',
+  'completada',
+  'cancelada',
+  'no_asistio',
+]);
+
+export const queueAppointmentRowSchema = z.object({
+  starts_at: z.string(),
+  ends_at: z.string(),
+  status: predictionAppointmentStatusSchema,
+});
+
+export const queueActiveSessionSchema = z
+  .object({
+    started_at: z.string(),
+    estimated_duration_min: z.number().int().min(5).max(9600),
+  })
+  .nullable();
+
+export const queueHistorySampleSchema = z.object({
+  service_uuid: z.string().uuid(),
+  ended_at: z.string(),
+  duration_sec: z.number().int().positive(),
+});
+
 export const queueDayContextRpcSchema = z.object({
   type: z.literal('queue'),
   entry: z.object({
@@ -31,63 +86,12 @@ export const queueDayContextRpcSchema = z.object({
     vertical: z.string().min(1),
     timezone: z.string().min(1),
   }),
-  queue_entries: z.array(
-    z.object({
-      position: z.number().int().positive(),
-      status: queueStatusSchema,
-      manual_offset_min: z.number().int(),
-      duration_min: z.number().int().min(1).max(9600),
-      services: z.array(
-        z.object({
-          service_uuid: z.string().uuid(),
-          duration_min: z.number().int().min(1).max(9600),
-        }),
-      ),
-    }),
-  ),
-  working_hours: z.array(
-    z.object({
-      day_of_week: z.number().int().min(0).max(6),
-      is_working: z.boolean(),
-      start_time: timeFieldSchema,
-      end_time: timeFieldSchema,
-      break_start: timeFieldSchema.nullable(),
-      break_end: timeFieldSchema.nullable(),
-    }),
-  ),
-  time_off: z.array(
-    z.object({
-      starts_at: z.string(),
-      ends_at: z.string(),
-    }),
-  ),
-  appointments: z.array(
-    z.object({
-      starts_at: z.string(),
-      ends_at: z.string(),
-      status: z.enum([
-        'programada',
-        'confirmada',
-        'en_curso',
-        'completada',
-        'cancelada',
-        'no_asistio',
-      ]),
-    }),
-  ),
-  active_session: z
-    .object({
-      started_at: z.string(),
-      estimated_duration_min: z.number().int().min(5).max(9600),
-    })
-    .nullable(),
-  history: z.array(
-    z.object({
-      service_uuid: z.string().uuid(),
-      ended_at: z.string(),
-      duration_sec: z.number().int().positive(),
-    }),
-  ),
+  queue_entries: z.array(queueContextEntrySchema),
+  working_hours: z.array(queueWorkingHoursRowSchema),
+  time_off: z.array(queueTimeOffRowSchema),
+  appointments: z.array(queueAppointmentRowSchema),
+  active_session: queueActiveSessionSchema,
+  history: z.array(queueHistorySampleSchema),
 });
 
 export const queueServiceRowsSchema = z.array(
@@ -143,37 +147,10 @@ export const completedSessionRowsSchema = z.array(
   }),
 );
 
-export const queueWorkingHoursRowsSchema = z.array(
-  z.object({
-    day_of_week: z.number().int().min(0).max(6),
-    is_working: z.boolean(),
-    start_time: timeFieldSchema,
-    end_time: timeFieldSchema,
-    break_start: timeFieldSchema.nullable(),
-    break_end: timeFieldSchema.nullable(),
-  }),
-);
+export const queueWorkingHoursRowsSchema = z.array(queueWorkingHoursRowSchema);
 
-export const queueTimeOffRowsSchema = z.array(
-  z.object({
-    starts_at: z.string(),
-    ends_at: z.string(),
-  }),
-);
+export const queueTimeOffRowsSchema = z.array(queueTimeOffRowSchema);
 
-export const queueAppointmentRowsSchema = z.array(
-  z.object({
-    starts_at: z.string(),
-    ends_at: z.string(),
-    status: z.enum([
-      'programada',
-      'confirmada',
-      'en_curso',
-      'completada',
-      'cancelada',
-      'no_asistio',
-    ]),
-  }),
-);
+export const queueAppointmentRowsSchema = z.array(queueAppointmentRowSchema);
 
 
