@@ -54,6 +54,7 @@ export default async function AgendaPanelPage({ searchParams }: AgendaPanelPageP
       <DailyAgendaView
         activeServices={agendaData.activeServices}
         copy={vertical.copy.agenda}
+        nowIso={agendaData.nowIso}
         selectedDate={agendaData.selectedDate}
         timeZone={agendaData.timeZone}
         timeline={agendaData.timeline}

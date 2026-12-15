@@ -18,6 +18,8 @@ import type { WorkingHoursDay } from '../schedule/working-hours';
 export const E164_PHONE_PATTERN = /^\+[1-9][0-9]{7,14}$/;
 export const DEFAULT_PHONE_COUNTRY_PREFIX = '+57';
 export const COLOMBIAN_LOCAL_MOBILE_PATTERN = /^3[0-9]{9}$/;
+export const COLOMBIAN_LOCAL_PHONE_PATTERN = /^(?:3[0-9]{9}|60[1-8][0-9]{7})$/;
+export const COLOMBIAN_E164_PHONE_PATTERN = /^\+57(?:3[0-9]{9}|60[1-8][0-9]{7})$/;
 
 export const MAX_ACTIVE_FUTURE_APPOINTMENTS_PER_CUSTOMER = 3;
 export const MAX_SERVICES_PER_BOOKING = 20;
@@ -130,15 +132,16 @@ export function normalizePhoneToE164(
   }
 
   if (compact.startsWith('+')) {
+    if (compact.startsWith(DEFAULT_PHONE_COUNTRY_PREFIX)) {
+      return COLOMBIAN_E164_PHONE_PATTERN.test(compact) ? compact : null;
+    }
     return isValidE164Phone(compact) ? compact : null;
   }
 
-  if (
-    defaultCountryPrefix === DEFAULT_PHONE_COUNTRY_PREFIX &&
-    COLOMBIAN_LOCAL_MOBILE_PATTERN.test(compact)
-  ) {
-    const candidate = `${defaultCountryPrefix}${compact}`;
-    return isValidE164Phone(candidate) ? candidate : null;
+  if (defaultCountryPrefix === DEFAULT_PHONE_COUNTRY_PREFIX) {
+    return COLOMBIAN_LOCAL_PHONE_PATTERN.test(compact)
+      ? `${defaultCountryPrefix}${compact}`
+      : null;
   }
 
   if (/^[1-9][0-9]{6,13}$/.test(compact) && /^\+[1-9][0-9]{0,3}$/.test(defaultCountryPrefix)) {

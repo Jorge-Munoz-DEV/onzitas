@@ -104,4 +104,22 @@ describe('provisional queue projection (DT-018-QUEUE-PROJECTION)', () => {
     expect(todaySlots).not.toContain('09:30');
     expect(todaySlots).not.toContain('09:55');
   });
+
+  it('accepts multi-service summed session and queue durations exceeding 480 minutes without throwing', () => {
+    const clock = clockAt('2026-12-14T14:00:00.000Z'); // 09:00 Bogotá
+    const blocks = projectProvisionalQueueBlocks(clock, {
+      timeZone: BOGOTA,
+      workingHours: fullWeek(),
+      activeSession: {
+        startedAt: '2026-12-14T13:30:00.000Z',
+        plannedDurationMin: 540, // multi-item combo > 480 min
+      },
+      waitingQueueDurationsMin: [510],
+    });
+    expect(blocks.length).toBeGreaterThanOrEqual(1);
+    expect(blocks[0]).toEqual({
+      startsAt: '2026-12-14T14:00:00.000Z',
+      endsAt: '2026-12-14T22:30:00.000Z',
+    });
+  });
 });

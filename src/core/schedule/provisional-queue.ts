@@ -15,7 +15,7 @@ import { isValidWorkingHoursWeek, type WorkingHoursDay } from './working-hours';
 
 const MS_PER_MINUTE = 60_000;
 const MIN_QUEUE_DURATION_MIN = 5;
-const MAX_QUEUE_DURATION_MIN = 480;
+export const MAX_PROVISIONAL_QUEUE_DURATION_MIN = 20 * 480;
 
 export interface ProvisionalActiveSession {
   readonly startedAt: string;
@@ -142,7 +142,7 @@ export function projectProvisionalQueueBlocks(
       !Number.isFinite(startedMs) ||
       !Number.isInteger(plannedMin) ||
       plannedMin < MIN_QUEUE_DURATION_MIN ||
-      plannedMin > MAX_QUEUE_DURATION_MIN
+      plannedMin > MAX_PROVISIONAL_QUEUE_DURATION_MIN
     ) {
       invalidQueueInput('la sesión activa tiene datos inválidos');
     }
@@ -160,9 +160,9 @@ export function projectProvisionalQueueBlocks(
     if (
       !Number.isInteger(durationMin) ||
       durationMin < MIN_QUEUE_DURATION_MIN ||
-      durationMin > MAX_QUEUE_DURATION_MIN
+      durationMin > MAX_PROVISIONAL_QUEUE_DURATION_MIN
     ) {
-      invalidQueueInput('cada duración en cola debe ser un entero entre 5 y 480 minutos');
+      invalidQueueInput('cada duración en cola debe ser un entero entre 5 y 9600 minutos');
     }
   }
 

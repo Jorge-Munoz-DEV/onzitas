@@ -6,6 +6,8 @@ import {
   getZonedDateLabel,
   getZonedDayUtcBounds,
   mapManualBookingRpcResponse,
+  mapPanelAppointmentStatusRpcResponse,
+  mapRescheduleAppointmentRpcResponse,
   normalizePhoneToE164,
   resolveSelectedAgendaDate,
   zonedDateTimeToUtcIso,
@@ -16,6 +18,8 @@ import {
   type Clock,
   type DailyAgendaTimeline,
   type ManualBookingResult,
+  type PanelAppointmentStatusResult,
+  type RescheduleAppointmentResult,
   type WorkingHoursDay,
 } from '@/core';
 import {
@@ -26,9 +30,12 @@ import {
   agendaTimeOffRowsSchema,
   agendaWorkingHoursRowsSchema,
   manualAppointmentSubmissionSchema,
+  panelAppointmentStatusSubmissionSchema,
+  rescheduleAppointmentSubmissionSchema,
 } from './daily-agenda-schema';
 
 export interface LoadedDailyAgenda {
+  readonly nowIso: string;
   readonly timeZone: string;
   readonly todayDate: string;
   readonly selectedDate: string;
@@ -255,6 +262,7 @@ export async function loadProfessionalDailyAgenda(
   });
 
   return {
+    nowIso,
     timeZone: tenant.timeZone,
     todayDate,
     selectedDate,
@@ -301,6 +309,65 @@ export async function submitManualAppointment(
   });
 
   return mapManualBookingRpcResponse(
+    data,
+    error ? { code: error.code, message: error.message } : null,
+  );
+}
+
+/**
+ * Validates and submits a direct panel status transition (`confirmada`,
+ * `cancelada`, `no_asistio`) against `transition_professional_appointment_status`.
+ */
+export async function submitAppointmentStatusTransition(
+  supabase: SupabaseClient,
+  rawInput: unknown,
+): Promise<PanelAppointmentStatusResult> {
+  const parsed = panelAppointmentStatusSubmissionSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, code: 'invalid_input' };
+  }
+
+  const { data, error } = await supabase.rpc('transition_professional_appointment_status', {
+    p_appointment_uuid: parsed.data.appointmentUuid,
+    p_target_status: parsed.data.targetStatus,
+  });
+
+  return mapPanelAppointmentStatusRpcResponse(
+    data,
+    error ? { code: error.code, message: error.message } : null,
+  );
+}
+
+/**
+ * Validates wall-clock date/time in `timeZone` on the 5-minute grid and invokes
+ * `reschedule_professional_appointment`.
+ */
+export async function submitAppointmentReschedule(
+  supabase: SupabaseClient,
+  timeZone: string,
+  rawInput: unknown,
+): Promise<RescheduleAppointmentResult> {
+  const parsed = rescheduleAppointmentSubmissionSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, code: 'invalid_input' };
+  }
+
+  const localMinute = Number(parsed.data.startTime.slice(3, 5));
+  if (!Number.isInteger(localMinute) || localMinute % 5 !== 0) {
+    return { ok: false, code: 'invalid_input' };
+  }
+
+  const startsAtIso = zonedDateTimeToUtcIso(parsed.data.date, parsed.data.startTime, timeZone);
+  if (!startsAtIso) {
+    return { ok: false, code: 'invalid_input' };
+  }
+
+  const { data, error } = await supabase.rpc('reschedule_professional_appointment', {
+    p_appointment_uuid: parsed.data.appointmentUuid,
+    p_starts_at: startsAtIso,
+  });
+
+  return mapRescheduleAppointmentRpcResponse(
     data,
     error ? { code: error.code, message: error.message } : null,
   );

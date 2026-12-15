@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   agendaWorkingHoursRowsSchema,
   manualAppointmentSubmissionSchema,
+  panelAppointmentStatusSubmissionSchema,
+  rescheduleAppointmentSubmissionSchema,
 } from './daily-agenda-schema';
 
-describe('daily-agenda Zod schemas (T-020)', () => {
+describe('daily-agenda Zod schemas (T-020 / T-021)', () => {
   it('normalizes Postgres TIME strings (HH:MM:SS) into HH:MM', () => {
     const parsed = agendaWorkingHoursRowsSchema.safeParse([
       {
@@ -59,5 +61,38 @@ describe('daily-agenda Zod schemas (T-020)', () => {
       phone: '+573105554433',
     });
     expect(badDate.success).toBe(false);
+  });
+
+  it('validates panel status transition and reschedule payloads strictly', () => {
+    expect(
+      panelAppointmentStatusSubmissionSchema.safeParse({
+        appointmentUuid: '11111111-1111-4111-8111-111111111111',
+        targetStatus: 'confirmada',
+      }).success,
+    ).toBe(true);
+
+    // Rejects session-only or invalid statuses at the Zod boundary
+    expect(
+      panelAppointmentStatusSubmissionSchema.safeParse({
+        appointmentUuid: '11111111-1111-4111-8111-111111111111',
+        targetStatus: 'en_curso',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      rescheduleAppointmentSubmissionSchema.safeParse({
+        appointmentUuid: '11111111-1111-4111-8111-111111111111',
+        date: '2026-12-15',
+        startTime: '14:30',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      rescheduleAppointmentSubmissionSchema.safeParse({
+        appointmentUuid: 'not-a-uuid',
+        date: '2026-12-15',
+        startTime: '25:99',
+      }).success,
+    ).toBe(false);
   });
 });

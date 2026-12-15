@@ -271,6 +271,21 @@ describe('daily-agenda pure domain (T-020)', () => {
     if (freeBlocks[0]?.kind === 'free_slot') {
       expect(freeBlocks[0].candidateStarts).toEqual([]);
     }
+
+    // Past working day with configured lunch break but zero appointments/time_off yields empty blocks (not an orphan break).
+    const pastEmptyMonday = buildDailyAgendaTimeline(
+      fixedClock('2026-12-15T15:00:00.000Z'), // Tuesday 10:00 Bogotá
+      {
+        date: '2026-12-14', // Monday (already elapsed)
+        timeZone: BOGOTA_TZ,
+        workingHours: buildStandardWeek(),
+        appointments: [],
+        timeOff: [],
+        minServiceDurationMin: 40,
+      },
+    );
+    expect(pastEmptyMonday.isWorkingDay).toBe(true);
+    expect(pastEmptyMonday.blocks).toEqual([]);
   });
 
   it('computes localized end time preview and maps manual booking RPC responses safely', () => {

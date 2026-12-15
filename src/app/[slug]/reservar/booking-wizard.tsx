@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { BRAND } from '@/config/brand';
-import { getZonedDateLabel, getZonedTimeLabel } from '@/core';
+import { getZonedDateLabel, getZonedTimeLabel, normalizePhoneToE164 } from '@/core';
 import type { PublicBusinessService } from '@/app/_lib/public-business';
 import type { VerticalBookingCopy } from '@/verticals';
 
@@ -123,6 +123,8 @@ export function BookingWizard({
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [policyError, setPolicyError] = useState(false);
+  const [nameInvalid, setNameInvalid] = useState(false);
+  const [phoneInvalid, setPhoneInvalid] = useState(false);
   const availabilityRequestRef = useRef(0);
   const dayStripRef = useRef<HTMLDivElement | null>(null);
 
@@ -234,6 +236,16 @@ export function BookingWizard({
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedSlot) {
+      return;
+    }
+    const trimmedName = customerName.trim();
+    const isNameInvalid = trimmedName.length < 2 || trimmedName.length > 80;
+    const isPhoneInvalid =
+      normalizePhoneToE164(phone.trim(), BRAND.defaultCountryCallingCode) === null;
+    setNameInvalid(isNameInvalid);
+    setPhoneInvalid(isPhoneInvalid);
+    if (isNameInvalid || isPhoneInvalid) {
+      setErrorMessage(copy.errors.invalidData);
       return;
     }
     if (!dataPolicyAccepted) {
@@ -616,7 +628,13 @@ export function BookingWizard({
                   maxLength={80}
                   placeholder={copy.namePlaceholder}
                   value={customerName}
-                  onChange={(event) => setCustomerName(event.target.value)}
+                  aria-invalid={nameInvalid || undefined}
+                  onChange={(event) => {
+                    setCustomerName(event.target.value);
+                    if (nameInvalid) {
+                      setNameInvalid(false);
+                    }
+                  }}
                   className="mt-1 block min-h-12 w-full rounded-2xl bg-canvas px-4 py-3 text-base text-ink ring-1 ring-border/35 placeholder:text-ink-muted"
                 />
               </div>
@@ -634,7 +652,13 @@ export function BookingWizard({
                   autoComplete="tel"
                   maxLength={24}
                   value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  aria-invalid={phoneInvalid || undefined}
+                  onChange={(event) => {
+                    setPhone(event.target.value);
+                    if (phoneInvalid) {
+                      setPhoneInvalid(false);
+                    }
+                  }}
                   className="mt-1 block min-h-12 w-full rounded-2xl bg-canvas px-4 py-3 text-base text-ink ring-1 ring-border/35 placeholder:text-ink-muted"
                 />
                 <p className="mt-1 text-xs text-ink-muted">{copy.phoneHint}</p>
@@ -688,7 +712,7 @@ export function BookingWizard({
               </label>
 
               <div aria-hidden="true" className="absolute left-[-9999px] top-auto h-px w-px overflow-hidden">
-                <label htmlFor="booking-website">Sitio web</label>
+                <label htmlFor="booking-website">{copy.honeypotLabel}</label>
                 <input
                   id="booking-website"
                   name="website"

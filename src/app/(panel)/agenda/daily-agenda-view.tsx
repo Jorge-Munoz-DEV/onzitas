@@ -6,25 +6,41 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from 'reac
 import { BRAND } from '@/config/brand';
 import {
   computeManualAppointmentEndLabel,
+  getAgendaAppointmentActions,
   getZonedTimeLabel,
   shiftCalendarDate,
   type AgendaActiveServiceOption,
   type AgendaAppointmentRecord,
+  type AppointmentManagementErrorCode,
   type AppointmentStatus,
   type DailyAgendaTimeline,
+  type FreeSlotStartOption,
   type ManualBookingErrorCode,
+  type PanelTargetAppointmentStatus,
 } from '@/core';
 import type { VerticalAgendaCopy } from '@/verticals';
-import { createManualAppointmentAction } from './manual-booking-actions';
+import {
+  createManualAppointmentAction,
+  rescheduleAppointmentAction,
+  transitionAppointmentStatusAction,
+} from './manual-booking-actions';
 
 interface DailyAgendaViewProps {
   readonly copy: VerticalAgendaCopy;
+  readonly nowIso: string;
   readonly todayDate: string;
   readonly selectedDate: string;
   readonly timeZone: string;
   readonly activeServices: readonly AgendaActiveServiceOption[];
   readonly timeline: DailyAgendaTimeline;
 }
+
+type AgendaNoticeKind =
+  | 'manual_saved'
+  | 'confirmed'
+  | 'rescheduled'
+  | 'cancelled'
+  | 'no_show';
 
 function formatCop(amountCop: number): string {
   return `$ ${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(amountCop)}`;
@@ -77,23 +93,171 @@ function manualErrorMessage(code: ManualBookingErrorCode, copy: VerticalAgendaCo
   }
 }
 
+function managementErrorMessage(
+  code: AppointmentManagementErrorCode,
+  copy: VerticalAgendaCopy,
+): string {
+  switch (code) {
+    case 'invalid_input':
+      return copy.errors.invalidInput;
+    case 'not_found':
+      return copy.errors.notFound;
+    case 'invalid_transition':
+      return copy.errors.invalidTransition;
+    case 'no_show_before_start':
+      return copy.errors.noShowBeforeStart;
+    case 'slot_taken':
+      return copy.errors.slotTaken;
+    case 'slot_in_past':
+      return copy.errors.slotInPast;
+    case 'outside_working_hours':
+      return copy.errors.outsideWorkingHours;
+    case 'break_conflict':
+      return copy.errors.breakConflict;
+    case 'time_off_conflict':
+      return copy.errors.timeOffConflict;
+    case 'unauthorized':
+    case 'unavailable':
+    case 'upstream_error':
+      return copy.errors.managementGeneric;
+  }
+}
+
+function noticeMessageForKind(kind: AgendaNoticeKind, copy: VerticalAgendaCopy): string {
+  switch (kind) {
+    case 'manual_saved':
+      return copy.savedManualNotice;
+    case 'confirmed':
+      return copy.confirmedNotice;
+    case 'rescheduled':
+      return copy.rescheduledNotice;
+    case 'cancelled':
+      return copy.cancelledNotice;
+    case 'no_show':
+      return copy.noShowNotice;
+  }
+}
+
 function AppointmentCard({
   appointment,
   startTimeLabel,
   endTimeLabel,
+  nowIso,
+  selectedDate,
+  timeZone,
+  dayCandidateStarts,
   copy,
+  onSuccessNotice,
 }: {
   readonly appointment: AgendaAppointmentRecord;
   readonly startTimeLabel: string;
   readonly endTimeLabel: string;
+  readonly nowIso: string;
+  readonly selectedDate: string;
+  readonly timeZone: string;
+  readonly dayCandidateStarts: readonly FreeSlotStartOption[];
   readonly copy: VerticalAgendaCopy;
+  readonly onSuccessNotice: (kind: AgendaNoticeKind) => void;
 }) {
+  const router = useRouter();
+  const [cardMode, setCardMode] = useState<
+    'idle' | 'reschedule' | 'confirm_cancel' | 'confirm_no_show'
+  >('idle');
+  const [rescheduleDate, setRescheduleDate] = useState(selectedDate);
+  const [rescheduleTime, setRescheduleTime] = useState(startTimeLabel);
+  const [cardErrorCode, setCardErrorCode] = useState<AppointmentManagementErrorCode | null>(null);
+  const [activeAction, setActiveAction] = useState<
+    'confirm' | 'reschedule' | 'cancel' | 'no_show' | null
+  >(null);
+  const [isCardPending, startCardTransition] = useTransition();
+
+  useEffect(() => {
+    setCardMode('idle');
+    setCardErrorCode(null);
+    setRescheduleDate(selectedDate);
+    setRescheduleTime(startTimeLabel);
+  }, [appointment.status, appointment.startsAt, selectedDate, startTimeLabel]);
+
+  const actions = getAgendaAppointmentActions(appointment.status, {
+    clock: { now: () => new Date(nowIso) },
+    startsAt: appointment.startsAt,
+  });
+  const hasAnyAction =
+    actions.canConfirm || actions.canReschedule || actions.canCancel || actions.canMarkNoShow;
+
   const servicesSummary = appointment.services
     .map((service) => service.name)
     .join(' + ');
 
+  const fittingQuickCandidates =
+    rescheduleDate === selectedDate
+      ? dayCandidateStarts.filter(
+          (candidate) => candidate.maxDurationMin >= appointment.totalDurationMin,
+        )
+      : [];
+
+  const rescheduleEndPreview = computeManualAppointmentEndLabel(
+    rescheduleDate,
+    rescheduleTime,
+    appointment.totalDurationMin,
+    timeZone,
+  );
+
+  function executeStatusTransition(
+    targetStatus: PanelTargetAppointmentStatus,
+    noticeKind: AgendaNoticeKind,
+    actionKey: 'confirm' | 'cancel' | 'no_show',
+  ) {
+    setCardErrorCode(null);
+    setActiveAction(actionKey);
+    startCardTransition(async () => {
+      const result = await transitionAppointmentStatusAction({
+        appointmentUuid: appointment.uuid,
+        targetStatus,
+      });
+
+      if (!result.ok) {
+        setCardErrorCode(result.code);
+        setActiveAction(null);
+        return;
+      }
+
+      setCardMode('idle');
+      setActiveAction(null);
+      onSuccessNotice(noticeKind);
+      router.refresh();
+    });
+  }
+
+  function handleRescheduleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCardErrorCode(null);
+    setActiveAction('reschedule');
+    startCardTransition(async () => {
+      const result = await rescheduleAppointmentAction({
+        appointmentUuid: appointment.uuid,
+        date: rescheduleDate,
+        startTime: rescheduleTime,
+      });
+
+      if (!result.ok) {
+        setCardErrorCode(result.code);
+        setActiveAction(null);
+        return;
+      }
+
+      setCardMode('idle');
+      setActiveAction(null);
+      onSuccessNotice('rescheduled');
+      router.refresh();
+    });
+  }
+
   return (
-    <div className="rounded-2xl bg-canvas p-4 ring-1 ring-border/30">
+    <div
+      className="rounded-2xl bg-canvas p-4 ring-1 ring-border/30"
+      data-testid={`agenda-appointment-${appointment.uuid}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex rounded-pill bg-primary px-3 py-1 font-mono text-xs font-bold text-primary-foreground">
           {startTimeLabel}–{endTimeLabel}
@@ -129,12 +293,265 @@ function AppointmentCard({
       <p className="mt-2 text-sm text-ink-muted">
         {servicesSummary} · {appointment.totalDurationMin} {copy.minutesShortUnit}
       </p>
+
+      {hasAnyAction ? (
+        <div className="mt-4 space-y-3 border-t border-border/20 pt-3">
+          <div className="flex flex-wrap gap-2">
+            {actions.canConfirm ? (
+              <button
+                className="inline-flex min-h-12 items-center justify-center rounded-pill bg-primary px-4 text-xs font-bold text-primary-foreground hover:opacity-95 disabled:cursor-wait disabled:opacity-70"
+                disabled={isCardPending}
+                onClick={() => executeStatusTransition('confirmada', 'confirmed', 'confirm')}
+                type="button"
+              >
+                {isCardPending && activeAction === 'confirm'
+                  ? copy.confirmingLabel
+                  : copy.confirmAction}
+              </button>
+            ) : null}
+
+            {actions.canReschedule ? (
+              <button
+                aria-expanded={cardMode === 'reschedule'}
+                className={`inline-flex min-h-12 items-center justify-center rounded-pill px-4 text-xs font-bold ${
+                  cardMode === 'reschedule'
+                    ? 'bg-accent text-accent-foreground'
+                    : 'border border-border bg-surface text-ink hover:bg-surface-muted'
+                } disabled:opacity-60`}
+                disabled={isCardPending}
+                onClick={() => {
+                  setCardErrorCode(null);
+                  setRescheduleDate(selectedDate);
+                  setRescheduleTime(startTimeLabel);
+                  setCardMode((prev) => (prev === 'reschedule' ? 'idle' : 'reschedule'));
+                }}
+                type="button"
+              >
+                {copy.rescheduleAction}
+              </button>
+            ) : null}
+
+            {actions.canMarkNoShow ? (
+              <button
+                aria-expanded={cardMode === 'confirm_no_show'}
+                className={`inline-flex min-h-12 items-center justify-center rounded-pill px-4 text-xs font-bold ${
+                  cardMode === 'confirm_no_show'
+                    ? 'bg-status-late text-status-late-ink ring-1 ring-border/35'
+                    : 'border border-border bg-surface text-ink hover:bg-surface-muted'
+                } disabled:opacity-60`}
+                disabled={isCardPending}
+                onClick={() => {
+                  setCardErrorCode(null);
+                  setCardMode((prev) =>
+                    prev === 'confirm_no_show' ? 'idle' : 'confirm_no_show',
+                  );
+                }}
+                type="button"
+              >
+                {copy.noShowAction}
+              </button>
+            ) : null}
+
+            {actions.canCancel ? (
+              <button
+                aria-expanded={cardMode === 'confirm_cancel'}
+                className={`inline-flex min-h-12 items-center justify-center rounded-pill px-4 text-xs font-bold ${
+                  cardMode === 'confirm_cancel'
+                    ? 'bg-status-late text-status-late-ink ring-1 ring-border/35'
+                    : 'border border-border bg-surface text-ink hover:bg-surface-muted'
+                } disabled:opacity-60`}
+                disabled={isCardPending}
+                onClick={() => {
+                  setCardErrorCode(null);
+                  setCardMode((prev) => (prev === 'confirm_cancel' ? 'idle' : 'confirm_cancel'));
+                }}
+                type="button"
+              >
+                {copy.cancelAppointmentAction}
+              </button>
+            ) : null}
+          </div>
+
+          {cardMode === 'confirm_cancel' ? (
+            <div className="space-y-2.5 rounded-2xl bg-surface p-3.5 ring-1 ring-border/35">
+              <p className="text-xs font-bold text-ink">{copy.cancelConfirmPrompt}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="inline-flex min-h-12 items-center justify-center rounded-pill bg-status-late px-4 text-xs font-bold text-status-late-ink ring-1 ring-border/35 disabled:cursor-wait disabled:opacity-70"
+                  disabled={isCardPending}
+                  onClick={() => executeStatusTransition('cancelada', 'cancelled', 'cancel')}
+                  type="button"
+                >
+                  {isCardPending && activeAction === 'cancel'
+                    ? copy.updatingStatusLabel
+                    : copy.cancelConfirmAction}
+                </button>
+                <button
+                  className="inline-flex min-h-12 items-center justify-center rounded-pill border border-border bg-surface px-4 text-xs font-bold text-ink hover:bg-surface-muted disabled:opacity-60"
+                  disabled={isCardPending}
+                  onClick={() => {
+                    setCardErrorCode(null);
+                    setCardMode('idle');
+                  }}
+                  type="button"
+                >
+                  {copy.keepAppointmentAction}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {cardMode === 'confirm_no_show' ? (
+            <div className="space-y-2.5 rounded-2xl bg-surface p-3.5 ring-1 ring-border/35">
+              <p className="text-xs font-bold text-ink">{copy.noShowConfirmPrompt}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className="inline-flex min-h-12 items-center justify-center rounded-pill bg-status-late px-4 text-xs font-bold text-status-late-ink ring-1 ring-border/35 disabled:cursor-wait disabled:opacity-70"
+                  disabled={isCardPending}
+                  onClick={() => executeStatusTransition('no_asistio', 'no_show', 'no_show')}
+                  type="button"
+                >
+                  {isCardPending && activeAction === 'no_show'
+                    ? copy.updatingStatusLabel
+                    : copy.noShowConfirmAction}
+                </button>
+                <button
+                  className="inline-flex min-h-12 items-center justify-center rounded-pill border border-border bg-surface px-4 text-xs font-bold text-ink hover:bg-surface-muted disabled:opacity-60"
+                  disabled={isCardPending}
+                  onClick={() => {
+                    setCardErrorCode(null);
+                    setCardMode('idle');
+                  }}
+                  type="button"
+                >
+                  {copy.keepAppointmentAction}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {cardMode === 'reschedule' ? (
+            <form
+              aria-label={copy.rescheduleFormTitle}
+              className="space-y-3 rounded-2xl bg-surface p-4 ring-1 ring-border/35"
+              onSubmit={handleRescheduleSubmit}
+            >
+              <p className="text-sm font-bold text-ink">{copy.rescheduleFormTitle}</p>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-semibold text-ink">
+                  {copy.rescheduleDateLabel}
+                  <input
+                    className="mt-1 min-h-12 w-full rounded-2xl border border-border bg-surface px-3.5 text-sm font-normal text-ink"
+                    onChange={(event) => {
+                      setCardErrorCode(null);
+                      setRescheduleDate(event.currentTarget.value);
+                    }}
+                    required
+                    type="date"
+                    value={rescheduleDate}
+                  />
+                </label>
+
+                <label className="block text-xs font-semibold text-ink">
+                  {copy.rescheduleTimeLabel}
+                  <input
+                    className="mt-1 min-h-12 w-full rounded-2xl border border-border bg-surface px-3.5 font-mono text-sm font-normal text-ink"
+                    onChange={(event) => {
+                      setCardErrorCode(null);
+                      setRescheduleTime(event.currentTarget.value);
+                    }}
+                    required
+                    step={300}
+                    type="time"
+                    value={rescheduleTime}
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center justify-between rounded-2xl bg-canvas px-3.5 py-2.5 ring-1 ring-border/25">
+                <span className="text-xs font-semibold text-ink-muted">
+                  {copy.endTimePreviewLabel}
+                </span>
+                <span className="font-mono text-sm font-bold text-ink">
+                  {rescheduleEndPreview ?? '—'} · {appointment.totalDurationMin}{' '}
+                  {copy.minutesShortUnit}
+                </span>
+              </div>
+
+              {fittingQuickCandidates.length > 0 ? (
+                <div>
+                  <p className="text-xs font-semibold text-ink-muted">
+                    {copy.rescheduleQuickSlotsLabel}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {fittingQuickCandidates.map((candidate) => {
+                      const isSelected = rescheduleTime === candidate.timeLabel;
+                      return (
+                        <button
+                          aria-pressed={isSelected}
+                          className={`inline-flex min-h-12 items-center justify-center rounded-pill px-3.5 font-mono text-xs font-bold ${
+                            isSelected
+                              ? 'bg-primary text-primary-foreground'
+                              : 'border border-border bg-canvas text-ink hover:bg-accent-soft'
+                          }`}
+                          key={candidate.startsAt}
+                          onClick={() => {
+                            setCardErrorCode(null);
+                            setRescheduleTime(candidate.timeLabel);
+                          }}
+                          type="button"
+                        >
+                          {candidate.timeLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-accent px-4 text-xs font-bold text-accent-foreground hover:opacity-95 disabled:cursor-wait disabled:opacity-70"
+                  disabled={isCardPending}
+                  type="submit"
+                >
+                  {isCardPending && activeAction === 'reschedule'
+                    ? copy.reschedulingLabel
+                    : copy.rescheduleSaveAction}
+                </button>
+                <button
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-pill border border-border bg-surface px-4 text-xs font-bold text-ink hover:bg-surface-muted disabled:opacity-60"
+                  disabled={isCardPending}
+                  onClick={() => {
+                    setCardErrorCode(null);
+                    setCardMode('idle');
+                  }}
+                  type="button"
+                >
+                  {copy.rescheduleCancelAction}
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {cardErrorCode ? (
+            <p
+              className="rounded-2xl bg-status-late px-3.5 py-2.5 text-xs font-semibold text-status-late-ink"
+              role="alert"
+            >
+              {managementErrorMessage(cardErrorCode, copy)}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
 
 export function DailyAgendaView({
   copy,
+  nowIso,
   todayDate,
   selectedDate,
   timeZone,
@@ -148,13 +565,17 @@ export function DailyAgendaView({
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState(`${BRAND.defaultCountryCallingCode} `);
   const [errorCode, setErrorCode] = useState<ManualBookingErrorCode | null>(null);
-  const [savedNoticeVisible, setSavedNoticeVisible] = useState(false);
+  const [noticeKind, setNoticeKind] = useState<AgendaNoticeKind | null>(null);
   const [isPending, startTransition] = useTransition();
   const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   const previousDate = shiftCalendarDate(selectedDate, -1) ?? selectedDate;
   const nextDate = shiftCalendarDate(selectedDate, 1) ?? selectedDate;
   const formattedDayTitle = formatLongAgendaDate(selectedDate, timeZone);
+
+  const dayCandidateStarts: FreeSlotStartOption[] = timeline.blocks.flatMap((block) =>
+    block.kind === 'free_slot' ? block.candidateStarts : [],
+  );
 
   useEffect(() => {
     setIsFormOpen(false);
@@ -184,7 +605,7 @@ export function DailyAgendaView({
     if (!firstService) {
       return;
     }
-    setSavedNoticeVisible(false);
+    setNoticeKind(null);
     setErrorCode(null);
     setStartTime(slotTimeLabel);
     setSelectedServiceUuids((prev) => {
@@ -212,14 +633,14 @@ export function DailyAgendaView({
     if (!nextValue) {
       return;
     }
-    setSavedNoticeVisible(false);
+    setNoticeKind(null);
     router.push(`/agenda?date=${encodeURIComponent(nextValue)}`);
   }
 
   function handleManualSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorCode(null);
-    setSavedNoticeVisible(false);
+    setNoticeKind(null);
 
     if (selectedServiceUuids.length === 0) {
       setErrorCode('invalid_input');
@@ -243,7 +664,7 @@ export function DailyAgendaView({
       setCustomerName('');
       setPhone(`${BRAND.defaultCountryCallingCode} `);
       setIsFormOpen(false);
-      setSavedNoticeVisible(true);
+      setNoticeKind('manual_saved');
       router.refresh();
     });
   }
@@ -278,7 +699,7 @@ export function DailyAgendaView({
         <Link
           className="inline-flex min-h-12 items-center justify-center rounded-pill border border-border bg-surface px-3 text-center text-xs font-semibold text-ink hover:bg-surface-muted"
           href={`/agenda?date=${encodeURIComponent(previousDate)}`}
-          onClick={() => setSavedNoticeVisible(false)}
+          onClick={() => setNoticeKind(null)}
         >
           {copy.previousDayAction}
         </Link>
@@ -290,14 +711,14 @@ export function DailyAgendaView({
               : 'border border-border bg-surface text-ink hover:bg-surface-muted'
           }`}
           href={`/agenda?date=${encodeURIComponent(todayDate)}`}
-          onClick={() => setSavedNoticeVisible(false)}
+          onClick={() => setNoticeKind(null)}
         >
           {copy.todayAction}
         </Link>
         <Link
           className="inline-flex min-h-12 items-center justify-center rounded-pill border border-border bg-surface px-3 text-center text-xs font-semibold text-ink hover:bg-surface-muted"
           href={`/agenda?date=${encodeURIComponent(nextDate)}`}
-          onClick={() => setSavedNoticeVisible(false)}
+          onClick={() => setNoticeKind(null)}
         >
           {copy.nextDayAction}
         </Link>
@@ -313,12 +734,12 @@ export function DailyAgendaView({
         />
       </label>
 
-      {savedNoticeVisible ? (
+      {noticeKind ? (
         <p
           className="mt-4 rounded-2xl bg-status-done px-4 py-3 text-sm font-semibold text-status-done-ink"
           role="status"
         >
-          {copy.savedManualNotice}
+          {noticeMessageForKind(noticeKind, copy)}
         </p>
       ) : null}
 
@@ -482,8 +903,13 @@ export function DailyAgendaView({
                   <AppointmentCard
                     appointment={block.appointment}
                     copy={copy}
+                    dayCandidateStarts={dayCandidateStarts}
                     endTimeLabel={block.endTimeLabel}
+                    nowIso={nowIso}
+                    onSuccessNotice={(kind) => setNoticeKind(kind)}
+                    selectedDate={selectedDate}
                     startTimeLabel={block.startTimeLabel}
+                    timeZone={timeZone}
                   />
                 </li>
               );
@@ -578,8 +1004,13 @@ export function DailyAgendaView({
                   <AppointmentCard
                     appointment={appointment}
                     copy={copy}
+                    dayCandidateStarts={dayCandidateStarts}
                     endTimeLabel={endLabel}
+                    nowIso={nowIso}
+                    onSuccessNotice={(kind) => setNoticeKind(kind)}
+                    selectedDate={selectedDate}
                     startTimeLabel={startLabel}
+                    timeZone={timeZone}
                   />
                 </li>
               );

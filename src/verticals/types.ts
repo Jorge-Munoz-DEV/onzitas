@@ -225,6 +225,7 @@ export interface VerticalBookingCopy {
   readonly dataPolicyRequiredError: string;
   readonly whatsappOptInLabel: string;
   readonly whatsappOptInHint: string;
+  readonly honeypotLabel: string;
   readonly confirmBookingCta: string;
   readonly submittingLabel: string;
   readonly errors: {
@@ -338,6 +339,28 @@ export interface VerticalAgendaCopy {
   readonly savingManualLabel: string;
   readonly cancelManualAction: string;
   readonly savedManualNotice: string;
+  readonly confirmAction: string;
+  readonly confirmingLabel: string;
+  readonly rescheduleAction: string;
+  readonly cancelAppointmentAction: string;
+  readonly noShowAction: string;
+  readonly cancelConfirmPrompt: string;
+  readonly cancelConfirmAction: string;
+  readonly noShowConfirmPrompt: string;
+  readonly noShowConfirmAction: string;
+  readonly keepAppointmentAction: string;
+  readonly updatingStatusLabel: string;
+  readonly rescheduleFormTitle: string;
+  readonly rescheduleDateLabel: string;
+  readonly rescheduleTimeLabel: string;
+  readonly rescheduleQuickSlotsLabel: string;
+  readonly rescheduleSaveAction: string;
+  readonly reschedulingLabel: string;
+  readonly rescheduleCancelAction: string;
+  readonly confirmedNotice: string;
+  readonly rescheduledNotice: string;
+  readonly cancelledNotice: string;
+  readonly noShowNotice: string;
   readonly errors: {
     readonly invalidInput: string;
     readonly slotTaken: string;
@@ -346,6 +369,10 @@ export interface VerticalAgendaCopy {
     readonly breakConflict: string;
     readonly timeOffConflict: string;
     readonly serviceNotAvailable: string;
+    readonly notFound: string;
+    readonly invalidTransition: string;
+    readonly noShowBeforeStart: string;
+    readonly managementGeneric: string;
     readonly generic: string;
   };
 }

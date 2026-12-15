@@ -23,7 +23,7 @@ interface AppointmentActionsProps {
   readonly calendar: AppointmentCalendarPayload;
   readonly canConfirm: boolean;
   readonly canCancel: boolean;
-  readonly isActive: boolean;
+  readonly showCancellationWindowClosed: boolean;
   readonly isCancelled: boolean;
 }
 
@@ -47,7 +47,7 @@ export function AppointmentActions({
   calendar,
   canConfirm,
   canCancel,
-  isActive,
+  showCancellationWindowClosed,
   isCancelled,
 }: AppointmentActionsProps) {
   const [confirmState, confirmFormAction, confirmPending] = useActionState(
@@ -177,7 +177,7 @@ export function AppointmentActions({
           </button>
         )
       ) : null}
-      {!canCancel && isActive && cancelState.status !== 'success' ? (
+      {showCancellationWindowClosed && cancelState.status !== 'success' ? (
         <p className="text-center text-sm text-ink-muted">{copy.cancellationWindowClosed}</p>
       ) : null}
       {cancelError ? (

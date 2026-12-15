@@ -68,6 +68,7 @@ export {
 } from './schedule/availability';
 
 export {
+  MAX_PROVISIONAL_QUEUE_DURATION_MIN,
   projectProvisionalQueueBlocks,
   type ProvisionalActiveSession,
   type ProvisionalQueueInput,
@@ -77,7 +78,9 @@ export {
   BOOKING_HORIZON_DAYS,
   BOOKING_MIN_LEAD_MINUTES,
   BOOKING_SLOT_STEP_MIN,
+  COLOMBIAN_E164_PHONE_PATTERN,
   COLOMBIAN_LOCAL_MOBILE_PATTERN,
+  COLOMBIAN_LOCAL_PHONE_PATTERN,
   computePublicBookingAvailability,
   DEFAULT_PHONE_COUNTRY_PREFIX,
   E164_PHONE_PATTERN,
@@ -169,5 +172,34 @@ export {
   type ManualBookingErrorCode,
   type ManualBookingResult,
 } from './agenda/daily-agenda';
+
+export {
+  ALLOWED_APPOINTMENT_TRANSITIONS,
+  APPOINTMENT_MANAGEMENT_ERROR_CODES,
+  canMarkAppointmentNoShow,
+  canPanelTransitionAppointmentStatus,
+  canTransitionAppointmentStatus,
+  getAgendaAppointmentActions,
+  getAllowedNextAppointmentStatuses,
+  isAppointmentStatus,
+  isPanelTargetAppointmentStatus,
+  isReschedulableAppointmentStatus,
+  isTerminalAppointmentStatus,
+  mapPanelAppointmentStatusRpcResponse,
+  mapRescheduleAppointmentRpcResponse,
+  PANEL_TARGET_APPOINTMENT_STATUSES,
+  RESCHEDULABLE_APPOINTMENT_STATUSES,
+  TERMINAL_APPOINTMENT_STATUSES,
+  validateAppointmentStatusTransition,
+  type AgendaAppointmentActions,
+  type AppointmentManagementErrorCode,
+  type AppointmentTransitionRejectionReason,
+  type AppointmentTransitionValidation,
+  type PanelAppointmentStatusResult,
+  type PanelTargetAppointmentStatus,
+  type ReschedulableAppointmentStatus,
+  type RescheduleAppointmentResult,
+  type TerminalAppointmentStatus,
+} from './agenda/appointment-status';
 
 

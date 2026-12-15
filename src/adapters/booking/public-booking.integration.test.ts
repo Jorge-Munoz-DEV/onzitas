@@ -34,6 +34,7 @@ describe('Local Supabase integration: concurrent public appointment booking (T-0
   let anonClient: SupabaseClient;
 
   const suffix = Date.now().toString().slice(-8);
+  const phoneSuffix = suffix.slice(-7);
   const testSlug = `concurrencia-${suffix}`;
   const authEmail = `booking-int-${suffix}@test.local`;
   let authUserId: string | null = null;
@@ -229,8 +230,8 @@ describe('Local Supabase integration: concurrent public appointment booking (T-0
       expect(isSlotInAvailabilityWindow(preCheck.availability, contestedSlotIso)).toBe(true);
     }
 
-    const phoneA = `+57310${suffix}`;
-    const phoneB = `+57311${suffix}`;
+    const phoneA = `+57310${phoneSuffix}`;
+    const phoneB = `+57311${phoneSuffix}`;
 
     const [firstOutcome, secondOutcome] = await Promise.all([
       submitPublicBooking(
@@ -309,7 +310,7 @@ describe('Local Supabase integration: concurrent public appointment booking (T-0
   });
 
   it('serializes concurrent bookings from the same phone at the 3-active-appointments boundary', async () => {
-    const sharedPhone = `+57312${suffix}`;
+    const sharedPhone = `+57312${phoneSuffix}`;
     const slot1 = zonedDateTimeToUtcIso(futureLocalDateLabel(3), '09:00', BOGOTA)!;
     const slot2 = zonedDateTimeToUtcIso(futureLocalDateLabel(3), '10:00', BOGOTA)!;
     const slot3 = zonedDateTimeToUtcIso(futureLocalDateLabel(3), '11:00', BOGOTA)!;

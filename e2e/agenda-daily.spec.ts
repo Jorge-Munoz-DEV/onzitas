@@ -121,4 +121,44 @@ test('Agenda daily blocks display web and manual appointments in America/Bogota 
   await expect(overlapForm.getByRole('alert')).toContainText(
     'Ese horario se cruza con otra cita activa.',
   );
+  await overlapForm.getByRole('button', { name: 'Cancelar' }).click();
+
+  // 5. T-021 lifecycle controls on Agenda cards:
+  //    Confirm web appointment (09:00 -> Confirmada), verify future appointments hide premature
+  //    "No asistió" (M-3), reschedule it to 10:00 (freeing 09:00), and cancel it in 2 touches
+  //    (moving it to "Canceladas o sin asistencia" and freeing 10:00).
+  const camilaItem = timeline.locator('li', { hasText: 'Camila Web' });
+  await expect(camilaItem.getByRole('button', { name: 'No asistió' })).toHaveCount(0);
+  await camilaItem.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(dailyRegion.getByRole('status')).toContainText('Cita marcada como confirmada.');
+  await expect(camilaItem).toContainText('Confirmada');
+  await expect(camilaItem.getByRole('button', { name: 'Confirmar' })).toHaveCount(0);
+
+  // Rescheduling Camila Web into Andrés Manual's 14:00 slot shows overlap alert cleanly.
+  await camilaItem.getByRole('button', { name: 'Mover hora' }).click();
+  const rescheduleForm = camilaItem.getByRole('form', { name: 'Mover hora de la cita' });
+  await rescheduleForm.getByLabel('Nueva hora').fill('14:00');
+  await rescheduleForm.getByRole('button', { name: 'Guardar nueva hora' }).click();
+  await expect(camilaItem.getByRole('alert')).toContainText(
+    'Ese horario se cruza con otra cita activa.',
+  );
+
+  // Rescheduling Camila Web to free slot 10:00 succeeds and frees 09:00.
+  await rescheduleForm.getByLabel('Nueva hora').fill('10:00');
+  await rescheduleForm.getByRole('button', { name: 'Guardar nueva hora' }).click();
+  await expect(dailyRegion.getByRole('status')).toContainText('Horario de la cita actualizado.');
+  await expect(camilaItem).toContainText('10:00–10:40');
+  await expect(dailyRegion.getByRole('button', { name: 'Agendar 09:00' })).toBeVisible();
+
+  // Cancel Camila Web in 2 touches -> moves to inactive section and frees 10:00.
+  await camilaItem.getByRole('button', { name: 'Cancelar cita' }).click();
+  await camilaItem.getByRole('button', { name: 'Sí, cancelar' }).click();
+  await expect(dailyRegion.getByRole('status')).toContainText(
+    'Cita cancelada y hueco liberado.',
+  );
+
+  const inactiveList = dailyRegion.getByRole('list', { name: 'Citas liberadas del día' });
+  await expect(inactiveList).toContainText('Camila Web');
+  await expect(inactiveList).toContainText('Cancelada');
+  await expect(dailyRegion.getByRole('button', { name: 'Agendar 10:00' })).toBeVisible();
 });

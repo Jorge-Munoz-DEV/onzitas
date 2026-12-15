@@ -45,12 +45,13 @@ test('public booking wizard books a slot and the private /t/{token} view confirm
     await expect(customerPage.getByRole('definition').filter({ hasText: '40 min' })).toBeVisible();
     await customerPage.getByRole('button', { name: 'Continuar' }).click();
 
-    // Step 2: pick the first day with real availability and its first slot.
-    const dayWithSlots = customerPage
+    // Step 2: pick a future day with real availability (>= tomorrow so the slot is
+    // always > 60 min away and customer cancellation in /t/{token} is allowed at any hour).
+    const futureDayWithSlots = customerPage
       .locator('[data-testid^="booking-day-"][data-has-slots="true"]')
-      .first();
-    await expect(dayWithSlots).toBeVisible({ timeout: 20_000 });
-    await dayWithSlots.click();
+      .nth(1);
+    await expect(futureDayWithSlots).toBeVisible({ timeout: 20_000 });
+    await futureDayWithSlots.click();
 
     const firstSlot = customerPage.locator('[data-testid^="booking-slot-"]').first();
     await expect(firstSlot).toBeVisible();

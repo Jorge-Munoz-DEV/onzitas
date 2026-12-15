@@ -487,8 +487,13 @@ export function buildDailyAgendaTimeline(
   if (dayHours && dayHours.isWorking) {
     const shiftStartIso = zonedDateTimeToUtcIso(input.date, dayHours.startTime, input.timeZone);
     const shiftEndIso = zonedDateTimeToUtcIso(input.date, dayHours.endTime, input.timeZone);
+    const shiftHasRemainingTime = Boolean(shiftEndIso && Date.parse(shiftEndIso) > nowMs);
 
-    if (dayHours.breakStart !== null && dayHours.breakEnd !== null) {
+    if (
+      dayHours.breakStart !== null &&
+      dayHours.breakEnd !== null &&
+      (shiftHasRemainingTime || blocks.length > 0)
+    ) {
       const breakStartIso = zonedDateTimeToUtcIso(input.date, dayHours.breakStart, input.timeZone);
       const breakEndIso = zonedDateTimeToUtcIso(input.date, dayHours.breakEnd, input.timeZone);
       if (breakStartIso && breakEndIso) {

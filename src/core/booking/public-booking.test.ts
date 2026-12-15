@@ -67,6 +67,11 @@ describe('public booking pure domain rules (T-018)', () => {
     expect(normalizePhoneToE164('+0123456789')).toBeNull();
     expect(normalizePhoneToE164('57+3001234567')).toBeNull();
     expect(normalizePhoneToE164('12345')).toBeNull();
+    expect(normalizePhoneToE164('300123456')).toBeNull(); // 9-digit typo
+    expect(normalizePhoneToE164('30012345678')).toBeNull(); // 11-digit typo
+    expect(normalizePhoneToE164('573001234567')).toBeNull(); // missing + would double +57
+    expect(normalizePhoneToE164('+57 573001234567')).toBeNull(); // duplicated +57 prefix
+    expect(normalizePhoneToE164('601 234 5678')).toBe('+576012345678'); // valid 10-digit Colombian fixed line
   });
 
   it('flags any non-empty honeypot value', () => {

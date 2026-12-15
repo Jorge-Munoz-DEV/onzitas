@@ -118,6 +118,7 @@ export default async function AppointmentTokenPage({
   const clock = new SystemClock();
   const isCancelled = view.status === 'cancelada';
   const isActive = view.status === 'programada' || view.status === 'confirmada';
+  const isUpcoming = Date.parse(view.startsAt) > clock.now().getTime();
   const canCancel = isActive && canCustomerCancelAppointment(clock, view.startsAt);
   const canConfirm = canConfirmAppointmentAttendance(clock, view.status, view.startsAt);
 
@@ -224,7 +225,7 @@ export default async function AppointmentTokenPage({
               }}
               canConfirm={canConfirm}
               canCancel={canCancel}
-              isActive={isActive}
+              showCancellationWindowClosed={!canCancel && isActive && isUpcoming}
               isCancelled={isCancelled}
             />
           </div>

@@ -3,6 +3,7 @@ import {
   CLOCK_TIME_PATTERN,
   DEFAULT_PHONE_COUNTRY_PREFIX,
   isValidBusinessSlug,
+  MAX_PROVISIONAL_QUEUE_DURATION_MIN,
   MAX_SERVICES_PER_BOOKING,
   normalizePhoneToE164,
 } from '@/core';
@@ -102,8 +103,10 @@ export const publicBookingContextRpcSchema = z.object({
   active_session: z
     .object({
       started_at: z.string(),
-      planned_duration_min: z.number().int().min(5).max(480),
+      planned_duration_min: z.number().int().min(5).max(MAX_PROVISIONAL_QUEUE_DURATION_MIN),
     })
     .nullable(),
-  waiting_queue_durations_min: z.array(z.number().int().min(5).max(480)),
+  waiting_queue_durations_min: z.array(
+    z.number().int().min(5).max(MAX_PROVISIONAL_QUEUE_DURATION_MIN),
+  ),
 });

@@ -5,6 +5,7 @@ import {
   CLOCK_TIME_PATTERN,
   isValidCalendarDate,
   MAX_SERVICES_PER_BOOKING,
+  PANEL_TARGET_APPOINTMENT_STATUSES,
 } from '@/core';
 
 const timeFieldSchema = z
@@ -99,3 +100,30 @@ export const manualAppointmentSubmissionSchema = z.object({
 });
 
 export type ManualAppointmentSubmission = z.infer<typeof manualAppointmentSubmissionSchema>;
+
+export const panelAppointmentStatusSubmissionSchema = z.object({
+  appointmentUuid: z.string().uuid(),
+  targetStatus: z.enum(PANEL_TARGET_APPOINTMENT_STATUSES),
+});
+
+export type PanelAppointmentStatusSubmission = z.infer<
+  typeof panelAppointmentStatusSubmissionSchema
+>;
+
+export const rescheduleAppointmentSubmissionSchema = z.object({
+  appointmentUuid: z.string().uuid(),
+  date: z
+    .string()
+    .trim()
+    .refine((value) => isValidCalendarDate(value), {
+      message: 'Fecha inválida',
+    }),
+  startTime: z
+    .string()
+    .trim()
+    .regex(CLOCK_TIME_PATTERN, 'Hora inválida'),
+});
+
+export type RescheduleAppointmentSubmission = z.infer<
+  typeof rescheduleAppointmentSubmissionSchema
+>;
