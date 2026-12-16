@@ -1,6 +1,8 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { SystemClock } from '@/adapters/clock/system-clock';
+import { resolveTrustedClientIp } from '@/adapters/http/client-ip';
 import { getPublicQueueStatus } from '@/adapters/queue/public-queue';
 
 export interface StoredQueueTokenResolution {
@@ -17,7 +19,11 @@ export interface StoredQueueTokenResolution {
 export async function resolveStoredQueueToken(
   token: string,
 ): Promise<StoredQueueTokenResolution> {
-  const result = await getPublicQueueStatus(token, { clock: new SystemClock() });
+  const clientIp = resolveTrustedClientIp(await headers());
+  const result = await getPublicQueueStatus(token, {
+    clock: new SystemClock(),
+    clientIp,
+  });
   if (!result.ok) {
     return { ok: false };
   }

@@ -5,7 +5,7 @@
 -- 1. Exact queue busy-range projection aligned with `src/core/queue/queue-prediction.ts`.
 --    Replaces `get_provisional_queue_busy_ranges` (DT-018-QUEUE-PROJECTION) with the
 --    real engine: active session, estimated single-service moving average durations,
---    manual offsets, fixed appointments (10 min late tolerance), breaks and time_off.
+--    manual offsets, fixed appointments (business late tolerance), breaks and time_off.
 create or replace function public.get_queue_busy_ranges(
   p_professional_id bigint,
   p_business_id bigint,
@@ -24,6 +24,7 @@ declare
   v_dow smallint;
   v_session_started_at timestamptz;
   v_session_duration_min integer;
+  v_session_historical_mean_min integer := null;
   v_session_end timestamptz := p_now;
   v_has_session boolean := false;
   v_default_duration_min integer := 30;
@@ -48,7 +49,13 @@ declare
   v_service_estimate integer;
   v_total_duration integer;
   v_exact_start timestamptz;
+  v_late_tolerance_min integer := 10;
 begin
+  select coalesce(b.late_tolerance_min, 10)
+    into v_late_tolerance_min
+  from public.businesses b
+  where b.id = p_business_id;
+
   v_local_now := p_now at time zone p_timezone;
   v_today := v_local_now::date;
   v_dow := extract(dow from v_local_now)::smallint;
@@ -59,9 +66,39 @@ begin
       select sum(si.planned_duration_min * si.quantity)::integer
       from public.session_items si
       where si.session_id = s.id
-    ), s.target_duration_min), 5), 9600)
-    into v_session_started_at, v_session_duration_min
+    ), s.target_duration_min), 5), 9600),
+    hm.historical_mean_min
+    into v_session_started_at, v_session_duration_min, v_session_historical_mean_min
   from public.sessions s
+  left join lateral (
+    select case
+      when count(sample.duration_sec) >= 3 then greatest(5, least(9600,
+        floor((avg(sample.duration_sec) / 60.0) + 0.5)::integer
+      ))
+    end as historical_mean_min
+    from (
+      select se.duration_sec
+      from public.sessions se
+      join public.session_items sih on sih.session_id = se.id
+      where se.professional_id = s.professional_id
+        and se.ended_at is not null
+        and se.duration_sec is not null
+        and se.duration_sec > 0
+        and sih.quantity = 1
+        and (select count(*) from public.session_items x where x.session_id = se.id) = 1
+        and (select count(*) from public.session_items a where a.session_id = s.id) = 1
+        and sih.service_id = (
+          select a.service_id
+          from public.session_items a
+          where a.session_id = s.id
+            and a.quantity = 1
+          order by a.id
+          limit 1
+        )
+      order by se.ended_at desc
+      limit 20
+    ) sample
+  ) hm on true
   where s.professional_id = p_professional_id
     and s.ended_at is null
   limit 1;
@@ -70,7 +107,9 @@ begin
     v_has_session := true;
     v_session_end := greatest(
       p_now,
-      v_session_started_at + make_interval(mins => v_session_duration_min)
+      v_session_started_at + make_interval(
+        mins => greatest(v_session_duration_min, coalesce(v_session_historical_mean_min, 0))
+      )
     );
   end if;
 
@@ -145,6 +184,7 @@ begin
             and se.duration_sec is not null
             and se.duration_sec > 0
             and si.service_id = v_service.service_id
+            and si.quantity = 1
             and (select count(*) from public.session_items x where x.session_id = se.id) = 1
           order by se.ended_at desc
           limit 20
@@ -181,7 +221,7 @@ begin
         from public.appointments a
         where a.professional_id = p_professional_id
           and a.status in ('programada', 'confirmada')
-          and a.starts_at + interval '10 minutes' >= p_now
+          and a.starts_at + make_interval(mins => v_late_tolerance_min) >= p_now
           and a.ends_at > v_slot_start
       ) as fb
       where fb.block_end > v_slot_start
@@ -243,6 +283,7 @@ declare
   waiting_count integer := 0;
   default_duration_min integer := 30;
   v_active_session jsonb := null;
+  v_late_tolerance_min integer;
 begin
   if p_slug is null
     or char_length(p_slug) not between 3 and 40
@@ -251,8 +292,8 @@ begin
     return null;
   end if;
 
-  select b.id, b.timezone, p.id
-    into target_business_id, target_timezone, target_professional_id
+  select b.id, b.timezone, p.id, b.late_tolerance_min
+    into target_business_id, target_timezone, target_professional_id, v_late_tolerance_min
   from public.businesses b
   join public.professionals p on p.business_id = b.id and p.is_active
   where b.slug = p_slug and b.is_onboarding_complete;
@@ -311,10 +352,40 @@ begin
       select sum(si.planned_duration_min * si.quantity)::integer
       from public.session_items si
       where si.session_id = s.id
-    ), s.target_duration_min), 5), 9600)
+    ), s.target_duration_min), 5), 9600),
+    'historical_mean_min', hm.historical_mean_min
   )
     into v_active_session
   from public.sessions s
+  left join lateral (
+    select case
+      when count(sample.duration_sec) >= 3 then greatest(5, least(9600,
+        floor((avg(sample.duration_sec) / 60.0) + 0.5)::integer
+      ))
+    end as historical_mean_min
+    from (
+      select se.duration_sec
+      from public.sessions se
+      join public.session_items sih on sih.session_id = se.id
+      where se.professional_id = s.professional_id
+        and se.ended_at is not null
+        and se.duration_sec is not null
+        and se.duration_sec > 0
+        and sih.quantity = 1
+        and (select count(*) from public.session_items x where x.session_id = se.id) = 1
+        and (select count(*) from public.session_items a where a.session_id = s.id) = 1
+        and sih.service_id = (
+          select a.service_id
+          from public.session_items a
+          where a.session_id = s.id
+            and a.quantity = 1
+          order by a.id
+          limit 1
+        )
+      order by se.ended_at desc
+      limit 20
+    ) sample
+  ) hm on true
   where s.professional_id = target_professional_id
     and s.ended_at is null
   limit 1;
@@ -337,6 +408,9 @@ begin
     'has_active_session', has_active_session,
     'waiting_queue_count', waiting_count,
     'timezone', target_timezone,
+    'business', jsonb_build_object(
+      'late_tolerance_min', v_late_tolerance_min
+    ),
     'working_hours', coalesce((
       select jsonb_agg(jsonb_build_object(
         'day_of_week', wh.day_of_week,
@@ -412,6 +486,7 @@ begin
           and s.ended_at is not null
           and s.duration_sec is not null
           and s.duration_sec > 0
+          and si.quantity = 1
           and (select count(*) from public.session_items x where x.session_id = s.id) = 1
       ) h
       where h.rn <= 20
@@ -444,6 +519,7 @@ declare
   v_horizon_end timestamptz;
   v_default_duration_min integer := 30;
   v_active_session jsonb := null;
+  v_late_tolerance_min integer;
 begin
   if p_slug is null
     or char_length(p_slug) not between 3 and 40
@@ -452,8 +528,8 @@ begin
     return null;
   end if;
 
-  select b.id, b.uuid, b.slug, b.timezone, p.id
-    into v_business_id, v_business_uuid, v_slug, v_timezone, v_professional_id
+  select b.id, b.uuid, b.slug, b.timezone, p.id, b.late_tolerance_min
+    into v_business_id, v_business_uuid, v_slug, v_timezone, v_professional_id, v_late_tolerance_min
   from public.businesses b
   join public.professionals p on p.business_id = b.id and p.is_active
   where b.slug = p_slug and b.is_onboarding_complete;
@@ -477,10 +553,40 @@ begin
       select sum(si.planned_duration_min * si.quantity)::integer
       from public.session_items si
       where si.session_id = s.id
-    ), s.target_duration_min), 5), 9600)
+    ), s.target_duration_min), 5), 9600),
+    'historical_mean_min', hm.historical_mean_min
   )
     into v_active_session
   from public.sessions s
+  left join lateral (
+    select case
+      when count(sample.duration_sec) >= 3 then greatest(5, least(9600,
+        floor((avg(sample.duration_sec) / 60.0) + 0.5)::integer
+      ))
+    end as historical_mean_min
+    from (
+      select se.duration_sec
+      from public.sessions se
+      join public.session_items sih on sih.session_id = se.id
+      where se.professional_id = s.professional_id
+        and se.ended_at is not null
+        and se.duration_sec is not null
+        and se.duration_sec > 0
+        and sih.quantity = 1
+        and (select count(*) from public.session_items x where x.session_id = se.id) = 1
+        and (select count(*) from public.session_items a where a.session_id = s.id) = 1
+        and sih.service_id = (
+          select a.service_id
+          from public.session_items a
+          where a.session_id = s.id
+            and a.quantity = 1
+          order by a.id
+          limit 1
+        )
+      order by se.ended_at desc
+      limit 20
+    ) sample
+  ) hm on true
   where s.professional_id = v_professional_id
     and s.ended_at is null
   limit 1;
@@ -489,6 +595,9 @@ begin
     'business_uuid', v_business_uuid,
     'slug', v_slug,
     'timezone', v_timezone,
+    'business', jsonb_build_object(
+      'late_tolerance_min', v_late_tolerance_min
+    ),
     'services', coalesce((
       select jsonb_agg(jsonb_build_object(
         'uuid', s.uuid,
@@ -578,6 +687,7 @@ begin
           and s.ended_at is not null
           and s.duration_sec is not null
           and s.duration_sec > 0
+          and si.quantity = 1
           and (select count(*) from public.session_items x where x.session_id = s.id) = 1
       ) h
       where h.rn <= 20
@@ -623,6 +733,10 @@ declare
   v_service_price integer;
   v_service_duration integer;
   v_local_date date;
+  v_local_time time;
+  v_day_is_working boolean;
+  v_wh_start_time time;
+  v_wh_end_time time;
   v_customer_id bigint;
   v_existing_queue_id bigint;
   v_position integer;
@@ -751,6 +865,32 @@ begin
   end if;
 
   v_local_date := (v_now at time zone v_timezone)::date;
+  v_local_time := (v_now at time zone v_timezone)::time;
+
+  select wh.is_working, wh.start_time, wh.end_time
+    into v_day_is_working, v_wh_start_time, v_wh_end_time
+  from public.working_hours wh
+  where wh.professional_id = v_professional_id
+    and wh.day_of_week = extract(dow from (v_now at time zone v_timezone))::smallint;
+
+  -- Breaks are intentionally not checked here: prediction handles them.
+  if not coalesce(v_day_is_working, false)
+    or v_wh_start_time is null
+    or v_wh_end_time is null
+    or v_local_time < v_wh_start_time
+    or v_local_time >= v_wh_end_time then
+    return jsonb_build_object('ok', false, 'code', 'business_closed');
+  end if;
+
+  if exists (
+    select 1
+    from public.time_off t
+    where t.professional_id = v_professional_id
+      and t.starts_at <= v_now
+      and t.ends_at > v_now
+  ) then
+    return jsonb_build_object('ok', false, 'code', 'business_closed');
+  end if;
 
   begin
     insert into public.customers (
@@ -898,8 +1038,8 @@ grant execute on function public.create_public_queue_entry(
   text, uuid, text, text, boolean, boolean, text
 ) to anon, authenticated;
 
--- 5. Day-scoped Realtime broadcast so every waiting token view refreshes when any
---    entry of the same business/day advances, without exposing customer data.
+-- 5. Token-scoped Realtime broadcast only: the day-wide topic had no consumer
+--    and SPEC §6 requires subscriptions to stay scoped to the entry.
 create or replace function public.notify_queue_entry_change()
 returns trigger
 language plpgsql
@@ -908,7 +1048,6 @@ set search_path = ''
 as $$
 declare
   v_entry public.queue_entries%rowtype;
-  v_slug text;
   v_payload jsonb;
 begin
   if tg_op = 'DELETE' then
@@ -930,19 +1069,6 @@ begin
     'queue-entry:' || v_entry.uuid::text,
     false
   );
-
-  select b.slug into v_slug
-  from public.businesses b
-  where b.id = v_entry.business_id;
-
-  if v_slug is not null then
-    perform realtime.send(
-      v_payload,
-      'queue_updated',
-      'queue-day:' || v_slug || ':' || v_entry.queue_date::text,
-      false
-    );
-  end if;
 
   return coalesce(new, old);
 end;
@@ -1208,6 +1334,15 @@ begin
     ) then
       raise exception using errcode = 'P0001', message = 'slot_unavailable';
     end if;
+
+    -- Same advisory lock key as queue joins: serializes the busy-range check
+    -- and the appointment insert against concurrent queue entries for that day.
+    perform pg_advisory_xact_lock(
+      hashtextextended(
+        'queue:' || v_professional_id::text || ':' || v_slot_local_date::text,
+        0
+      )
+    );
 
     if v_slot_local_date = v_local_today and exists (
       select 1

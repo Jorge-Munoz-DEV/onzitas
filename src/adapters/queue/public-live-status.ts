@@ -14,6 +14,7 @@ import {
 import {
   queueActiveSessionSchema,
   queueAppointmentRowSchema,
+  queueBusinessToleranceSchema,
   queueContextEntrySchema,
   queueHistorySampleSchema,
   queueTimeOffRowSchema,
@@ -26,6 +27,7 @@ const liveContextRpcSchema = z.object({
   has_active_session: z.boolean(),
   waiting_queue_count: z.number().int().nonnegative(),
   timezone: z.string().min(1),
+  business: queueBusinessToleranceSchema,
   working_hours: z.array(queueWorkingHoursRowSchema),
   time_off: z.array(queueTimeOffRowSchema),
   appointments: z.array(queueAppointmentRowSchema),
@@ -115,8 +117,12 @@ export async function getPublicLiveStatus(
         ? {
             startedAt: raw.active_session.started_at,
             estimatedDurationMin: raw.active_session.estimated_duration_min,
+            ...(raw.active_session.historical_mean_min !== null
+              ? { historicalMeanMin: raw.active_session.historical_mean_min }
+              : {}),
           }
         : null,
+      lateToleranceMin: raw.business.late_tolerance_min,
       queueEntries: buildPredictionQueueEntries(
         raw.queue_entries.map((entry) => ({
           position: entry.position,

@@ -125,6 +125,7 @@ export interface VerticalQueueCopy {
     readonly rateLimited: string;
     readonly serviceUnavailable: string;
     readonly businessUnavailable: string;
+    readonly businessClosed: string;
     readonly invalidData: string;
   };
 }

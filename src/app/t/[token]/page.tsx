@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache, type CSSProperties } from 'react';
 import { getPublicTokenStatus } from '@/adapters/booking/appointment-token';
+import { resolveTrustedClientIp } from '@/adapters/http/client-ip';
 import { getPublicQueueStatus } from '@/adapters/queue/public-queue';
 import { SystemClock } from '@/adapters/clock/system-clock';
 import {
@@ -84,7 +86,11 @@ export default async function AppointmentTokenPage({
   if (view.type === 'queue') {
     const vertical = resolveVerticalOrDefault(view.vertical);
     const cssVariables = themeToCssVariables(vertical.theme) as CSSProperties;
-    const queueResult = await getPublicQueueStatus(token, { clock: new SystemClock() });
+    const clientIp = resolveTrustedClientIp(await headers());
+    const queueResult = await getPublicQueueStatus(token, {
+      clock: new SystemClock(),
+      clientIp,
+    });
     if (!queueResult.ok) {
       throw new Error('No pudimos cargar tu turno en la fila.');
     }

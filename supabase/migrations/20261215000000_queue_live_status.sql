@@ -67,10 +67,12 @@ create trigger notify_queue_entry_change
 -- 3. Token-scoped day context. Only the token holder can read it, and the
 --    projection never includes sequential IDs, phones, or other customers'
 --    identities.
-create or replace function public.get_queue_day_context(p_access_token text)
+create or replace function public.get_queue_day_context(
+  p_access_token text,
+  p_client_ip_hash text default null
+)
 returns jsonb
 language plpgsql
-stable
 security definer
 set search_path = ''
 as $$
@@ -82,9 +84,36 @@ declare
   v_day_end timestamptz;
   v_active_session jsonb;
   v_result jsonb;
+  v_now timestamptz := now();
+  v_token_hash text;
+  v_rl_allowed boolean;
 begin
   if p_access_token is null or p_access_token !~ '^[0-9a-f]{32,128}$' then
     return null;
+  end if;
+
+  if p_client_ip_hash is not null and p_client_ip_hash !~ '^[0-9a-f]{64}$' then
+    return null;
+  end if;
+
+  -- Token reads are rate limited by token digest (and optionally by IP digest)
+  -- so a leaked/guessed token cannot be enumerated at full speed.
+  v_token_hash := encode(extensions.digest(p_access_token, 'sha256'), 'hex');
+
+  select rl.allowed into v_rl_allowed
+  from public.consume_public_rate_limit('queue_context:' || v_token_hash, 120, 600, v_now) as rl;
+
+  if not coalesce(v_rl_allowed, false) then
+    return null;
+  end if;
+
+  if p_client_ip_hash is not null then
+    select rl.allowed into v_rl_allowed
+    from public.consume_public_rate_limit('queue_context_ip:' || p_client_ip_hash, 60, 600, v_now) as rl;
+
+    if not coalesce(v_rl_allowed, false) then
+      return null;
+    end if;
   end if;
 
   select q.* into v_entry
@@ -113,10 +142,40 @@ begin
       select sum(si.planned_duration_min * si.quantity)::integer
       from public.session_items si
       where si.session_id = s.id
-    ), s.target_duration_min), 5)
+    ), s.target_duration_min), 5),
+    'historical_mean_min', hm.historical_mean_min
   )
     into v_active_session
   from public.sessions s
+  left join lateral (
+    select case
+      when count(sample.duration_sec) >= 3 then greatest(5, least(9600,
+        floor((avg(sample.duration_sec) / 60.0) + 0.5)::integer
+      ))
+    end as historical_mean_min
+    from (
+      select se.duration_sec
+      from public.sessions se
+      join public.session_items sih on sih.session_id = se.id
+      where se.professional_id = s.professional_id
+        and se.ended_at is not null
+        and se.duration_sec is not null
+        and se.duration_sec > 0
+        and sih.quantity = 1
+        and (select count(*) from public.session_items x where x.session_id = se.id) = 1
+        and (select count(*) from public.session_items a where a.session_id = s.id) = 1
+        and sih.service_id = (
+          select a.service_id
+          from public.session_items a
+          where a.session_id = s.id
+            and a.quantity = 1
+          order by a.id
+          limit 1
+        )
+      order by se.ended_at desc
+      limit 20
+    ) sample
+  ) hm on true
   where s.professional_id = v_entry.professional_id
     and s.ended_at is null
   limit 1;
@@ -135,7 +194,8 @@ begin
       'name', v_business.name,
       'slug', v_business.slug,
       'vertical', v_business.vertical,
-      'timezone', v_timezone
+      'timezone', v_timezone,
+      'late_tolerance_min', v_business.late_tolerance_min
     ),
     'queue_entries', coalesce((
       select jsonb_agg(jsonb_build_object(
@@ -212,6 +272,7 @@ begin
           and s.ended_at is not null
           and s.duration_sec is not null
           and s.duration_sec > 0
+          and si.quantity = 1
           and (select count(*) from public.session_items x where x.session_id = s.id) = 1
       ) h
       where h.rn <= 20
@@ -224,5 +285,5 @@ begin
 end;
 $$;
 
-revoke all on function public.get_queue_day_context(text) from public;
-grant execute on function public.get_queue_day_context(text) to anon, authenticated;
+revoke all on function public.get_queue_day_context(text, text) from public;
+grant execute on function public.get_queue_day_context(text, text) to anon, authenticated;

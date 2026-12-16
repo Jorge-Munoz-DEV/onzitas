@@ -51,6 +51,12 @@ describe('public queue join response mapping (T-024)', () => {
       ),
     ).toEqual({ ok: false, code: 'rate_limited' });
     expect(
+      mapPublicQueueJoinRpcResponse({
+        ok: false,
+        code: 'business_closed',
+      }),
+    ).toEqual({ ok: false, code: 'business_closed' });
+    expect(
       mapPublicQueueJoinRpcResponse(
         { ok: false, code: 'unexpected' },
       ),
@@ -100,6 +106,7 @@ describe('public queue join response mapping (T-024)', () => {
       'data_policy_required',
       'rate_limited',
       'business_not_found',
+      'business_closed',
       'service_not_available',
       'already_in_queue',
       'unavailable',
@@ -109,6 +116,7 @@ describe('public queue join response mapping (T-024)', () => {
     expect(httpStatusForPublicQueueJoinError('invalid_input')).toBe(400);
     expect(httpStatusForPublicQueueJoinError('data_policy_required')).toBe(400);
     expect(httpStatusForPublicQueueJoinError('business_not_found')).toBe(404);
+    expect(httpStatusForPublicQueueJoinError('business_closed')).toBe(409);
     expect(httpStatusForPublicQueueJoinError('already_in_queue')).toBe(409);
     expect(httpStatusForPublicQueueJoinError('service_not_available')).toBe(422);
     expect(httpStatusForPublicQueueJoinError('rate_limited')).toBe(429);

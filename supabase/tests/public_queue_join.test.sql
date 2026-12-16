@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(17);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -85,7 +85,64 @@ select is(
   'malformed client ip digest is rejected'
 );
 
+-- 10b. Closed day / outside working hours rejects without inserting.
 reset role;
+update public.working_hours
+set is_working = false
+where professional_id = 998501
+  and day_of_week = extract(dow from (now() at time zone 'America/Bogota'))::smallint;
+set local role anon;
+
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Cerrado', '+573002220009', true, false, null) ->> 'code',
+  'business_closed',
+  'non-working day rejects the public queue join'
+);
+
+reset role;
+do $$
+declare
+  v_minute integer := (
+    extract(hour from (now() at time zone 'America/Bogota'))::integer * 60
+    + extract(minute from (now() at time zone 'America/Bogota'))::integer
+    + 720
+  ) % 1439;
+begin
+  update public.working_hours
+  set is_working = true,
+      start_time = make_time(v_minute / 60, v_minute % 60, 0),
+      end_time = make_time(v_minute / 60, v_minute % 60, 0) + interval '1 minute',
+      break_start = null,
+      break_end = null
+  where professional_id = 998501
+    and day_of_week = extract(dow from (now() at time zone 'America/Bogota'))::smallint;
+end;
+$$;
+set local role anon;
+
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Fuera', '+573002220010', true, false, null) ->> 'code',
+  'business_closed',
+  'outside working hours rejects the public queue join'
+);
+
+reset role;
+update public.working_hours
+set is_working = true, start_time = '00:00'::time, end_time = '23:59'::time, break_start = null, break_end = null
+where professional_id = 998501;
+
+insert into public.time_off (business_id, professional_id, starts_at, ends_at, reason)
+values (988501, 998501, now() - interval '15 minutes', now() + interval '45 minutes', 'Bloqueo test');
+set local role anon;
+
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Bloqueado', '+573002220011', true, false, null) ->> 'code',
+  'business_closed',
+  'active time_off rejects the public queue join'
+);
+
+reset role;
+delete from public.time_off where professional_id = 998501;
 
 -- 11-12. Persisted effects: snapshot service, usage event and consent.
 select is(

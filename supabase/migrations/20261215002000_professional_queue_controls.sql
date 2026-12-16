@@ -165,7 +165,7 @@ begin
     raise exception using errcode = '42501', message = 'professional_profile_not_found';
   end if;
 
-  if p_queue_uuid is null or p_delta_min is null or p_delta_min not between -60 and 60 or p_delta_min = 0 then
+  if p_queue_uuid is null or p_delta_min is null or p_delta_min not between -60 and 60 or p_delta_min = 0 or p_delta_min % 5 <> 0 then
     return jsonb_build_object('ok', false, 'code', 'invalid_input');
   end if;
 
@@ -394,3 +394,47 @@ $$;
 
 revoke all on function public.resolve_late_appointment(uuid, text) from public, anon;
 grant execute on function public.resolve_late_appointment(uuid, text) to authenticated;
+
+-- 5. Per-service completed-session history for the panel prediction. Scoped to
+--    the authenticated professional; only single-item sessions with
+--    quantity = 1 count as samples of that service.
+create or replace function public.get_professional_service_history()
+returns table (service_id bigint, ended_at timestamptz, duration_sec integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with scope as (
+    select sc.professional_id
+    from public.current_professional_scope() as sc
+  ),
+  ranked as (
+    select
+      si.service_id,
+      se.ended_at,
+      se.duration_sec,
+      row_number() over (
+        partition by si.service_id
+        order by se.ended_at desc, se.id desc
+      ) as rn
+    from scope sc
+    join public.sessions se
+      on se.professional_id = sc.professional_id
+      and se.ended_at is not null
+      and se.duration_sec is not null
+      and se.duration_sec > 0
+    join public.session_items si
+      on si.session_id = se.id
+      and si.service_id is not null
+      and si.quantity = 1
+    where (select count(*) from public.session_items x where x.session_id = se.id) = 1
+  )
+  select ranked.service_id, ranked.ended_at, ranked.duration_sec::integer
+  from ranked
+  where ranked.rn <= 20
+  order by ranked.service_id asc, ranked.ended_at desc, ranked.duration_sec desc;
+$$;
+
+revoke all on function public.get_professional_service_history() from public, anon;
+grant execute on function public.get_professional_service_history() to authenticated;

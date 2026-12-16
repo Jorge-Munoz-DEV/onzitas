@@ -57,14 +57,19 @@ export const queueAppointmentRowSchema = z.object({
   status: predictionAppointmentStatusSchema,
 });
 
+const lateToleranceMinSchema = z.number().int().min(0).max(240);
+
 export const queueBusinessToleranceSchema = z.object({
-  late_tolerance_min: z.number().int().min(0).max(240),
+  late_tolerance_min: lateToleranceMinSchema,
 });
+
+const historicalMeanMinSchema = z.number().int().min(5).max(9600);
 
 export const queueActiveSessionSchema = z
   .object({
     started_at: z.string(),
     estimated_duration_min: z.number().int().min(5).max(9600),
+    historical_mean_min: historicalMeanMinSchema.nullable(),
   })
   .nullable();
 
@@ -89,6 +94,7 @@ export const queueDayContextRpcSchema = z.object({
     slug: z.string().min(1),
     vertical: z.string().min(1),
     timezone: z.string().min(1),
+    late_tolerance_min: lateToleranceMinSchema,
   }),
   queue_entries: z.array(queueContextEntrySchema),
   working_hours: z.array(queueWorkingHoursRowSchema),
@@ -143,9 +149,9 @@ export const sessionItemRowsSchema = z.array(
   }),
 );
 
-export const completedSessionRowsSchema = z.array(
+export const professionalServiceHistoryRowsSchema = z.array(
   z.object({
-    id: z.number().int().positive(),
+    service_id: z.number().int().positive(),
     ended_at: z.string(),
     duration_sec: z.number().int().nonnegative(),
   }),

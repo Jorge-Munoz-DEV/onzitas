@@ -127,6 +127,7 @@ export const copy: VerticalCopyDictionary = {
       rateLimited: 'Hiciste varios intentos seguidos. Espera unos minutos y vuelve.',
       serviceUnavailable: 'Ese servicio ya no está disponible. Elige otro.',
       businessUnavailable: 'El negocio no está recibiendo turnos en este momento.',
+      businessClosed: 'El negocio está cerrado en este momento. Vuelve dentro de su horario de atención.',
       invalidData: 'Revisa tu nombre y tu celular e inténtalo de nuevo.',
     },
   },

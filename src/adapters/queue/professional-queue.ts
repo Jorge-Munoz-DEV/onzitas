@@ -6,16 +6,21 @@ import {
   getZonedDateLabel,
   getZonedDayUtcBounds,
   detectLateAppointments,
+  MAX_ESTIMATED_DURATION_MIN,
+  MIN_ESTIMATED_DURATION_MIN,
+  MIN_HISTORY_SAMPLES,
+  MOVING_AVERAGE_WINDOW,
   predictQueueTimeline,
   suggestFreedGapEntry,
   type Clock,
+  type PredictionActiveSession,
   type PredictionQueueStatus,
   type WorkingHoursDay,
 } from '@/core';
 import {
   activeSessionRowSchema,
-  completedSessionRowsSchema,
   panelQueueAppointmentRowsSchema,
+  professionalServiceHistoryRowsSchema,
   queueBusinessToleranceSchema,
   queueCustomerRowsSchema,
   queueEntryRowsSchema,
@@ -66,40 +71,64 @@ export interface LoadedQueueDay {
   readonly freedGap: FreedGapView | null;
 }
 
-function groupHistorySamples(
-  sessions: readonly { id: number; ended_at: string; duration_sec: number }[],
-  items: readonly {
-    session_id: number;
-    service_id: number | null;
-    planned_duration_min: number;
-    quantity: number;
-  }[],
-): Map<number, { endedAt: string; durationSec: number }[]> {
-  const itemsBySession = new Map<
-    number,
-    { session_id: number; service_id: number | null; planned_duration_min: number; quantity: number }[]
-  >();
-  for (const item of items) {
-    const bucket = itemsBySession.get(item.session_id) ?? [];
-    bucket.push(item);
-    itemsBySession.set(item.session_id, bucket);
-  }
+interface ServiceDurationSample {
+  readonly endedAt: string;
+  readonly durationSec: number;
+}
 
-  const samples = new Map<number, { endedAt: string; durationSec: number }[]>();
-  for (const session of sessions) {
-    const sessionItems = itemsBySession.get(session.id) ?? [];
-    if (sessionItems.length !== 1) {
-      continue;
-    }
-    const item = sessionItems[0];
-    if (!item || item.service_id === null) {
-      continue;
-    }
-    const bucket = samples.get(item.service_id) ?? [];
-    bucket.push({ endedAt: session.ended_at, durationSec: session.duration_sec });
-    samples.set(item.service_id, bucket);
+type ActiveSessionItem = {
+  readonly service_id: number | null;
+  readonly quantity: number;
+};
+
+/**
+ * Groups the RPC rows (already filtered to single-item `quantity = 1` sessions
+ * by `get_professional_service_history`) into per-service samples.
+ */
+export function groupHistorySamples(
+  rows: readonly { service_id: number; ended_at: string; duration_sec: number }[],
+): Map<number, ServiceDurationSample[]> {
+  const samples = new Map<number, ServiceDurationSample[]>();
+  for (const row of rows) {
+    const bucket = samples.get(row.service_id) ?? [];
+    bucket.push({ endedAt: row.ended_at, durationSec: row.duration_sec });
+    samples.set(row.service_id, bucket);
   }
   return samples;
+}
+
+/**
+ * Historical mean in whole minutes for the in-progress turn, only when it has
+ * exactly one item of quantity 1 and that service has at least 3 valid samples
+ * (SPEC §9.1). Returns `undefined` so callers omit the property and the core
+ * falls back to the catalog duration.
+ */
+export function historicalMeanMinForActiveSession(
+  sessionItems: readonly ActiveSessionItem[],
+  samplesByService: ReadonlyMap<number, readonly ServiceDurationSample[]>,
+): number | undefined {
+  const [item] = sessionItems;
+  if (sessionItems.length !== 1 || !item || item.quantity !== 1 || item.service_id === null) {
+    return undefined;
+  }
+
+  const validSamples = (samplesByService.get(item.service_id) ?? [])
+    .filter(
+      (sample) =>
+        Number.isFinite(Date.parse(sample.endedAt)) &&
+        Number.isFinite(sample.durationSec) &&
+        sample.durationSec > 0,
+    )
+    .sort((left, right) => Date.parse(right.endedAt) - Date.parse(left.endedAt))
+    .slice(0, MOVING_AVERAGE_WINDOW);
+  if (validSamples.length < MIN_HISTORY_SAMPLES) {
+    return undefined;
+  }
+
+  const meanSec =
+    validSamples.reduce((sum, sample) => sum + sample.durationSec, 0) / validSamples.length;
+  const meanMin = Math.round(meanSec / 60);
+  return Math.min(MAX_ESTIMATED_DURATION_MIN, Math.max(MIN_ESTIMATED_DURATION_MIN, meanMin));
 }
 
 /**
@@ -126,6 +155,7 @@ export async function loadProfessionalQueueDay(
     queueEntriesRes,
     activeSessionRes,
     businessRes,
+    historyRes,
   ] =
     await Promise.all([
       supabase
@@ -166,6 +196,7 @@ export async function loadProfessionalQueueDay(
         .select('late_tolerance_min')
         .eq('id', tenant.businessId)
         .single(),
+      supabase.rpc('get_professional_service_history'),
     ]);
 
   const parsedTolerance = businessRes.error
@@ -211,19 +242,19 @@ export async function loadProfessionalQueueDay(
     throw new Error('No se pudo consultar la sesión activa.');
   }
 
+  const parsedHistory = historyRes.error
+    ? null
+    : professionalServiceHistoryRowsSchema.safeParse(historyRes.data);
+  if (!parsedHistory?.success) {
+    throw new Error('No se pudo cargar el historial de sesiones.');
+  }
+
   const queueRows = parsedQueue.data;
   const customerById = new Map<number, { fullName: string; phoneE164: string }>();
   const servicesByEntryId = new Map<
     number,
     { serviceId: number; name: string; durationMin: number }[]
   >();
-  const completedSessions: { id: number; ended_at: string; duration_sec: number }[] = [];
-  const sessionItems: {
-    session_id: number;
-    service_id: number | null;
-    planned_duration_min: number;
-    quantity: number;
-  }[] = [];
 
   if (queueRows.length > 0) {
     const customerIds = Array.from(new Set(queueRows.map((row) => row.customer_id)));
@@ -268,41 +299,9 @@ export async function loadProfessionalQueueDay(
     }
   }
 
-  const historyRes = await supabase
-    .from('sessions')
-    .select('id, ended_at, duration_sec')
-    .eq('professional_id', tenant.professionalId)
-    .not('ended_at', 'is', null)
-    .gt('duration_sec', 0)
-    .order('ended_at', { ascending: false })
-    .limit(200);
-  const parsedHistory = historyRes.error
-    ? null
-    : completedSessionRowsSchema.safeParse(historyRes.data);
-  if (!parsedHistory?.success) {
-    throw new Error('No se pudo cargar el historial de sesiones.');
-  }
-  completedSessions.push(...parsedHistory.data);
+  const samplesByService = groupHistorySamples(parsedHistory.data);
 
-  if (parsedHistory.data.length > 0) {
-    const historyItemsRes = await supabase
-      .from('session_items')
-      .select('session_id, service_id, planned_duration_min, quantity')
-      .in('session_id', parsedHistory.data.map((session) => session.id))
-      .order('id', { ascending: true });
-    const parsedHistoryItems = historyItemsRes.error
-      ? null
-      : sessionItemRowsSchema.safeParse(historyItemsRes.data);
-    if (!parsedHistoryItems?.success) {
-      throw new Error('No se pudo cargar el detalle del historial.');
-    }
-    sessionItems.push(...parsedHistoryItems.data);
-  }
-
-  let activeSessionInput: {
-    startedAt: string;
-    estimatedDurationMin: number;
-  } | null = null;
+  let activeSessionInput: PredictionActiveSession | null = null;
   if (activeSession.data) {
     const sessionId = activeSession.data.id;
     const activeItemsRes = await supabase
@@ -320,16 +319,20 @@ export async function loadProfessionalQueueDay(
       (sum, item) => sum + item.planned_duration_min * item.quantity,
       0,
     );
+    const historicalMeanMin = historicalMeanMinForActiveSession(
+      parsedActiveItems.data,
+      samplesByService,
+    );
     activeSessionInput = {
       startedAt: activeSession.data.started_at,
       estimatedDurationMin: Math.min(
         9600,
         Math.max(5, planned > 0 ? planned : activeSession.data.target_duration_min),
       ),
+      ...(historicalMeanMin !== undefined ? { historicalMeanMin } : {}),
     };
   }
 
-  const samplesByService = groupHistorySamples(completedSessions, sessionItems);
   const queueEntries = queueRows.map((row) => {
     const services = servicesByEntryId.get(row.id) ?? [];
     const durationMin =

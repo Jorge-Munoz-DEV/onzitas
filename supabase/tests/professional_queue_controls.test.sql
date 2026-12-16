@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(27);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -45,18 +45,48 @@ overriding system value values
 insert into public.appointment_services (appointment_id, service_id, service_name_snapshot, price_cop_snapshot, duration_min_snapshot)
 values (949002, 979001, 'Servicio Control', 25000, 30);
 
+-- Completed sessions feeding get_professional_service_history: two valid
+-- quantity=1 samples and one quantity=2 session that must be excluded.
+insert into public.sessions (
+  id, business_id, professional_id, customer_id, started_at, ended_at, target_duration_min, duration_sec
+) overriding system value values
+  (939001, 989001, 999001, 969001, now() - interval '4 hours', now() - interval '3 hours', 30, 1800),
+  (939002, 989001, 999001, 969001, now() - interval '3 hours', now() - interval '2 hours', 25, 1500),
+  (939003, 989001, 999001, 969001, now() - interval '2 hours', now() - interval '1 hour', 60, 9999);
+
+insert into public.session_items (session_id, service_id, service_name_snapshot, unit_price_cop, planned_duration_min, quantity, is_extra)
+values
+  (939001, 979001, 'Servicio Control', 25000, 30, 1, false),
+  (939002, 979001, 'Servicio Control', 25000, 25, 1, false),
+  (939003, 979001, 'Servicio Control', 25000, 30, 2, false);
+
 -- anon cannot call any of them.
 select ok(
   not has_function_privilege('anon', 'public.create_manual_queue_entry(uuid, text, text)', 'execute')
     and not has_function_privilege('anon', 'public.adjust_queue_entry_offset(uuid, integer)', 'execute')
     and not has_function_privilege('anon', 'public.set_queue_entry_status(uuid, text)', 'execute')
     and not has_function_privilege('anon', 'public.resolve_late_appointment(uuid, text)', 'execute')
-    and not has_function_privilege('authenticated', 'public.current_professional_scope()', 'execute'),
+    and not has_function_privilege('authenticated', 'public.current_professional_scope()', 'execute')
+    and not has_function_privilege('anon', 'public.get_professional_service_history()', 'execute')
+    and has_function_privilege('authenticated', 'public.get_professional_service_history()', 'execute'),
   'queue control RPCs are closed to anon and the scope helper is internal'
 );
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '87000000-0000-4000-8000-000000000001', true);
+
+-- Per-service history RPC: only quantity=1 single-item completed sessions.
+select is(
+  (select count(*)::integer from public.get_professional_service_history() where service_id = 979001),
+  2,
+  'service history returns the valid quantity=1 samples of the own service'
+);
+select ok(
+  not exists (
+    select 1 from public.get_professional_service_history() where duration_sec = 9999
+  ),
+  'quantity > 1 sessions never count as service history samples'
+);
 
 -- T-025 quick add.
 select is(
@@ -121,6 +151,16 @@ select is(
   'invalid_input',
   'oversized delta rejected'
 );
+select is(
+  public.adjust_queue_entry_offset((select uuid from qc_entry), 7) ->> 'code',
+  'invalid_input',
+  'delta outside 5-minute steps is rejected'
+);
+select is(
+  (public.adjust_queue_entry_offset((select uuid from qc_entry), 5) ->> 'manual_offset_min')::integer,
+  0,
+  'multiple-of-5 delta is accepted and accumulates from -5'
+);
 
 -- T-026 queue status.
 select is(
@@ -145,6 +185,11 @@ select is(
   public.adjust_queue_entry_offset((select uuid from qc_entry), 5) ->> 'code',
   'not_found',
   'other tenant cannot touch the turn'
+);
+select is(
+  (select count(*)::integer from public.get_professional_service_history() where service_id = 979001),
+  0,
+  'service history is scoped to the authenticated professional'
 );
 select is(
   public.resolve_late_appointment('aaaaaaaa-0001-4aaa-8aaa-aaaaaaaaaaa1'::uuid, 'no_show') ->> 'code',

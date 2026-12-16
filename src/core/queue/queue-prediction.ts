@@ -414,9 +414,10 @@ export interface FreedGapSuggestion {
 
 /**
  * Detects a free gap before the next fixed block (appointment, break or
- * `time_off`) and suggests calling the first waiting turn whose estimated
- * duration fits it (SPEC §9, T-026). Returns `null` when the professional is
- * busy, someone was already called, the day is closed or nothing fits.
+ * `time_off`) and suggests calling the first waiting turn (lowest `position`)
+ * only when its estimated duration fits it (SPEC §9, T-026). Returns `null`
+ * when the professional is busy, someone was already called, the day is
+ * closed, there is no waiting turn or it does not fit.
  */
 export function suggestFreedGapEntry(
   clock: Clock,
@@ -442,17 +443,16 @@ export function suggestFreedGapEntry(
     return null;
   }
 
-  const candidate = input.queueEntries
+  const firstWaiting = input.queueEntries
     .filter((entry) => entry.status === 'esperando')
     .slice()
-    .sort((left, right) => left.position - right.position || left.id - right.id)
-    .find((entry) => entry.durationMin <= gapMin);
-  if (!candidate) {
+    .sort((left, right) => left.position - right.position || left.id - right.id)[0];
+  if (!firstWaiting || firstWaiting.durationMin > gapMin) {
     return null;
   }
 
   return {
-    entryId: candidate.id,
+    entryId: firstWaiting.id,
     gapStartAt: new Date(cursorMs).toISOString(),
     gapEndAt: new Date(gapEndMs).toISOString(),
     gapMin,

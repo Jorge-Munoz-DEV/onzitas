@@ -1,12 +1,13 @@
 import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { z } from 'zod';
+import { hashClientIpForRateLimit, normalizeIpLiteral } from '@/adapters/http/client-ip';
 import {
   ACCESS_TOKEN_PATTERN,
   buildPredictionQueueEntries,
   predictQueueTimeline,
   type Clock,
-  type PredictionAppointmentStatus,
   type PredictionQueueStatus,
   type WorkingHoursDay,
 } from '@/core';
@@ -44,58 +45,19 @@ export type LeaveQueueResult =
 export interface PublicQueueDependencies {
   readonly supabase?: SupabaseClient | null;
   readonly clock: Clock;
+  readonly clientIp?: string | null;
 }
 
 function resolveSupabase(deps: { readonly supabase?: SupabaseClient | null }): SupabaseClient | null {
   return deps.supabase !== undefined ? deps.supabase : createSupabasePublicReadClient();
 }
 
-type QueueDayContext = {
-  readonly entry: {
-    readonly uuid: string;
-    readonly status: PredictionQueueStatus;
-    readonly position: number;
-    readonly queue_date: string;
-    readonly manual_offset_min: number;
-    readonly customer_name: string;
-  };
-  readonly business: {
-    readonly name: string;
-    readonly slug: string;
-    readonly vertical: string;
-    readonly timezone: string;
-  };
-  readonly queue_entries: readonly {
-    readonly position: number;
-    readonly status: PredictionQueueStatus;
-    readonly manual_offset_min: number;
-    readonly duration_min: number;
-    readonly services: readonly { readonly service_uuid: string; readonly duration_min: number }[];
-  }[];
-  readonly working_hours: readonly {
-    readonly day_of_week: number;
-    readonly is_working: boolean;
-    readonly start_time: string;
-    readonly end_time: string;
-    readonly break_start: string | null;
-    readonly break_end: string | null;
-  }[];
-  readonly time_off: readonly { readonly starts_at: string; readonly ends_at: string }[];
-  readonly appointments: readonly {
-    readonly starts_at: string;
-    readonly ends_at: string;
-    readonly status: PredictionAppointmentStatus;
-  }[];
-  readonly active_session: {
-    readonly started_at: string;
-    readonly estimated_duration_min: number;
-  } | null;
-  readonly history: readonly {
-    readonly service_uuid: string;
-    readonly ended_at: string;
-    readonly duration_sec: number;
-  }[];
-};
+function resolveClientIpHash(clientIp?: string | null): string | null {
+  const canonicalIp = normalizeIpLiteral(clientIp ?? null);
+  return canonicalIp ? hashClientIpForRateLimit(canonicalIp) : null;
+}
+
+type QueueDayContext = z.output<typeof queueDayContextRpcSchema>;
 
 function mapWorkingHours(rows: QueueDayContext['working_hours']): WorkingHoursDay[] {
   return rows.map((row) => ({
@@ -127,8 +89,10 @@ export async function getPublicQueueStatus(
     return { ok: false, code: 'unavailable' };
   }
 
+  const clientIpHash = resolveClientIpHash(deps.clientIp);
   const { data, error } = await supabase.rpc('get_queue_day_context', {
     p_access_token: token.trim(),
+    ...(clientIpHash ? { p_client_ip_hash: clientIpHash } : {}),
   });
   if (error) {
     return { ok: false, code: 'upstream_error' };
@@ -142,7 +106,7 @@ export async function getPublicQueueStatus(
     return { ok: false, code: 'upstream_error' };
   }
 
-  const context = parsed.data as QueueDayContext;
+  const context: QueueDayContext = parsed.data;
   const queueEntries = buildPredictionQueueEntries(
     context.queue_entries.map((entry) => ({
       position: entry.position,
@@ -188,9 +152,13 @@ export async function getPublicQueueStatus(
           ? {
               startedAt: context.active_session.started_at,
               estimatedDurationMin: context.active_session.estimated_duration_min,
+              ...(context.active_session.historical_mean_min !== null
+                ? { historicalMeanMin: context.active_session.historical_mean_min }
+                : {}),
             }
           : null,
         queueEntries,
+        lateToleranceMin: context.business.late_tolerance_min,
       });
       workingToday = timeline.workingToday;
       const predicted = timeline.entries.find((entry) => entry.id === ownEntry.id);
@@ -230,7 +198,7 @@ export async function getPublicQueueStatus(
 
 export async function leaveQueueByToken(
   token: string,
-  deps: Pick<PublicQueueDependencies, 'supabase'> = {},
+  deps: Pick<PublicQueueDependencies, 'supabase' | 'clientIp'> = {},
 ): Promise<LeaveQueueResult> {
   if (typeof token !== 'string' || !ACCESS_TOKEN_PATTERN.test(token.trim())) {
     return { ok: false, code: 'invalid_input' };
@@ -239,8 +207,10 @@ export async function leaveQueueByToken(
   if (!supabase) {
     return { ok: false, code: 'upstream_error' };
   }
+  const clientIpHash = resolveClientIpHash(deps.clientIp);
   const { data, error } = await supabase.rpc('leave_queue', {
     p_access_token: token.trim(),
+    ...(clientIpHash ? { p_client_ip_hash: clientIpHash } : {}),
   });
   if (error) {
     return { ok: false, code: 'upstream_error' };

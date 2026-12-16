@@ -8,6 +8,7 @@ import {
 import {
   queueActiveSessionSchema,
   queueAppointmentRowSchema,
+  queueBusinessToleranceSchema,
   queueContextEntrySchema,
   queueHistorySampleSchema,
   queueTimeOffRowSchema,
@@ -70,6 +71,7 @@ export const publicBookingContextRpcSchema = z.object({
   business_uuid: z.string().uuid(),
   slug: bookingSlugSchema,
   timezone: z.string().min(1),
+  business: queueBusinessToleranceSchema,
   services: z.array(
     z.object({
       uuid: z.string().uuid(),

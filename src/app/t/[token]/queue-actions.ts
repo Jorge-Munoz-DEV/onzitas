@@ -1,6 +1,8 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { SystemClock } from '@/adapters/clock/system-clock';
+import { resolveTrustedClientIp } from '@/adapters/http/client-ip';
 import { getPublicQueueStatus, leaveQueueByToken } from '@/adapters/queue/public-queue';
 
 export interface QueueRefreshState {
@@ -15,7 +17,11 @@ export interface QueueRefreshState {
 }
 
 export async function refreshQueueStatusAction(token: string): Promise<QueueRefreshState> {
-  const result = await getPublicQueueStatus(token, { clock: new SystemClock() });
+  const clientIp = resolveTrustedClientIp(await headers());
+  const result = await getPublicQueueStatus(token, {
+    clock: new SystemClock(),
+    clientIp,
+  });
   if (!result.ok) {
     return { ok: false, code: result.code };
   }
@@ -31,6 +37,7 @@ export async function refreshQueueStatusAction(token: string): Promise<QueueRefr
 }
 
 export async function leaveQueueAction(token: string): Promise<{ readonly ok: boolean }> {
-  const result = await leaveQueueByToken(token);
+  const clientIp = resolveTrustedClientIp(await headers());
+  const result = await leaveQueueByToken(token, { clientIp });
   return { ok: result.ok };
 }

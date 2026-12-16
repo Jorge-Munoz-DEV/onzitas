@@ -37,19 +37,29 @@ const APPOINTMENT = {
 };
 
 describe('suggestFreedGapEntry', () => {
-  it('suggests the first waiting turn that fits before the next appointment', () => {
+  it('suggests the first waiting turn when its duration fits before the next appointment', () => {
+    const suggestion = suggestFreedGapEntry(clockAt(NOW), {
+      timeZone: BOGOTA,
+      workingHours: week(),
+      appointments: [APPOINTMENT],
+      queueEntries: [entry(1, 30), entry(2, 20)],
+    });
+    expect(suggestion).toEqual({
+      entryId: 1,
+      gapStartAt: '2026-12-14T15:00:00.000Z',
+      gapEndAt: '2026-12-14T15:40:00.000Z',
+      gapMin: 40,
+    });
+  });
+
+  it('returns null when the first waiting turn does not fit even if a later one would', () => {
     const suggestion = suggestFreedGapEntry(clockAt(NOW), {
       timeZone: BOGOTA,
       workingHours: week(),
       appointments: [APPOINTMENT],
       queueEntries: [entry(1, 60), entry(2, 30), entry(3, 20)],
     });
-    expect(suggestion).toEqual({
-      entryId: 2,
-      gapStartAt: '2026-12-14T15:00:00.000Z',
-      gapEndAt: '2026-12-14T15:40:00.000Z',
-      gapMin: 40,
-    });
+    expect(suggestion).toBeNull();
   });
 
   it('returns null when nothing fits, someone is already called or the chair is busy', () => {
@@ -107,6 +117,35 @@ describe('suggestFreedGapEntry', () => {
     expect(suggestion?.entryId).toBe(1);
     expect(suggestion?.gapMin).toBe(65);
   });
+
+  it('honors the business late tolerance when freeing a late appointment gap', () => {
+    const base = {
+      timeZone: BOGOTA,
+      workingHours: week(),
+      appointments: [
+        {
+          startsAt: '2026-12-14T15:00:00.000Z',
+          endsAt: '2026-12-14T15:30:00.000Z',
+          status: 'programada' as const,
+        },
+        {
+          startsAt: '2026-12-14T17:00:00.000Z',
+          endsAt: '2026-12-14T17:30:00.000Z',
+          status: 'confirmada' as const,
+        },
+      ],
+      queueEntries: [entry(1, 10)],
+    };
+    // At 15:20 the 15:00 appointment is 20 min late: with tolerance 10 it frees the gap,
+    // with tolerance 30 it is still a pending fixed block.
+    expect(suggestFreedGapEntry(clockAt('2026-12-14T15:20:00.000Z'), base)?.entryId).toBe(1);
+    expect(
+      suggestFreedGapEntry(clockAt('2026-12-14T15:20:00.000Z'), {
+        ...base,
+        lateToleranceMin: 30,
+      }),
+    ).toBeNull();
+  });
 });
 
 describe('detectLateAppointments', () => {
@@ -122,5 +161,15 @@ describe('detectLateAppointments', () => {
       { uuid: 'a', startsAt: '2026-12-14T14:30:00.000Z', minutesLate: 30 },
     ]);
     expect(detectLateAppointments(clockAt(NOW), appointments, 5).map((item) => item.uuid)).toEqual(['a', 'b']);
+  });
+
+  it('does not flag an appointment 20 min late when the tolerance is 30', () => {
+    expect(
+      detectLateAppointments(
+        clockAt('2026-12-14T15:20:00.000Z'),
+        [{ uuid: 'a', startsAt: '2026-12-14T15:00:00.000Z', status: 'programada' }],
+        30,
+      ),
+    ).toEqual([]);
   });
 });

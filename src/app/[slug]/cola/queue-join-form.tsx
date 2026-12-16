@@ -62,6 +62,8 @@ function errorMessageFor(code: string | null, copy: VerticalQueueCopy): string {
       return copy.errors.rateLimited;
     case 'service_not_available':
       return copy.errors.serviceUnavailable;
+    case 'business_closed':
+      return copy.errors.businessClosed;
     case 'business_not_found':
     case 'unavailable':
     case 'upstream_error':

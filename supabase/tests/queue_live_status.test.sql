@@ -1,11 +1,11 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(23);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('85000000-0000-4000-8000-000000000005', 'authenticated', 'authenticated', 'queue-live-owner@test.local', '', now(), now(), now());
 
-insert into public.businesses (id, uuid, slug, name, timezone, address, lat, lng, is_onboarding_complete)
+insert into public.businesses (id, uuid, slug, name, timezone, address, lat, lng, is_onboarding_complete, late_tolerance_min)
 overriding system value values (
   987001,
   '77777777-5555-4777-8777-777777777775',
@@ -15,7 +15,8 @@ overriding system value values (
   'Calle 11 # 21-31',
   4.60971,
   -74.08175,
-  true
+  true,
+  15
 );
 
 insert into public.professionals (id, uuid, business_id, user_id, display_name, is_active)
@@ -107,6 +108,25 @@ insert into public.sessions (
 insert into public.session_items (session_id, service_id, service_name_snapshot, unit_price_cop, planned_duration_min, is_extra)
 values (937001, 977001, 'Servicio Queue Live', 30000, 30, false);
 
+-- Two more single-item quantity=1 samples (1800s and 2400s), one quantity=2
+-- session that must never count as a sample, and the active single-service
+-- session whose historical mean is (1800 + 1800 + 2400) / 3 / 60 = 33 min.
+insert into public.sessions (
+  id, uuid, business_id, professional_id, customer_id, started_at, ended_at,
+  target_duration_min, duration_sec
+) overriding system value values
+  (937002, '33333333-5555-4555-8555-555555555554', 987001, 997001, 967001, now() - interval '80 minutes', now() - interval '50 minutes', 30, 1800),
+  (937003, '33333333-5555-4555-8555-555555555555', 987001, 997001, 967001, now() - interval '70 minutes', now() - interval '40 minutes', 40, 2400),
+  (937004, '33333333-5555-4555-8555-555555555556', 987001, 997001, 967001, now() - interval '15 minutes', now() - interval '5 minutes', 60, 9999),
+  (937005, '33333333-5555-4555-8555-555555555557', 987001, 997001, 967001, now() - interval '10 minutes', null, 30, null);
+
+insert into public.session_items (session_id, service_id, service_name_snapshot, unit_price_cop, planned_duration_min, quantity, is_extra)
+values
+  (937002, 977001, 'Servicio Queue Live', 30000, 30, 1, false),
+  (937003, 977001, 'Servicio Queue Live', 30000, 40, 1, false),
+  (937004, 977001, 'Servicio Queue Live', 30000, 30, 2, false),
+  (937005, 977001, 'Servicio Queue Live', 30000, 30, 1, false);
+
 select ok(
   exists (
     select 1
@@ -141,6 +161,15 @@ select ok(
   not exists (
     select 1
     from realtime.messages
+    where topic like 'queue-day:queue-live-test:%'
+  ),
+  'queue inserts never emit the day-wide topic'
+);
+
+select ok(
+  not exists (
+    select 1
+    from realtime.messages
     where topic = 'queue-entry:44444444-5555-4555-8555-555555555551'
       and payload::text like '%Titular Queue%'
   ),
@@ -148,7 +177,7 @@ select ok(
 );
 
 select ok(
-  has_function_privilege('anon', 'public.get_queue_day_context(text)', 'execute'),
+  has_function_privilege('anon', 'public.get_queue_day_context(text, text)', 'execute'),
   'anon may execute the token-scoped queue context'
 );
 
@@ -201,6 +230,27 @@ select is(
 );
 
 select is(
+  (public.get_queue_day_context('11111111111111111111111111111111') -> 'business' ->> 'late_tolerance_min')::integer,
+  15,
+  'queue context exposes the business late tolerance'
+);
+
+select is(
+  (public.get_queue_day_context('11111111111111111111111111111111') -> 'active_session' ->> 'historical_mean_min')::integer,
+  33,
+  'active session exposes the historical mean of its single service'
+);
+
+select ok(
+  not exists (
+    select 1
+    from jsonb_array_elements(public.get_queue_day_context('11111111111111111111111111111111') -> 'history') as h
+    where h ->> 'duration_sec' = '9999'
+  ),
+  'sessions with quantity > 1 never count as history samples'
+);
+
+select is(
   public.get_queue_day_context('0123456789abcdef0123456789abcdef'),
   null,
   'unknown tokens never resolve a context'
@@ -212,6 +262,62 @@ select throws_ok(
   'permission denied for table queue_entries',
   'anon still cannot read queue_entries directly'
 );
+
+-- With fewer than 3 valid samples the historical mean is JSON null (key present).
+reset role;
+delete from public.sessions where id in (937002, 937003);
+set local role anon;
+
+select ok(
+  (public.get_queue_day_context('11111111111111111111111111111111') -> 'active_session' ->> 'historical_mean_min') is null
+    and (public.get_queue_day_context('11111111111111111111111111111111') -> 'active_session') ? 'historical_mean_min',
+  'historical mean is null when fewer than 3 valid samples exist'
+);
+
+-- Token bucket exhausted: the context resolves to null.
+reset role;
+insert into public.public_rate_limits (bucket_key, window_started_at, hit_count, expires_at)
+values (
+  'queue_context:' || encode(extensions.digest('11111111111111111111111111111111', 'sha256'), 'hex'),
+  now(), 120, now() + interval '600 seconds'
+)
+on conflict (bucket_key) do update
+  set window_started_at = excluded.window_started_at,
+      hit_count = excluded.hit_count,
+      expires_at = excluded.expires_at;
+set local role anon;
+
+select is(
+  public.get_queue_day_context('11111111111111111111111111111111'),
+  null,
+  'exhausted token context bucket returns null'
+);
+
+-- IP bucket exhausted: null with that IP digest, normal without it.
+reset role;
+delete from public.public_rate_limits
+where bucket_key = 'queue_context:' || encode(extensions.digest('11111111111111111111111111111111', 'sha256'), 'hex');
+insert into public.public_rate_limits (bucket_key, window_started_at, hit_count, expires_at)
+values ('queue_context_ip:' || repeat('a', 64), now(), 60, now() + interval '600 seconds')
+on conflict (bucket_key) do update
+  set window_started_at = excluded.window_started_at,
+      hit_count = excluded.hit_count,
+      expires_at = excluded.expires_at;
+set local role anon;
+
+select is(
+  public.get_queue_day_context('11111111111111111111111111111111', repeat('a', 64)),
+  null,
+  'exhausted IP context bucket returns null'
+);
+
+select is(
+  public.get_queue_day_context('11111111111111111111111111111111') ->> 'type',
+  'queue',
+  'under the token limit and without IP digest the context resolves normally'
+);
+
+reset role;
 
 select * from finish();
 rollback;

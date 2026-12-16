@@ -102,8 +102,12 @@ export async function getPublicBookingAvailability(
       ? {
           startedAt: raw.active_session.started_at,
           estimatedDurationMin: raw.active_session.estimated_duration_min,
+          ...(raw.active_session.historical_mean_min !== null
+            ? { historicalMeanMin: raw.active_session.historical_mean_min }
+            : {}),
         }
       : null,
+    lateToleranceMin: raw.business.late_tolerance_min,
     queueEntries: raw.queue_entries.map((entry) => ({
       position: entry.position,
       status: entry.status,

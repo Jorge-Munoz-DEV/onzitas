@@ -76,6 +76,7 @@ export interface PublicBookingScheduleContext {
   readonly activeSession: PredictionActiveSession | null;
   readonly queueEntries: readonly QueueContextEntry[];
   readonly history: readonly QueueContextHistorySample[];
+  readonly lateToleranceMin?: number;
 }
 
 export interface PublicBookingConfirmation {
@@ -217,6 +218,9 @@ export function computePublicBookingAvailability(
     appointments: context.appointments,
     activeSession: context.activeSession,
     queueEntries: buildPredictionQueueEntries(context.queueEntries, context.history),
+    ...(context.lateToleranceMin !== undefined
+      ? { lateToleranceMin: context.lateToleranceMin }
+      : {}),
   });
 
   const availability = generateAvailableSlots(

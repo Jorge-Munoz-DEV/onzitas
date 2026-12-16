@@ -16,6 +16,7 @@ export const PUBLIC_QUEUE_JOIN_ERROR_CODES = [
   'data_policy_required',
   'rate_limited',
   'business_not_found',
+  'business_closed',
   'service_not_available',
   'already_in_queue',
   'unavailable',
@@ -137,6 +138,7 @@ export function httpStatusForPublicQueueJoinError(code: PublicQueueJoinErrorCode
       return 400;
     case 'business_not_found':
       return 404;
+    case 'business_closed':
     case 'already_in_queue':
       return 409;
     case 'service_not_available':

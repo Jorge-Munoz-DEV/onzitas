@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 
 import { FakeClock } from '@/adapters/clock/fake-clock';
+import { hashClientIpForRateLimit } from '@/adapters/http/client-ip';
 import { getPublicQueueStatus, leaveQueueByToken } from './public-queue';
 
 const VALID_TOKEN = 'b'.repeat(32);
@@ -43,6 +44,7 @@ function queueContext(overrides: Record<string, unknown> = {}) {
       slug: 'estudio-norte',
       vertical: 'demo_minimal',
       timezone: 'America/Bogota',
+      late_tolerance_min: 10,
     },
     queue_entries: [
       {
@@ -147,5 +149,61 @@ describe('public queue adapter (T-023)', () => {
     await expect(
       leaveQueueByToken(VALID_TOKEN, { supabase: alreadyLeft.client }),
     ).resolves.toEqual({ ok: false, code: 'not_found' });
+  });
+
+  it('propagates business late tolerance, active session historical mean, and hashed client IP', async () => {
+    const { client, rpc } = makeFakeSupabase(
+      queueContext({
+        business: {
+          name: 'Estudio Norte',
+          slug: 'estudio-norte',
+          vertical: 'demo_minimal',
+          timezone: 'America/Bogota',
+          late_tolerance_min: 30,
+        },
+        appointments: [
+          {
+            starts_at: '2026-12-15T14:40:00.000Z',
+            ends_at: '2026-12-15T15:10:00.000Z',
+            status: 'programada',
+          },
+        ],
+        active_session: {
+          started_at: '2026-12-15T14:50:00.000Z',
+          estimated_duration_min: 15,
+          historical_mean_min: 40,
+        },
+      }),
+    );
+
+    const result = await getPublicQueueStatus(VALID_TOKEN, {
+      supabase: client,
+      clock: new FakeClock('2026-12-15T15:00:00Z'),
+      clientIp: '198.51.100.77',
+    });
+
+    const expectedIpHash = hashClientIpForRateLimit('198.51.100.77');
+    expect(rpc).toHaveBeenCalledWith('get_queue_day_context', {
+      p_access_token: VALID_TOKEN,
+      p_client_ip_hash: expectedIpHash,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      // Active session finishes at 14:50 + 40m = 15:30; entry 1 (30m) takes 15:30..16:00,
+      // and entry 2 starts at 16:00 (already past the late appointment because tolerance=30 kept 15:10).
+      expect(result.view.estimatedStartAt).toBe('2026-12-15T16:00:00.000Z');
+    }
+
+    const leaving = makeFakeSupabase(true);
+    await expect(
+      leaveQueueByToken(VALID_TOKEN, {
+        supabase: leaving.client,
+        clientIp: '198.51.100.77',
+      }),
+    ).resolves.toEqual({ ok: true });
+    expect(leaving.rpc).toHaveBeenCalledWith('leave_queue', {
+      p_access_token: VALID_TOKEN,
+      p_client_ip_hash: expectedIpHash,
+    });
   });
 });
