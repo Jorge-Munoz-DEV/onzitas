@@ -78,6 +78,7 @@ export async function submitPublicQueueJoin(
     p_data_policy_accepted: parsedBody.data.dataPolicyAccepted,
     p_whatsapp_opt_in: parsedBody.data.whatsappOptIn,
     p_client_ip_hash: clientIpHash,
+    p_origin: parsedBody.data.origin,
   });
 
   return mapPublicQueueJoinRpcResponse(

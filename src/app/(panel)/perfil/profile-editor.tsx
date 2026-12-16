@@ -77,7 +77,7 @@ export function ProfileEditor({ appUrl, business, copy, initialProfile, paymentM
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const galleryPreviews = useMemo(() => galleryFiles.map((file) => URL.createObjectURL(file)), [galleryFiles]);
   const publicUrl = `${new URL(appUrl).origin}/${business.slug}`;
-  const queueUrl = `${publicUrl}/cola`;
+  const queueUrl = `${publicUrl}/cola?origin=qr`;
 
   useEffect(() => {
     if (!avatarFile) {

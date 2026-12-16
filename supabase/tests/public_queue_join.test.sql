@@ -165,7 +165,7 @@ select ok(
   'get_queue_busy_ranges is internal-only'
 );
 select ok(
-  has_function_privilege('anon', 'public.create_public_queue_entry(text, uuid, text, text, boolean, boolean, text)', 'execute')
+  has_function_privilege('anon', 'public.create_public_queue_entry(text, uuid, text, text, boolean, boolean, text, text)', 'execute')
     and not has_table_privilege('anon', 'public.queue_entries', 'select'),
   'anon can join via RPC but cannot read queue_entries directly'
 );

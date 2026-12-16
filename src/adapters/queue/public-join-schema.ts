@@ -31,6 +31,7 @@ export const publicQueueJoinSubmissionSchema = z.object({
     }),
   dataPolicyAccepted: z.boolean(),
   whatsappOptIn: z.boolean().optional().default(false),
+  origin: z.enum(['public_web', 'qr']).optional().default('public_web'),
   /** Hidden honeypot field; legitimate visitors leave it empty or omitted. */
   website: z.string().max(256).optional().default(''),
 });

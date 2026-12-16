@@ -29,10 +29,17 @@ export async function generateMetadata({
 
 export default async function PublicQueueJoinPage({
   params,
+  searchParams,
 }: Readonly<{
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ origin?: string | string[] }>;
 }>) {
   const { slug } = await params;
+  const resolvedSearchParams = await searchParams;
+  const rawOrigin = Array.isArray(resolvedSearchParams.origin)
+    ? resolvedSearchParams.origin[0]
+    : resolvedSearchParams.origin;
+  const entryOrigin: 'public_web' | 'qr' = rawOrigin === 'qr' ? 'qr' : 'public_web';
   const loaded = await loadPublicBusiness(slug);
   if (!loaded) {
     notFound();
@@ -74,6 +81,7 @@ export default async function PublicQueueJoinPage({
       slug={business.slug}
       businessName={business.name}
       services={services}
+      entryOrigin={entryOrigin}
       copy={vertical.copy.queue}
       verticalKey={vertical.manifest.key}
       themeVariables={themeVariables}

@@ -13,6 +13,7 @@ interface QueueJoinFormProps {
   readonly slug: string;
   readonly businessName: string;
   readonly services: readonly PublicBusinessService[];
+  readonly entryOrigin?: 'public_web' | 'qr';
   readonly copy: VerticalQueueCopy;
   readonly verticalKey: string;
   readonly themeVariables: CSSProperties;
@@ -85,6 +86,7 @@ export function QueueJoinForm({
   slug,
   businessName,
   services,
+  entryOrigin = 'public_web',
   copy,
   verticalKey,
   themeVariables,
@@ -136,6 +138,7 @@ export function QueueJoinForm({
           phone: phone.trim(),
           dataPolicyAccepted,
           whatsappOptIn,
+          origin: entryOrigin,
           website,
         }),
       });
