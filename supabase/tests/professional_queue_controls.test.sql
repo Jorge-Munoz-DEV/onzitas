@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(28);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -95,7 +95,7 @@ select is(
   'professional adds an in-person customer'
 );
 select is(
-  public.create_manual_queue_entry('99999999-8888-4999-8999-999999999981'::uuid, 'Cliente Presencial', '+573005550001') ->> 'code',
+  public.create_manual_queue_entry('99999999-8888-4999-8999-999999999981'::uuid, 'Nombre Sobrescrito', '+573005550001') ->> 'code',
   'already_in_queue',
   'same active phone the same day returns a clean duplicate notice'
 );
@@ -126,6 +126,11 @@ select is(
      from public.customers c where c.business_id = 989001 and c.phone_e164 = '+573005550001'),
   'false:null',
   'manual entry never fabricates consent (D-020)'
+);
+select is(
+  (select c.full_name from public.customers c where c.business_id = 989001 and c.phone_e164 = '+573005550001'),
+  'Cliente Presencial',
+  'duplicate manual entry attempt does not overwrite customer full_name'
 );
 
 set local role authenticated;

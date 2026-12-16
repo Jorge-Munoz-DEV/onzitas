@@ -79,25 +79,28 @@ begin
   v_local_date := (v_now at time zone v_scope.timezone)::date;
 
   begin
-    insert into public.customers (business_id, full_name, phone_e164)
-    values (v_scope.business_id, v_clean_name, p_phone_e164)
-    on conflict (business_id, phone_e164) do update
-      set full_name = excluded.full_name
-    returning id into v_customer_id;
-
     perform pg_advisory_xact_lock(
       hashtextextended('queue:' || v_scope.professional_id::text || ':' || v_local_date::text, 0)
     );
 
     if exists (
-      select 1 from public.queue_entries qe
+      select 1
+      from public.queue_entries qe
+      join public.customers c on c.id = qe.customer_id
       where qe.professional_id = v_scope.professional_id
-        and qe.customer_id = v_customer_id
+        and c.business_id = v_scope.business_id
+        and c.phone_e164 = p_phone_e164
         and qe.queue_date = v_local_date
         and qe.status in ('esperando', 'llamado', 'en_curso')
     ) then
       return jsonb_build_object('ok', false, 'code', 'already_in_queue');
     end if;
+
+    insert into public.customers (business_id, full_name, phone_e164)
+    values (v_scope.business_id, v_clean_name, p_phone_e164)
+    on conflict (business_id, phone_e164) do update
+      set full_name = excluded.full_name
+    returning id into v_customer_id;
 
     select coalesce(max(qe.position), 0) + 1 into v_position
     from public.queue_entries qe

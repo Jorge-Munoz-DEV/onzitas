@@ -206,4 +206,14 @@ describe('public queue adapter (T-023)', () => {
       p_client_ip_hash: expectedIpHash,
     });
   });
+
+  it('surfaces rate_limited without throwing upstream_error', async () => {
+    const { client } = makeFakeSupabase({ ok: false, code: 'rate_limited' });
+    await expect(
+      getPublicQueueStatus(VALID_TOKEN, {
+        supabase: client,
+        clock: new FakeClock('2026-12-15T15:00:00Z'),
+      }),
+    ).resolves.toEqual({ ok: false, code: 'rate_limited' });
+  });
 });

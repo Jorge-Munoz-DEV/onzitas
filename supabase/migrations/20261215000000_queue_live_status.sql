@@ -35,6 +35,7 @@ set search_path = ''
 as $$
 declare
   v_entry public.queue_entries%rowtype;
+  v_peer_uuid uuid;
 begin
   if tg_op = 'DELETE' then
     v_entry := old;
@@ -54,6 +55,25 @@ begin
     false
   );
 
+  for v_peer_uuid in
+    select qe.uuid
+    from public.queue_entries qe
+    where qe.professional_id = v_entry.professional_id
+      and qe.queue_date = v_entry.queue_date
+      and qe.status in ('esperando', 'llamado')
+      and qe.id <> v_entry.id
+  loop
+    perform realtime.send(
+      jsonb_build_object(
+        'uuid', v_peer_uuid,
+        'reason', 'queue_changed'
+      ),
+      'queue_updated',
+      'queue-entry:' || v_peer_uuid::text,
+      false
+    );
+  end loop;
+
   return coalesce(new, old);
 end;
 $$;
@@ -63,6 +83,68 @@ revoke all on function public.notify_queue_entry_change() from public, anon, aut
 create trigger notify_queue_entry_change
   after insert or update or delete on public.queue_entries
   for each row execute function public.notify_queue_entry_change();
+
+create or replace function public.notify_queue_timeline_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_professional_id bigint;
+  v_timezone text;
+  v_today date;
+  v_peer_uuid uuid;
+begin
+  if tg_op = 'DELETE' then
+    v_professional_id := old.professional_id;
+  else
+    v_professional_id := new.professional_id;
+  end if;
+
+  select b.timezone
+    into v_timezone
+  from public.professionals p
+  join public.businesses b on b.id = p.business_id
+  where p.id = v_professional_id;
+
+  if v_timezone is null then
+    return coalesce(new, old);
+  end if;
+
+  v_today := (now() at time zone v_timezone)::date;
+
+  for v_peer_uuid in
+    select qe.uuid
+    from public.queue_entries qe
+    where qe.professional_id = v_professional_id
+      and qe.queue_date = v_today
+      and qe.status in ('esperando', 'llamado')
+  loop
+    perform realtime.send(
+      jsonb_build_object(
+        'uuid', v_peer_uuid,
+        'reason', 'timeline_changed'
+      ),
+      'queue_updated',
+      'queue-entry:' || v_peer_uuid::text,
+      false
+    );
+  end loop;
+
+  return coalesce(new, old);
+end;
+$$;
+
+revoke all on function public.notify_queue_timeline_change() from public, anon, authenticated;
+
+create trigger notify_queue_session_timeline_change
+  after insert or update of ended_at or delete on public.sessions
+  for each row execute function public.notify_queue_timeline_change();
+
+create trigger notify_queue_appointment_timeline_change
+  after insert or update of status, starts_at, ends_at or delete on public.appointments
+  for each row execute function public.notify_queue_timeline_change();
 
 -- 3. Token-scoped day context. Only the token holder can read it, and the
 --    projection never includes sequential IDs, phones, or other customers'
@@ -104,15 +186,15 @@ begin
   from public.consume_public_rate_limit('queue_context:' || v_token_hash, 120, 600, v_now) as rl;
 
   if not coalesce(v_rl_allowed, false) then
-    return null;
+    return jsonb_build_object('ok', false, 'code', 'rate_limited');
   end if;
 
   if p_client_ip_hash is not null then
     select rl.allowed into v_rl_allowed
-    from public.consume_public_rate_limit('queue_context_ip:' || p_client_ip_hash, 60, 600, v_now) as rl;
+    from public.consume_public_rate_limit('queue_context_ip:' || p_client_ip_hash, 300, 600, v_now) as rl;
 
     if not coalesce(v_rl_allowed, false) then
-      return null;
+      return jsonb_build_object('ok', false, 'code', 'rate_limited');
     end if;
   end if;
 
@@ -252,6 +334,7 @@ begin
       ) order by a.starts_at)
       from public.appointments a
       where a.professional_id = v_entry.professional_id
+        and a.status in ('programada', 'confirmada', 'en_curso')
         and a.ends_at > v_day_start
         and a.starts_at < v_day_end
     ), '[]'::jsonb),

@@ -28,6 +28,11 @@ interface QueueState {
 }
 
 const ACTIVE_STATUSES: readonly PredictionQueueStatus[] = ['esperando', 'llamado'];
+const TERMINAL_STATUSES: readonly PredictionQueueStatus[] = [
+  'completado',
+  'ausente',
+  'cancelado',
+];
 
 function formatTime(iso: string | null, timezone: string): string | null {
   if (!iso) {
@@ -81,6 +86,10 @@ export function QueueLiveStatus({
   }, [token]);
 
   useEffect(() => {
+    if (TERMINAL_STATUSES.includes(state.status)) {
+      return;
+    }
+
     const supabase = createSupabaseBrowserClient();
     const channel = supabase
       ?.channel(`queue-entry:${uuid}`)
@@ -91,7 +100,7 @@ export function QueueLiveStatus({
 
     const interval = window.setInterval(() => {
       void refresh();
-    }, 30_000);
+    }, 45_000);
 
     return () => {
       window.clearInterval(interval);
@@ -99,7 +108,7 @@ export function QueueLiveStatus({
         void supabase.removeChannel(channel);
       }
     };
-  }, [refresh, uuid]);
+  }, [refresh, state.status, uuid]);
 
   async function handleLeave() {
     setLeaving(true);
@@ -118,6 +127,46 @@ export function QueueLiveStatus({
   const estimatedStart = formatTime(state.estimatedStartAt, timezone);
 
   if (!isActive) {
+    if (state.status === 'en_curso') {
+      return (
+        <section
+          aria-live="polite"
+          className="space-y-3 rounded-card bg-surface p-5 ring-1 ring-border/25 sm:p-6"
+        >
+          <span className="inline-flex items-center gap-2 rounded-pill bg-status-active px-3 py-1 text-xs font-bold text-status-active-ink">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-status-active-ink" />
+            {copy.queueLiveBadge}
+          </span>
+          <h2 className="text-xl font-bold tracking-tight text-ink">
+            {copy.queueStatusLabels.en_curso}
+          </h2>
+          <p className="text-sm leading-6 text-ink-muted">{copy.queueInProgressHint}</p>
+        </section>
+      );
+    }
+
+    if (state.status === 'completado') {
+      return (
+        <section className="space-y-2 rounded-card bg-surface p-5 ring-1 ring-border/25 sm:p-6">
+          <h2 className="text-xl font-bold tracking-tight text-ink">
+            {copy.queueStatusLabels.completado}
+          </h2>
+          <p className="text-sm leading-6 text-ink-muted">{copy.queueCompletedHint}</p>
+        </section>
+      );
+    }
+
+    if (state.status === 'ausente') {
+      return (
+        <section className="space-y-2 rounded-card bg-surface p-5 ring-1 ring-border/25 sm:p-6">
+          <h2 className="text-xl font-bold tracking-tight text-ink">
+            {copy.queueStatusLabels.ausente}
+          </h2>
+          <p className="text-sm leading-6 text-ink-muted">{copy.queueAbsentHint}</p>
+        </section>
+      );
+    }
+
     return (
       <section className="rounded-card bg-surface p-5 ring-1 ring-border/25 sm:p-6">
         <h2 className="text-xl font-bold tracking-tight text-ink">{copy.queueLeftTitle}</h2>

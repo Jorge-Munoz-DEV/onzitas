@@ -29,7 +29,10 @@ export async function resolveStoredQueueToken(
   }
   return {
     ok: true,
-    active: result.view.status === 'esperando' || result.view.status === 'llamado',
+    active:
+      result.view.status === 'esperando' ||
+      result.view.status === 'llamado' ||
+      result.view.status === 'en_curso',
     businessSlug: result.view.businessSlug,
   };
 }

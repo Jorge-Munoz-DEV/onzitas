@@ -86,6 +86,8 @@ export interface VerticalTodayCopy {
   readonly offsetEarlierAriaLabel: string;
   readonly actionErrorNotice: string;
   readonly lateAppointmentTitle: string;
+  readonly exceedsShiftBadge: string;
+  readonly lateWaitConflictNotice: string;
 }
 
 export interface VerticalQueueCopy {
@@ -331,6 +333,9 @@ export interface VerticalTokenCopy {
   readonly queueLeavingLabel: string;
   readonly queueLeaveError: string;
   readonly queueRefreshError: string;
+  readonly queueInProgressHint: string;
+  readonly queueCompletedHint: string;
+  readonly queueAbsentHint: string;
 }
 
 export interface VerticalTimeOffCopy {

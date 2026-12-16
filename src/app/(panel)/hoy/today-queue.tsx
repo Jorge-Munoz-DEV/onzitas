@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/adapters/supabase/browser';
@@ -67,6 +68,12 @@ export function TodayQueue({
       <section className="rounded-card bg-surface p-6 ring-1 ring-border/25">
         <h2 className="text-lg font-semibold text-ink">{copy.emptyQueueTitle}</h2>
         <p className="mt-1 text-sm text-ink-muted">{copy.emptyQueueHint}</p>
+        <Link
+          href="/perfil"
+          className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+        >
+          {copy.showQrCta}
+        </Link>
       </section>
     );
   }
@@ -120,7 +127,7 @@ export function TodayQueue({
                 ) : null}
                 {entry.exceedsShift ? (
                   <p className="mt-2 inline-flex rounded-pill bg-status-late px-3 py-1 text-xs font-bold text-status-late-ink">
-                    {copy.lateBadge}
+                    {copy.exceedsShiftBadge}
                   </p>
                 ) : null}
                 {entry.status === 'esperando' || entry.status === 'llamado' ? (

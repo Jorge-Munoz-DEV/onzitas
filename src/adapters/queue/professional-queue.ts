@@ -389,7 +389,7 @@ export async function loadProfessionalQueueDay(
       const predicted = predictionById.get(row.id);
       return {
         uuid: row.uuid,
-        position: row.position,
+        position: predicted?.queuePosition ?? row.position,
         status: row.status,
         customerName: customer?.fullName ?? '',
         customerPhone: customer?.phoneE164 ?? '',

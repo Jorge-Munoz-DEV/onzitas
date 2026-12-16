@@ -303,7 +303,7 @@ function computeQueuePrediction(clock: Clock, input: QueuePredictionInput): Comp
       queuePosition: index + 1,
       exactStartMs,
       exactEndMs: exactStartMs + durationMs,
-      exceedsShift: slotStartMs + durationMs > shiftEndMs,
+      exceedsShift: exactStartMs + durationMs > shiftEndMs,
     });
     cursorMs = Math.max(nowMs, slotStartMs + durationMs + offsetMs);
   });

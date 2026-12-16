@@ -35,7 +35,12 @@ export type PublicQueueStatusResult =
   | { readonly ok: true; readonly view: PublicQueueLiveView }
   | {
       readonly ok: false;
-      readonly code: 'invalid_token' | 'not_found' | 'unavailable' | 'upstream_error';
+      readonly code:
+        | 'invalid_token'
+        | 'not_found'
+        | 'rate_limited'
+        | 'unavailable'
+        | 'upstream_error';
     };
 
 export type LeaveQueueResult =
@@ -99,6 +104,14 @@ export async function getPublicQueueStatus(
   }
   if (data === null || data === undefined) {
     return { ok: false, code: 'not_found' };
+  }
+  if (
+    typeof data === 'object' &&
+    !Array.isArray(data) &&
+    (data as { ok?: unknown }).ok === false &&
+    (data as { code?: unknown }).code === 'rate_limited'
+  ) {
+    return { ok: false, code: 'rate_limited' };
   }
 
   const parsed = queueDayContextRpcSchema.safeParse(data);

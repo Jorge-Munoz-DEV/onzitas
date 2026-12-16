@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(21);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -168,6 +168,44 @@ select ok(
   has_function_privilege('anon', 'public.create_public_queue_entry(text, uuid, text, text, boolean, boolean, text)', 'execute')
     and not has_table_privilege('anon', 'public.queue_entries', 'select'),
   'anon can join via RPC but cannot read queue_entries directly'
+);
+
+-- 15-16. Duplicate queue join never mutates customers, and BAJA opt-out stays irrevocable.
+set local role anon;
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Nombre Alterado', '+573002220001', true, false, null) ->> 'code',
+  'already_in_queue',
+  'duplicate join attempt rejects cleanly'
+);
+reset role;
+select is(
+  (select full_name from public.customers where business_id = 988501 and phone_e164 = '+573002220001'),
+  'Cliente Uno',
+  'duplicate join attempt does not overwrite customer full_name'
+);
+
+insert into public.customers (
+  business_id, full_name, phone_e164, whatsapp_opt_in, whatsapp_opted_out_at, data_policy_accepted_at
+) values (
+  988501, 'Cliente Baja', '+573002220099', false, now() - interval '1 day', now() - interval '2 days'
+);
+set local role anon;
+select is(
+  public.create_public_queue_entry('queue-join-test', '99999999-6666-4999-8999-999999999996'::uuid, 'Cliente Baja', '+573002220099', true, true, null) ->> 'ok',
+  'true',
+  'opted-out customer can still join the queue'
+);
+reset role;
+select ok(
+  exists (
+    select 1
+    from public.customers
+    where business_id = 988501
+      and phone_e164 = '+573002220099'
+      and whatsapp_opt_in = false
+      and whatsapp_opted_out_at is not null
+  ),
+  'public queue join never reverts a previous BAJA opt-out'
 );
 
 select * from finish();

@@ -302,6 +302,27 @@ describe('queue prediction (SPEC §9)', () => {
     expect(prediction.entries.map((item) => item.exceedsShift)).toEqual([false, true]);
   });
 
+  it('evaluates exceedsShift after applying manualOffsetMin', () => {
+    // Closing is 18:00 local = 23:00Z. At 22:30Z, a 20-min turn ends 22:50Z (inside shift),
+    // but +15 min offset pushes it to 23:05Z (exceedsShift = true).
+    const pushedOut = predictQueueTimeline(clockAt('2026-12-14T22:30:00.000Z'), {
+      timeZone: BOGOTA,
+      workingHours: fullWeek(),
+      queueEntries: [entry(1, 20, { manualOffsetMin: 15 })],
+    });
+    expect(pushedOut.entries[0]?.exceedsShift).toBe(true);
+
+    // Active session finishes at 22:45Z while now is 22:30Z, so slotStart=22:45Z would end 23:05Z,
+    // but -10 min offset pulls exactStart to 22:35Z -> exactEnd 22:55Z <= 23:00Z (false).
+    const pulledIn = predictQueueTimeline(clockAt('2026-12-14T22:30:00.000Z'), {
+      timeZone: BOGOTA,
+      workingHours: fullWeek(),
+      activeSession: { startedAt: '2026-12-14T22:15:00.000Z', estimatedDurationMin: 30 },
+      queueEntries: [entry(1, 20, { manualOffsetMin: -10 })],
+    });
+    expect(pulledIn.entries[0]?.exceedsShift).toBe(false);
+  });
+
   it('returns no estimates on non-working days', () => {
     const prediction = predictQueueTimeline(clockAt('2026-12-13T15:00:00.000Z'), {
       timeZone: BOGOTA,

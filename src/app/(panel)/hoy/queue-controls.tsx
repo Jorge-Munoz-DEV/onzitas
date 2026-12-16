@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import type { FreedGapView, LateAppointmentView } from '@/adapters/queue/professional-queue';
 import type {
   LateAppointmentAction,
+  ProfessionalQueueErrorCode,
   ProfessionalQueueResult,
   ProfessionalQueueStatusTarget,
 } from '@/core';
@@ -18,8 +19,15 @@ import {
 const BUTTON_BASE =
   'inline-flex min-h-12 min-w-12 items-center justify-center rounded-pill px-4 text-sm font-semibold disabled:opacity-60';
 
+const CONFLICT_ERROR_CODES = new Set<ProfessionalQueueErrorCode>([
+  'slot_taken',
+  'outside_working_hours',
+  'break_conflict',
+  'time_off_conflict',
+]);
+
 /** Runs a queue mutation, refreshes the server data and exposes a shared error flag. */
-function useQueueMutation(errorNotice: string) {
+function useQueueMutation(resolveError: (code: ProfessionalQueueErrorCode) => string) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +40,7 @@ function useQueueMutation(errorNotice: string) {
     startTransition(async () => {
       const result = await task();
       if (!result.ok) {
-        setError(errorNotice);
+        setError(resolveError(result.code));
       }
       router.refresh();
     });
@@ -57,7 +65,7 @@ interface QueueEntryActionsProps {
 
 /** Per-turn controls: call, mark absent (T-026) and +/-5 min offset (T-027). */
 export function QueueEntryActions({ queueUuid, status, copy }: QueueEntryActionsProps) {
-  const { run, isPending, error } = useQueueMutation(copy.actionErrorNotice);
+  const { run, isPending, error } = useQueueMutation(() => copy.actionErrorNotice);
 
   const setStatus = (targetStatus: ProfessionalQueueStatusTarget) =>
     run(() => setQueueStatusAction({ queueUuid, targetStatus }));
@@ -115,7 +123,9 @@ interface LateAppointmentsPanelProps {
 
 /** Appointments past `late_tolerance_min`: wait, move to the queue or mark no-show (T-026). */
 export function LateAppointmentsPanel({ appointments, copy }: LateAppointmentsPanelProps) {
-  const { run, isPending, error } = useQueueMutation(copy.actionErrorNotice);
+  const { run, isPending, error } = useQueueMutation((code) =>
+    CONFLICT_ERROR_CODES.has(code) ? copy.lateWaitConflictNotice : copy.actionErrorNotice,
+  );
 
   if (appointments.length === 0) {
     return null;
@@ -182,7 +192,7 @@ interface FreedGapPromptProps {
 
 /** Suggests calling the first waiting turn that fits the free gap (T-026). */
 export function FreedGapPrompt({ gap, copy }: FreedGapPromptProps) {
-  const { run, isPending, error } = useQueueMutation(copy.actionErrorNotice);
+  const { run, isPending, error } = useQueueMutation(() => copy.actionErrorNotice);
 
   if (!gap) {
     return null;

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(27);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values ('85000000-0000-4000-8000-000000000005', 'authenticated', 'authenticated', 'queue-live-owner@test.local', '', now(), now(), now());
@@ -87,6 +87,16 @@ insert into public.queue_entry_services (
 ) values
   (947001, 977001, 'Servicio Queue Live', 30000, 30),
   (947002, 977001, 'Servicio Queue Live', 30000, 30);
+
+-- Cancelled appointment today must be excluded from get_queue_day_context.
+insert into public.appointments (
+  id, business_id, professional_id, customer_id, starts_at, ends_at,
+  total_price_cop, total_duration_min, status, origin
+) overriding system value values (
+  947099, 987001, 997001, 967002,
+  now() + interval '30 minutes', now() + interval '60 minutes',
+  30000, 30, 'cancelada', 'manual'
+);
 
 -- A single-service completed session feeds the moving average without
 -- exposing its sequential id through the public projection.
@@ -274,7 +284,39 @@ select ok(
   'historical mean is null when fewer than 3 valid samples exist'
 );
 
--- Token bucket exhausted: the context resolves to null.
+select is(
+  public.get_queue_day_context('11111111111111111111111111111111') -> 'code',
+  null,
+  'active token context resolves without rate limit error'
+);
+
+-- Cancelled appointment never appears in public queue context.
+select is(
+  jsonb_array_length(public.get_queue_day_context('11111111111111111111111111111111') -> 'appointments'),
+  0,
+  'cancelled appointments are filtered out of queue day context'
+);
+
+-- Leaving turn 1 fans out a queue_changed signal to waiting peer turn 2 without PII or turn 1 UUID.
+select ok(
+  public.leave_queue('11111111111111111111111111111111')
+);
+reset role;
+select ok(
+  exists (
+    select 1
+    from realtime.messages m
+    where m.topic = 'queue-entry:44444444-6666-4555-8555-555555555552'
+      and m.event = 'queue_updated'
+      and m.payload ->> 'reason' = 'queue_changed'
+      and m.payload::text not like '%44444444-5555-4555-8555-555555555551%'
+      and m.payload::text not like '%Cliente Uno%'
+      and m.payload::text not like '%+573001110001%'
+  ),
+  'updating turn 1 notifies active peer turn 2 on its own topic without PII'
+);
+
+-- Token bucket exhausted: the context resolves to rate_limited.
 reset role;
 insert into public.public_rate_limits (bucket_key, window_started_at, hit_count, expires_at)
 values (
@@ -288,17 +330,17 @@ on conflict (bucket_key) do update
 set local role anon;
 
 select is(
-  public.get_queue_day_context('11111111111111111111111111111111'),
-  null,
-  'exhausted token context bucket returns null'
+  public.get_queue_day_context('11111111111111111111111111111111') ->> 'code',
+  'rate_limited',
+  'exhausted token context bucket returns rate_limited'
 );
 
--- IP bucket exhausted: null with that IP digest, normal without it.
+-- IP bucket exhausted: rate_limited with that IP digest, normal without it.
 reset role;
 delete from public.public_rate_limits
 where bucket_key = 'queue_context:' || encode(extensions.digest('11111111111111111111111111111111', 'sha256'), 'hex');
 insert into public.public_rate_limits (bucket_key, window_started_at, hit_count, expires_at)
-values ('queue_context_ip:' || repeat('a', 64), now(), 60, now() + interval '600 seconds')
+values ('queue_context_ip:' || repeat('a', 64), now(), 300, now() + interval '600 seconds')
 on conflict (bucket_key) do update
   set window_started_at = excluded.window_started_at,
       hit_count = excluded.hit_count,
@@ -306,13 +348,13 @@ on conflict (bucket_key) do update
 set local role anon;
 
 select is(
-  public.get_queue_day_context('11111111111111111111111111111111', repeat('a', 64)),
-  null,
-  'exhausted IP context bucket returns null'
+  public.get_queue_day_context('11111111111111111111111111111111', repeat('a', 64)) ->> 'code',
+  'rate_limited',
+  'exhausted IP context bucket returns rate_limited'
 );
 
 select is(
-  public.get_queue_day_context('11111111111111111111111111111111') ->> 'type',
+  public.get_queue_day_context('22222222222222222222222222222222') ->> 'type',
   'queue',
   'under the token limit and without IP digest the context resolves normally'
 );

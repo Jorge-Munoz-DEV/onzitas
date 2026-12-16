@@ -182,9 +182,9 @@ on conflict (bucket_key) do update
 set local role anon;
 
 select is(
-  public.get_queue_day_context(repeat('3', 32)),
-  null,
-  'exhausted token context bucket returns null'
+  public.get_queue_day_context(repeat('3', 32)) ->> 'code',
+  'rate_limited',
+  'exhausted token context bucket returns rate_limited'
 );
 
 -- 14-15. IP context bucket exhausted, then normal without IP digest.
@@ -192,7 +192,7 @@ reset role;
 delete from public.public_rate_limits
 where bucket_key = 'queue_context:' || encode(extensions.digest(repeat('3', 32), 'sha256'), 'hex');
 insert into public.public_rate_limits (bucket_key, window_started_at, hit_count, expires_at)
-values ('queue_context_ip:' || repeat('b', 64), now(), 60, now() + interval '600 seconds')
+values ('queue_context_ip:' || repeat('b', 64), now(), 300, now() + interval '600 seconds')
 on conflict (bucket_key) do update
   set window_started_at = excluded.window_started_at,
       hit_count = excluded.hit_count,
@@ -200,9 +200,9 @@ on conflict (bucket_key) do update
 set local role anon;
 
 select is(
-  public.get_queue_day_context(repeat('3', 32), repeat('b', 64)),
-  null,
-  'exhausted IP context bucket returns null'
+  public.get_queue_day_context(repeat('3', 32), repeat('b', 64)) ->> 'code',
+  'rate_limited',
+  'exhausted IP context bucket returns rate_limited'
 );
 select is(
   public.get_queue_day_context(repeat('3', 32)) ->> 'type',

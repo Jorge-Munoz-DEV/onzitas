@@ -38,6 +38,17 @@ describe('mapProfessionalQueueRpcResponse', () => {
       ok: false,
       code: 'already_in_queue',
     });
+    for (const conflictCode of [
+      'slot_taken',
+      'outside_working_hours',
+      'break_conflict',
+      'time_off_conflict',
+    ] as const) {
+      expect(mapProfessionalQueueRpcResponse({ ok: false, code: conflictCode })).toEqual({
+        ok: false,
+        code: conflictCode,
+      });
+    }
     expect(mapProfessionalQueueRpcResponse({ ok: false, code: 'select * from x' })).toEqual({
       ok: false,
       code: 'upstream_error',

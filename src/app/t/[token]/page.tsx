@@ -92,6 +92,36 @@ export default async function AppointmentTokenPage({
       clientIp,
     });
     if (!queueResult.ok) {
+      if (queueResult.code === 'not_found' || queueResult.code === 'invalid_token') {
+        notFound();
+      }
+      if (queueResult.code === 'rate_limited') {
+        return (
+          <main
+            data-vertical={vertical.manifest.key}
+            style={cssVariables}
+            className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-10 text-ink"
+          >
+            <div className="w-full max-w-[480px] space-y-4 rounded-card bg-surface p-7 ring-1 ring-border/25">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+                {vertical.copy.token.eyebrow}
+              </p>
+              <h1 className="text-2xl font-bold tracking-tight text-ink">
+                {view.businessName}
+              </h1>
+              <p className="text-sm leading-6 text-ink-muted">
+                {vertical.copy.token.queueRefreshError}
+              </p>
+              <Link
+                href={`/${view.businessSlug}`}
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground"
+              >
+                {vertical.copy.token.backToBusinessCta}
+              </Link>
+            </div>
+          </main>
+        );
+      }
       throw new Error('No pudimos cargar tu turno en la fila.');
     }
     const queueView = queueResult.view;

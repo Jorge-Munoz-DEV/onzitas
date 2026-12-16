@@ -441,6 +441,7 @@ begin
       ) order by a.starts_at)
       from public.appointments a
       where a.professional_id = target_professional_id
+        and a.status in ('programada', 'confirmada', 'en_curso')
         and a.ends_at > day_start_at
         and a.starts_at < day_end_at
     ), '[]'::jsonb),
@@ -893,6 +894,28 @@ begin
   end if;
 
   begin
+    perform pg_advisory_xact_lock(
+      hashtextextended(
+        'queue:' || v_professional_id::text || ':' || v_local_date::text,
+        0
+      )
+    );
+
+    select qe.id
+      into v_existing_queue_id
+    from public.queue_entries qe
+    join public.customers c on c.id = qe.customer_id
+    where qe.professional_id = v_professional_id
+      and c.business_id = v_business_id
+      and c.phone_e164 = p_phone_e164
+      and qe.queue_date = v_local_date
+      and qe.status in ('esperando', 'llamado', 'en_curso')
+    limit 1;
+
+    if v_existing_queue_id is not null then
+      return jsonb_build_object('ok', false, 'code', 'already_in_queue');
+    end if;
+
     insert into public.customers (
       business_id,
       full_name,
@@ -915,43 +938,17 @@ begin
       set full_name = excluded.full_name,
           data_policy_accepted_at = v_now,
           whatsapp_opt_in = case
+            when public.customers.whatsapp_opted_out_at is not null then false
             when p_whatsapp_opt_in then true
             else public.customers.whatsapp_opt_in
           end,
           whatsapp_opt_in_at = case
-            when p_whatsapp_opt_in then
-              case
-                when public.customers.whatsapp_opt_in and public.customers.whatsapp_opted_out_at is null
-                  then coalesce(public.customers.whatsapp_opt_in_at, v_now)
-                else v_now
-              end
+            when public.customers.whatsapp_opted_out_at is not null then public.customers.whatsapp_opt_in_at
+            when p_whatsapp_opt_in then coalesce(public.customers.whatsapp_opt_in_at, v_now)
             else public.customers.whatsapp_opt_in_at
           end,
-          whatsapp_opted_out_at = case
-            when p_whatsapp_opt_in then null
-            else public.customers.whatsapp_opted_out_at
-          end
+          whatsapp_opted_out_at = public.customers.whatsapp_opted_out_at
     returning id into v_customer_id;
-
-    select qe.id
-      into v_existing_queue_id
-    from public.queue_entries qe
-    where qe.professional_id = v_professional_id
-      and qe.customer_id = v_customer_id
-      and qe.queue_date = v_local_date
-      and qe.status in ('esperando', 'llamado', 'en_curso')
-    limit 1;
-
-    if v_existing_queue_id is not null then
-      return jsonb_build_object('ok', false, 'code', 'already_in_queue');
-    end if;
-
-    perform pg_advisory_xact_lock(
-      hashtextextended(
-        'queue:' || v_professional_id::text || ':' || v_local_date::text,
-        0
-      )
-    );
 
     select coalesce(max(qe.position), 0) + 1
       into v_position
@@ -1038,45 +1035,7 @@ grant execute on function public.create_public_queue_entry(
   text, uuid, text, text, boolean, boolean, text
 ) to anon, authenticated;
 
--- 5. Token-scoped Realtime broadcast only: the day-wide topic had no consumer
---    and SPEC §6 requires subscriptions to stay scoped to the entry.
-create or replace function public.notify_queue_entry_change()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_entry public.queue_entries%rowtype;
-  v_payload jsonb;
-begin
-  if tg_op = 'DELETE' then
-    v_entry := old;
-  else
-    v_entry := new;
-  end if;
-
-  v_payload := jsonb_build_object(
-    'uuid', v_entry.uuid,
-    'position', v_entry.position,
-    'status', v_entry.status,
-    'estimated_start_at', v_entry.estimated_start_at
-  );
-
-  perform realtime.send(
-    v_payload,
-    'queue_updated',
-    'queue-entry:' || v_entry.uuid::text,
-    false
-  );
-
-  return coalesce(new, old);
-end;
-$$;
-
-revoke all on function public.notify_queue_entry_change() from public, anon, authenticated;
-
--- 6. Booking RPC now checks conflicts against the prediction-aligned queue projection.
+-- 5. Booking RPC now checks conflicts against the prediction-aligned queue projection.
 create or replace function public.create_public_appointment(
   p_slug text,
   p_service_uuids uuid[],

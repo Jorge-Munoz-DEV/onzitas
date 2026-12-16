@@ -89,6 +89,8 @@ export const copy: VerticalCopyDictionary = {
     offsetEarlierAriaLabel: 'Adelantar 5 minutos',
     actionErrorNotice: 'No pudimos aplicar el cambio. Inténtalo de nuevo.',
     lateAppointmentTitle: 'Citas con retraso',
+    exceedsShiftBadge: 'Al cierre',
+    lateWaitConflictNotice: 'No se pudo mover la cita porque choca con otro bloque o el cierre de jornada. Pásala a la fila o márcala como no asistió.',
   },
   queue: {
     publicTitle: 'Entrar a la fila de hoy',
@@ -272,6 +274,9 @@ export const copy: VerticalCopyDictionary = {
     queueLeavingLabel: 'Saliendo…',
     queueLeaveError: 'No pudimos sacarte de la fila. Inténtalo de nuevo.',
     queueRefreshError: 'No pudimos actualizar tu puesto. Seguiremos intentando.',
+    queueInProgressHint: 'Ya estás siendo atendido en la silla. Cuando termines podrás cerrar tu turno.',
+    queueCompletedHint: 'Tu turno ya fue atendido. ¡Gracias por visitarnos!',
+    queueAbsentHint: 'Tu turno quedó marcado como ausente. Si llegaste tarde, vuelve a entrar a la fila.',
   },
   profile: {
     description: 'Actualiza la información que tus clientes ven en tu página pública.',
