@@ -10,6 +10,12 @@ export const finishSessionInputSchema = z.object({
   sessionUuid: z.string().trim().uuid(),
 });
 
+export const setSessionExtraInputSchema = z.object({
+  sessionUuid: z.string().trim().uuid(),
+  serviceUuid: z.string().trim().uuid(),
+  included: z.boolean(),
+});
+
 export const activeSessionDetailRowSchema = z
   .object({
     id: z.number().int().positive(),
@@ -29,10 +35,23 @@ export const activeSessionCustomerRowSchema = z.object({
 export const activeSessionItemRowsSchema = z.array(
   z.object({
     id: z.number().int().positive(),
+    service_id: z.number().int().positive().nullable(),
     service_name_snapshot: z.string().min(1),
     unit_price_cop: z.number().int().nonnegative(),
     planned_duration_min: z.number().int().positive(),
     quantity: z.number().int().positive(),
     is_extra: z.boolean(),
+  }),
+);
+
+export const activeSessionServiceRowsSchema = z.array(
+  z.object({
+    id: z.number().int().positive(),
+    uuid: z.string().uuid(),
+    name: z.string().min(1),
+    price_cop: z.number().int().nonnegative(),
+    duration_min: z.number().int().positive(),
+    is_active: z.boolean(),
+    sort_order: z.number().int(),
   }),
 );

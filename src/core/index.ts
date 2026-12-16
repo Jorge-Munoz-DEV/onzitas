@@ -289,3 +289,16 @@ export {
   type SessionSourceType,
   type SessionStartResult,
 } from './session/session-lifecycle';
+
+export {
+  applyOptimisticExtraToggle,
+  buildSessionExtraOptions,
+  computeSessionSubtotalCop,
+  mapSetSessionExtraRpcResponse,
+  SESSION_EXTRA_ERROR_CODES,
+  type SessionCatalogService,
+  type SessionExtraErrorCode,
+  type SessionExtraOption,
+  type SessionLineItem,
+  type SetSessionExtraResult,
+} from './session/session-extras';

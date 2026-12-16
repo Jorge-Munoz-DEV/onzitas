@@ -146,6 +146,7 @@ export const copy: VerticalCopyDictionary = {
     emptySessionHint: 'Inicia el siguiente turno desde Hoy para activar el cronómetro.',
     backToTodayCta: 'Volver a Hoy',
     plannedServicesTitle: 'Servicios incluidos',
+    extraBadge: 'Complementario',
     sessionAlreadyActiveError: 'Ya hay una atención en curso. Finalízala antes de iniciar otra.',
     actionErrorNotice: 'No fue posible actualizar la atención. Inténtalo de nuevo.',
     receiptTitle: 'Cierre y registro de pago',

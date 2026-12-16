@@ -2,27 +2,31 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  buildSessionExtraOptions,
+  computeSessionSubtotalCop,
   mapFinishSessionRpcResponse,
+  mapSetSessionExtraRpcResponse,
   mapStartSessionRpcResponse,
+  type SessionCatalogService,
+  type SessionExtraOption,
   type SessionFinishResult,
+  type SessionLineItem,
   type SessionSourceType,
   type SessionStartResult,
+  type SetSessionExtraResult,
 } from '@/core';
 import {
   activeSessionCustomerRowSchema,
   activeSessionDetailRowSchema,
   activeSessionItemRowsSchema,
+  activeSessionServiceRowsSchema,
   finishSessionInputSchema,
+  setSessionExtraInputSchema,
   startSessionInputSchema,
 } from './session-schema';
 
-export interface ActiveSessionItemView {
+export interface ActiveSessionItemView extends SessionLineItem {
   readonly index: number;
-  readonly serviceName: string;
-  readonly unitPriceCop: number;
-  readonly plannedDurationMin: number;
-  readonly quantity: number;
-  readonly isExtra: boolean;
 }
 
 export interface ActiveProfessionalSessionView {
@@ -32,6 +36,7 @@ export interface ActiveProfessionalSessionView {
   readonly sourceType: SessionSourceType;
   readonly customerName: string;
   readonly items: readonly ActiveSessionItemView[];
+  readonly extraOptions: readonly SessionExtraOption[];
   readonly subtotalCop: number;
 }
 
@@ -58,7 +63,7 @@ export async function loadActiveProfessionalSession(
     return null;
   }
 
-  const [customerRes, itemsRes] = await Promise.all([
+  const [customerRes, itemsRes, servicesRes] = await Promise.all([
     supabase
       .from('customers')
       .select('full_name')
@@ -67,8 +72,17 @@ export async function loadActiveProfessionalSession(
       .single(),
     supabase
       .from('session_items')
-      .select('id, service_name_snapshot, unit_price_cop, planned_duration_min, quantity, is_extra')
+      .select(
+        'id, service_id, service_name_snapshot, unit_price_cop, planned_duration_min, quantity, is_extra',
+      )
       .eq('session_id', session.id)
+      .order('id', { ascending: true }),
+    supabase
+      .from('services')
+      .select('id, uuid, name, price_cop, duration_min, is_active, sort_order')
+      .eq('business_id', tenant.businessId)
+      .eq('professional_id', tenant.professionalId)
+      .order('sort_order', { ascending: true })
       .order('id', { ascending: true }),
   ]);
 
@@ -78,12 +92,30 @@ export async function loadActiveProfessionalSession(
   const parsedItems = itemsRes.error
     ? null
     : activeSessionItemRowsSchema.safeParse(itemsRes.data);
-  if (!parsedCustomer?.success || !parsedItems?.success) {
+  const parsedServices = servicesRes.error
+    ? null
+    : activeSessionServiceRowsSchema.safeParse(servicesRes.data);
+  if (!parsedCustomer?.success || !parsedItems?.success || !parsedServices?.success) {
     throw new Error('No se pudo cargar el detalle de la sesión en curso.');
+  }
+
+  const serviceUuidById = new Map<number, string>();
+  const catalogServices: SessionCatalogService[] = [];
+  for (const row of parsedServices.data) {
+    serviceUuidById.set(row.id, row.uuid);
+    catalogServices.push({
+      uuid: row.uuid,
+      name: row.name,
+      priceCop: row.price_cop,
+      durationMin: row.duration_min,
+      isActive: row.is_active,
+      sortOrder: row.sort_order,
+    });
   }
 
   const items: ActiveSessionItemView[] = parsedItems.data.map((item, index) => ({
     index,
+    serviceUuid: item.service_id !== null ? (serviceUuidById.get(item.service_id) ?? null) : null,
     serviceName: item.service_name_snapshot,
     unitPriceCop: item.unit_price_cop,
     plannedDurationMin: item.planned_duration_min,
@@ -91,7 +123,8 @@ export async function loadActiveProfessionalSession(
     isExtra: item.is_extra,
   }));
 
-  const subtotalCop = items.reduce((sum, item) => sum + item.unitPriceCop * item.quantity, 0);
+  const extraOptions = buildSessionExtraOptions(catalogServices, items);
+  const subtotalCop = computeSessionSubtotalCop(items);
 
   return {
     uuid: session.uuid,
@@ -100,6 +133,7 @@ export async function loadActiveProfessionalSession(
     sourceType: session.appointment_id !== null ? 'appointment' : 'queue_entry',
     customerName: parsedCustomer.data.full_name,
     items,
+    extraOptions,
     subtotalCop,
   };
 }
@@ -138,6 +172,27 @@ export async function submitFinishSession(
   });
 
   return mapFinishSessionRpcResponse(
+    data,
+    error ? { code: error.code ?? null, message: error.message } : null,
+  );
+}
+
+export async function submitSetSessionExtra(
+  supabase: SupabaseClient,
+  rawInput: unknown,
+): Promise<SetSessionExtraResult> {
+  const parsed = setSessionExtraInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, code: 'invalid_input' };
+  }
+
+  const { data, error } = await supabase.rpc('set_professional_session_extra', {
+    p_session_uuid: parsed.data.sessionUuid,
+    p_service_uuid: parsed.data.serviceUuid,
+    p_included: parsed.data.included,
+  });
+
+  return mapSetSessionExtraRpcResponse(
     data,
     error ? { code: error.code ?? null, message: error.message } : null,
   );

@@ -1,12 +1,19 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { SystemClock } from '@/adapters/clock/system-clock';
 import type { ActiveProfessionalSessionView } from '@/adapters/session/professional-session';
-import { computeSessionTimer, type SessionTimerSnapshot } from '@/core';
+import {
+  applyOptimisticExtraToggle,
+  computeSessionSubtotalCop,
+  computeSessionTimer,
+  type SessionExtraOption,
+  type SessionLineItem,
+  type SessionTimerSnapshot,
+} from '@/core';
 import type { VerticalActiveSessionCopy } from '@/verticals/types';
-import { finishSessionAction } from '../../_lib/session-actions';
+import { finishSessionAction, setSessionExtraAction } from '../../_lib/session-actions';
 
 interface ActiveSessionTimerProps {
   readonly session: ActiveProfessionalSessionView;
@@ -27,8 +34,17 @@ export function ActiveSessionTimer({
 }: ActiveSessionTimerProps) {
   const router = useRouter();
   const [snapshot, setSnapshot] = useState<SessionTimerSnapshot>(initialSnapshot);
+  const [items, setItems] = useState<readonly SessionLineItem[]>(session.items);
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const inFlightExtrasRef = useRef(0);
+  const mutationQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    if (inFlightExtrasRef.current === 0) {
+      setItems(session.items);
+    }
+  }, [session.items]);
 
   useEffect(() => {
     const clock = new SystemClock();
@@ -54,12 +70,49 @@ export function ActiveSessionTimer({
     };
   }, [session.startedAt, session.targetDurationMin]);
 
+  const extraOptions: readonly SessionExtraOption[] = session.extraOptions.map((option) => ({
+    ...option,
+    isSelected: items.some(
+      (item) => item.isExtra && item.serviceUuid === option.serviceUuid,
+    ),
+  }));
+
+  const subtotalCop = computeSessionSubtotalCop(items);
+
+  function handleToggleExtra(option: SessionExtraOption) {
+    if (isPending) {
+      return;
+    }
+
+    const nextIncluded = !option.isSelected;
+    setErrorMessage(null);
+    setItems((current) => applyOptimisticExtraToggle(current, option, nextIncluded));
+
+    inFlightExtrasRef.current += 1;
+    mutationQueueRef.current = mutationQueueRef.current
+      .then(async () => {
+        const result = await setSessionExtraAction({
+          sessionUuid: session.uuid,
+          serviceUuid: option.serviceUuid,
+          included: nextIncluded,
+        });
+        if (!result.ok) {
+          setErrorMessage(copy.actionErrorNotice);
+          router.refresh();
+        }
+      })
+      .finally(() => {
+        inFlightExtrasRef.current = Math.max(0, inFlightExtrasRef.current - 1);
+      });
+  }
+
   function handleFinish() {
     if (isPending) {
       return;
     }
     setErrorMessage(null);
     startTransition(async () => {
+      await mutationQueueRef.current;
       const result = await finishSessionAction({ sessionUuid: session.uuid });
       if (!result.ok) {
         setErrorMessage(copy.actionErrorNotice);
@@ -98,15 +151,48 @@ export function ActiveSessionTimer({
         </div>
 
         <div className="mt-5">
+          <h2 className="text-sm font-semibold text-ink">{copy.extrasTitle}</h2>
+          {extraOptions.length === 0 ? (
+            <p className="mt-2 rounded-2xl bg-canvas p-4 text-sm text-ink-muted ring-1 ring-border/20">
+              {copy.emptyExtrasHint}
+            </p>
+          ) : (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {extraOptions.map((option) => (
+                <button
+                  key={option.serviceUuid}
+                  type="button"
+                  aria-pressed={option.isSelected}
+                  disabled={isPending}
+                  onClick={() => handleToggleExtra(option)}
+                  className={`inline-flex min-h-12 items-center rounded-pill px-4 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60 ${
+                    option.isSelected
+                      ? 'bg-accent text-accent-foreground'
+                      : 'bg-surface-muted text-ink ring-1 ring-border/30'
+                  }`}
+                >
+                  {option.isSelected ? '✓' : '+'} {option.name} · {formatCop(option.priceCop)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5">
           <h2 className="text-sm font-semibold text-ink">{copy.plannedServicesTitle}</h2>
           <ul className="mt-2 divide-y divide-border/15">
-            {session.items.map((item) => (
+            {items.map((item, index) => (
               <li
-                key={`${item.index}-${item.serviceName}`}
+                key={`${item.serviceUuid ?? 'custom'}-${item.isExtra ? 'extra' : 'base'}-${index}`}
                 className="flex items-baseline justify-between gap-3 py-2 text-sm"
               >
                 <span className="font-medium text-ink">
                   {item.serviceName}
+                  {item.isExtra ? (
+                    <span className="ml-1.5 inline-block rounded-pill bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
+                      {copy.extraBadge}
+                    </span>
+                  ) : null}
                   <span className="ml-1.5 text-xs text-ink-muted">
                     {item.plannedDurationMin} {minutesShortUnit}
                   </span>
@@ -121,8 +207,11 @@ export function ActiveSessionTimer({
 
         <div className="mt-4 flex items-baseline justify-between border-t border-border/20 pt-4">
           <span className="text-sm font-medium text-ink-muted">{copy.subtotalLabel}</span>
-          <span className="text-3xl font-extrabold text-ink">
-            {formatCop(session.subtotalCop)}
+          <span
+            data-testid="session-subtotal-display"
+            className="text-3xl font-extrabold text-ink"
+          >
+            {formatCop(subtotalCop)}
           </span>
         </div>
 
