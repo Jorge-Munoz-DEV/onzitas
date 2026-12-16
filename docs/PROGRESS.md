@@ -1,17 +1,17 @@
 # PROGRESS — OnZitas
 
 ## Estado actual
-- **Fase:** 3 completada y auditada en rama `fase-3-cola` (revisión ciega atendida al 100 %; lista para `db push --remote` y merge a `main`)
+- **Fase:** 4 iniciada en rama `fase-4-atencion` (Fase 3 completada, auditada, desplegada en Supabase remoto y fusionada a `main` el 2026-12-16)
 - **Última tarea terminada:** `T-027` (cierre completo de Fase 3 + resolución de revisión ciega independiente)
-- **Tarea en curso:** cierre remoto de Fase 3 (`supabase db push --remote` + merge `--ff-only` a `main`) y apertura de `fase-4-atencion`; siguiente `T-028` `[d]` (Fase 4: sesiones).
-- **Rama actual:** `fase-3-cola` (creada desde `main` en `e2ee1dd`)
+- **Tarea en curso:** `T-028` `[d]` (Fase 4: inicio y fin de sesión con cronómetro resiliente)
+- **Rama actual:** `fase-4-atencion` (creada desde `main`)
 - **Último commit de tarea:** `T-027: resolución de revisión ciega de Fase 3` (ver `git log`).
-- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4) completó el endurecimiento (`D-025`), ejecutó la revisión ciega independiente de Fase 3 (0 Críticos, 3 Altos, 3 Medios, 2 Bajos) y resolvió el 100 % de los hallazgos (`D-026`) con verificación completa en verde (`verify:arch`, `lint`, `typecheck`, 197 unitarias en 39 archivos, 277 pgTAP en 16 archivos, 7 integración, `next build` y 2 E2E de cola).
-- **Remoto:** Supabase `uvhhsxqcvwztpkwurnak` con las 14 migraciones aplicadas hasta `20261213003000_professional_appointment_lifecycle.sql` (`supabase migration list --remote` sin pendientes, verificado el 2026-12-15). `main` en `origin` apunta a `e2ee1dd` y Vercel sirve esa versión (`/api/health` → 200 `ok:true`).
+- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4) completó el endurecimiento (`D-025`), atendió al 100 % la revisión ciega independiente de Fase 3 (`D-026`), aplicó las 4 migraciones locales (`20261215000000`–`20261216000000`) en Supabase remoto (`18/18` sincronizadas), fusionó `fase-3-cola` a `main` por fast-forward y abrió `fase-4-atencion`.
+- **Remoto:** Supabase `uvhhsxqcvwztpkwurnak` con las 18 migraciones aplicadas hasta `20261216000000_public_queue_hardening.sql` (`supabase migration list --remote` sin pendientes, verificado el 2026-12-16). Vercel sirve `main` (`/api/health` → 200 `ok:true`).
 
 ## Siguiente paso exacto
-1. **Cierre de Fase 3:** revisión ciega independiente completada y resuelta al 100 % (`D-026`). Falta aplicar las 4 migraciones locales (`20261215000000`, `20261215001000`, `20261215002000`, `20261216000000`) en Supabase remoto con `supabase db push --remote`, fusionar `fase-3-cola` a `main`, verificar producción y abrir `fase-4-atencion` con `T-028` `[d]`.
-2. **Migraciones locales pendientes de remoto:** `20261215000000_queue_live_status.sql`, `20261215001000_public_queue_join.sql`, `20261215002000_professional_queue_controls.sql` y `20261216000000_public_queue_hardening.sql`; `supabase db push --remote` al cerrar la fase.
+1. **Inicio de Fase 4:** diseñar e implementar `T-028` `[d]` (inicio y fin de sesión en `sessions` desde cita o cola con cronómetro de 45 min basado en `started_at` y máximo 1 sesión activa por profesional) en la rama `fase-4-atencion`.
+2. **Migraciones locales pendientes de remoto:** ninguna (`18/18` aplicadas en `uvhhsxqcvwztpkwurnak` el 2026-12-16).
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-023-E2E-LIVE` (cierra en `T-040`):** ya existe `/{slug}/cola` para crear turnos y la suscripción Realtime de `/t/{token}`; falta automatizar con Playwright la actualización en vivo entre dos clientes (canal verificado con pgTAP y pruebas unitarias).
@@ -30,7 +30,7 @@
   - E2E móvil de Fase 2 (regresión): `pnpm run test:e2e e2e/agenda-daily.spec.ts e2e/public-booking.spec.ts e2e/schedule.spec.ts`
 
 ## Bloqueos y tareas saltadas
-- **Sin bloqueos de credenciales:** las 3 migraciones de Fase 2 (`20261213001000`, `20261213002000`, `20261213003000`) se aplicaron en Supabase remoto el 2026-12-15 y la lista remota quedó sincronizada. Las migraciones de Fase 3 (`20261215000000`–`20261216000000`) corren en local y se suben al remoto al cerrar la fase.
+- **Sin bloqueos de credenciales:** las 4 migraciones de Fase 3 (`20261215000000`, `20261215001000`, `20261215002000`, `20261216000000`) se aplicaron en Supabase remoto el 2026-12-16 (`18/18` sincronizadas).
 
 ## Cuota (registro por sesión)
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -55,6 +55,7 @@
 - `2026-12-15` — OpenCode (DeepSeek V4.1 Flash Free) — Verificación completa de `T-022` (`ff9ff12`) con `supabase start` + `pnpm verify` en verde (159 unitarias, 180 pgTAP, 7 integración y build).
 - `2026-12-15` — OpenCode (DeepSeek V4.1 Flash Free) — `T-023` completada: migración `20261215000000_queue_live_status.sql` (`queue_entries` en `supabase_realtime`, trigger `realtime.send` con payload saneado por `uuid` y RPC `get_queue_day_context` solo con `service_uuid`), adaptadores `src/adapters/queue/` (`professional-queue`, `public-queue`, esquemas Zod), cola del día en `Hoy` con suscripción autenticada y `router.refresh()`, `/t/{token}` con posición/hora en vivo, sondeo de respaldo y "Salirme de la cola"; `D-023` registrada, `DT-023-E2E-LIVE` abierta y `pnpm verify` completo en verde (163 unitarias, 195 pgTAP en 13 archivos, 7 integración y build).
 - `2026-12-16` — OpenCode (DeepSeek V4.1 Flash Free) — Cierre de `T-026`/`T-027`: `pnpm verify` completo en verde (184 unitarias, 231 pgTAP en 15 archivos, 7 integración y build), E2E `e2e/queue-controls.spec.ts` en verde y `supabase db reset` para dejar la base local limpia; deudas de `T-024` movidas a resueltas en `docs/DEUDAS_TECNICAS.md`.
+- `2026-12-16` — Antigravity (Gemini 4) — Cierre remoto de Fase 3 y apertura de Fase 4: `supabase db push --remote --yes` aplicó las 4 migraciones (`20261215000000`–`20261216000000`) en `uvhhsxqcvwztpkwurnak` (`18/18` sincronizadas), `fase-3-cola` fusionada por fast-forward a `main`, publicada en `origin`, `/api/health` 200 `ok:true`, y abierta rama `fase-4-atencion`.
 - `2026-12-16` — Antigravity (Gemini 4) — Revisión ciega independiente de Fase 3 (0 Críticos, 3 Altos, 3 Medios, 2 Bajos) atendida al 100 % (`D-026`): fan-out Realtime sin PII por `queue-entry:<uuid>` en cola/sesiones/citas, protección de `customers` y `BAJA` antes de `already_in_queue`, `queue_context_ip` 300/600s con manejo no-500 en `/t/{token}`, parada de polling en terminales, vistas por estado (`en_curso`/`completado`/`ausente`), `exceedsShift` con `manualOffsetMin`, conflictos mapeados en `Esperar (+10 min)`, posición activa 1-based y CTA QR en `Hoy`, citas filtradas en contextos públicos y `en_curso` en `resolveStoredQueueToken`. Verificación en verde: 197 unitarias (39 archivos), 277 pgTAP (16 archivos), 7 integración, `next build` y 2 E2E de cola.
 - `2026-12-16` — Antigravity (Gemini 4) — Endurecimiento y alineación de contratos de Fase 3 (`D-025`): rate limit con digests SHA-256 en `get_queue_day_context`/`leave_queue`, `business_closed` por horario y `time_off` en `create_public_queue_entry`, bloqueo compartido `pg_advisory_xact_lock` entre reservas y cola, propagación de `late_tolerance_min` e `historical_mean_min` en SQL y TS (`public-queue`, `public-live-status`, `public-booking`, `professional-queue`) excluyendo `quantity > 1`, y validación completa en verde (195 unitarias en 39 archivos, 268 pgTAP en 16 archivos, 7 integración, build y 2 E2E de cola).
 
