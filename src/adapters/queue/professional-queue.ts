@@ -11,14 +11,17 @@ import {
   MIN_HISTORY_SAMPLES,
   MOVING_AVERAGE_WINDOW,
   predictQueueTimeline,
+  selectNextTurnForToday,
   suggestFreedGapEntry,
   type Clock,
+  type NextTurnCandidate,
   type PredictionActiveSession,
   type PredictionQueueStatus,
   type WorkingHoursDay,
 } from '@/core';
 import {
   activeSessionRowSchema,
+  appointmentServiceNameRowsSchema,
   panelQueueAppointmentRowsSchema,
   professionalServiceHistoryRowsSchema,
   queueBusinessToleranceSchema,
@@ -61,11 +64,20 @@ export interface FreedGapView {
   readonly gapEndAt: string;
 }
 
+export interface ActiveSessionBannerView {
+  readonly uuid: string;
+  readonly startedAt: string;
+  readonly targetDurationMin: number;
+  readonly customerName: string;
+}
+
 export interface LoadedQueueDay {
   readonly nowIso: string;
   readonly todayDate: string;
   readonly timeZone: string;
   readonly workingToday: boolean;
+  readonly activeSession: ActiveSessionBannerView | null;
+  readonly nextTurn: NextTurnCandidate | null;
   readonly entries: readonly QueueDayEntryView[];
   readonly lateAppointments: readonly LateAppointmentView[];
   readonly freedGap: FreedGapView | null;
@@ -172,7 +184,7 @@ export async function loadProfessionalQueueDay(
         .order('starts_at', { ascending: true }),
       supabase
         .from('appointments')
-        .select('uuid, customer_id, starts_at, ends_at, status')
+        .select('id, uuid, customer_id, starts_at, ends_at, status')
         .eq('professional_id', tenant.professionalId)
         .lt('starts_at', bounds.endsAt)
         .gt('ends_at', bounds.startsAt)
@@ -187,7 +199,7 @@ export async function loadProfessionalQueueDay(
         .order('id', { ascending: true }),
       supabase
         .from('sessions')
-        .select('id, started_at, target_duration_min')
+        .select('id, uuid, customer_id, started_at, target_duration_min')
         .eq('professional_id', tenant.professionalId)
         .is('ended_at', null)
         .maybeSingle(),
@@ -302,17 +314,29 @@ export async function loadProfessionalQueueDay(
   const samplesByService = groupHistorySamples(parsedHistory.data);
 
   let activeSessionInput: PredictionActiveSession | null = null;
+  let activeSessionBanner: ActiveSessionBannerView | null = null;
   if (activeSession.data) {
     const sessionId = activeSession.data.id;
-    const activeItemsRes = await supabase
-      .from('session_items')
-      .select('session_id, service_id, planned_duration_min, quantity')
-      .eq('session_id', sessionId)
-      .order('id', { ascending: true });
+    const [activeItemsRes, activeCustomerRes] = await Promise.all([
+      supabase
+        .from('session_items')
+        .select('session_id, service_id, planned_duration_min, quantity')
+        .eq('session_id', sessionId)
+        .order('id', { ascending: true }),
+      supabase
+        .from('customers')
+        .select('id, full_name, phone_e164')
+        .eq('business_id', tenant.businessId)
+        .eq('id', activeSession.data.customer_id)
+        .single(),
+    ]);
     const parsedActiveItems = activeItemsRes.error
       ? null
       : sessionItemRowsSchema.safeParse(activeItemsRes.data);
-    if (!parsedActiveItems?.success) {
+    const parsedActiveCustomer = activeCustomerRes.error
+      ? null
+      : queueCustomerRowsSchema.element.safeParse(activeCustomerRes.data);
+    if (!parsedActiveItems?.success || !parsedActiveCustomer?.success) {
       throw new Error('No se pudo cargar la sesión activa.');
     }
     const planned = parsedActiveItems.data.reduce(
@@ -330,6 +354,12 @@ export async function loadProfessionalQueueDay(
         Math.max(5, planned > 0 ? planned : activeSession.data.target_duration_min),
       ),
       ...(historicalMeanMin !== undefined ? { historicalMeanMin } : {}),
+    };
+    activeSessionBanner = {
+      uuid: activeSession.data.uuid,
+      startedAt: activeSession.data.started_at,
+      targetDurationMin: activeSession.data.target_duration_min,
+      customerName: parsedActiveCustomer.data.full_name,
     };
   }
 
@@ -466,11 +496,83 @@ export async function loadProfessionalQueueDay(
         }
       : null;
 
+  const startableAppointments = parsedAppointments.data.filter(
+    (appointment): appointment is (typeof parsedAppointments.data)[number] & {
+      readonly status: 'programada' | 'confirmada';
+    } => appointment.status === 'programada' || appointment.status === 'confirmada',
+  );
+  const appointmentCustomers = new Map<number, string>();
+  const appointmentServices = new Map<number, string[]>();
+  if (startableAppointments.length > 0 && activeSessionBanner === null) {
+    const apptCustomerIds = Array.from(
+      new Set(startableAppointments.map((appointment) => appointment.customer_id)),
+    );
+    const apptIds = startableAppointments.map((appointment) => appointment.id);
+    const [apptCustomersRes, apptServicesRes] = await Promise.all([
+      supabase
+        .from('customers')
+        .select('id, full_name, phone_e164')
+        .eq('business_id', tenant.businessId)
+        .in('id', apptCustomerIds),
+      supabase
+        .from('appointment_services')
+        .select('appointment_id, service_name_snapshot')
+        .in('appointment_id', apptIds)
+        .order('id', { ascending: true }),
+    ]);
+    const parsedApptCustomers = apptCustomersRes.error
+      ? null
+      : queueCustomerRowsSchema.safeParse(apptCustomersRes.data);
+    const parsedApptServices = apptServicesRes.error
+      ? null
+      : appointmentServiceNameRowsSchema.safeParse(apptServicesRes.data);
+    if (!parsedApptCustomers?.success || !parsedApptServices?.success) {
+      throw new Error('No se pudo cargar el detalle de las citas de hoy.');
+    }
+    for (const customer of parsedApptCustomers.data) {
+      appointmentCustomers.set(customer.id, customer.full_name);
+    }
+    for (const item of parsedApptServices.data) {
+      const bucket = appointmentServices.get(item.appointment_id) ?? [];
+      bucket.push(item.service_name_snapshot);
+      appointmentServices.set(item.appointment_id, bucket);
+    }
+  }
+
+  const nextTurn =
+    activeSessionBanner !== null
+      ? null
+      : selectNextTurnForToday(clock, {
+          appointments: startableAppointments.map((appointment) => ({
+            uuid: appointment.uuid,
+            startsAt: appointment.starts_at,
+            endsAt: appointment.ends_at,
+            status: appointment.status,
+            customerName: appointmentCustomers.get(appointment.customer_id) ?? '',
+            serviceNames: appointmentServices.get(appointment.id) ?? [],
+          })),
+          queueEntries: entries
+            .filter(
+              (entry): entry is QueueDayEntryView & { readonly status: 'esperando' | 'llamado' } =>
+                entry.status === 'esperando' || entry.status === 'llamado',
+            )
+            .map((entry) => ({
+              uuid: entry.uuid,
+              position: entry.position,
+              status: entry.status,
+              customerName: entry.customerName || entry.customerPhone,
+              serviceNames: entry.serviceNames,
+              estimatedStartAt: entry.estimatedStartAt,
+            })),
+        });
+
   return {
     nowIso,
     todayDate,
     timeZone: tenant.timeZone,
     workingToday: timeline.workingToday,
+    activeSession: activeSessionBanner,
+    nextTurn,
     entries,
     lateAppointments,
     freedGap,

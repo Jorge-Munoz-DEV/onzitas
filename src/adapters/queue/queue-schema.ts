@@ -135,6 +135,8 @@ export const queueEntryRowsSchema = z.array(
 export const activeSessionRowSchema = z
   .object({
     id: z.number().int().positive(),
+    uuid: z.string().uuid(),
+    customer_id: z.number().int().positive(),
     started_at: z.string(),
     target_duration_min: z.number().int().positive(),
   })
@@ -163,11 +165,19 @@ export const queueTimeOffRowsSchema = z.array(queueTimeOffRowSchema);
 
 export const queueAppointmentRowsSchema = z.array(queueAppointmentRowSchema);
 
-/** Panel-only projection: adds the identifiers needed to resolve late appointments. */
+/** Panel-only projection: adds the identifiers needed to resolve late appointments and next turn. */
 export const panelQueueAppointmentRowsSchema = z.array(
   queueAppointmentRowSchema.extend({
+    id: z.number().int().positive(),
     uuid: z.string().uuid(),
     customer_id: z.number().int().positive(),
+  }),
+);
+
+export const appointmentServiceNameRowsSchema = z.array(
+  z.object({
+    appointment_id: z.number().int().positive(),
+    service_name_snapshot: z.string().min(1),
   }),
 );
 

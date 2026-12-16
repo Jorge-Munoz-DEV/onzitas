@@ -269,13 +269,16 @@ select ok(
 );
 
 -- 21. get_queue_busy_ranges uses historical_mean_min when it exceeds planned duration.
-update public.session_items
-set quantity = 1, planned_duration_min = 10
-where session_id = 939501;
+delete from public.sessions where id = 939501;
 
-update public.sessions
-set started_at = timestamptz '2026-12-14 14:50:00+00'
-where id = 939501;
+insert into public.sessions (
+  id, uuid, business_id, professional_id, customer_id, started_at, ended_at, target_duration_min, duration_sec
+) overriding system value values
+  (939501, '33333333-aaaa-4555-8555-555555555551', 989501, 999501, 969501, timestamptz '2026-12-14 14:50:00+00', null, 10, null);
+
+insert into public.session_items (session_id, service_id, service_name_snapshot, unit_price_cop, planned_duration_min, quantity, is_extra)
+values
+  (939501, 979501, 'Servicio Hardening', 30000, 10, 1, false);
 
 select is(
   (

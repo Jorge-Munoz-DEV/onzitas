@@ -14,6 +14,8 @@ interface TodayQueueProps {
   readonly timeZone: string;
   readonly entries: readonly QueueDayEntryView[];
   readonly workingToday: boolean;
+  readonly hasActiveSession: boolean;
+  readonly sessionAlreadyActiveError: string;
   readonly copy: VerticalTodayCopy;
 }
 
@@ -22,6 +24,8 @@ export function TodayQueue({
   timeZone,
   entries,
   workingToday,
+  hasActiveSession,
+  sessionAlreadyActiveError,
   copy,
 }: TodayQueueProps) {
   const router = useRouter();
@@ -131,7 +135,13 @@ export function TodayQueue({
                   </p>
                 ) : null}
                 {entry.status === 'esperando' || entry.status === 'llamado' ? (
-                  <QueueEntryActions queueUuid={entry.uuid} status={entry.status} copy={copy} />
+                  <QueueEntryActions
+                    queueUuid={entry.uuid}
+                    status={entry.status}
+                    hasActiveSession={hasActiveSession}
+                    sessionAlreadyActiveError={sessionAlreadyActiveError}
+                    copy={copy}
+                  />
                 ) : null}
               </div>
             </div>

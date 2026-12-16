@@ -15,6 +15,7 @@ import {
   resolveLateAppointmentAction,
   setQueueStatusAction,
 } from '../_lib/queue-actions';
+import { startSessionAction } from '../_lib/session-actions';
 
 const BUTTON_BASE =
   'inline-flex min-h-12 min-w-12 items-center justify-center rounded-pill px-4 text-sm font-semibold disabled:opacity-60';
@@ -60,24 +61,71 @@ function ErrorNotice({ message }: { readonly message: string | null }) {
 interface QueueEntryActionsProps {
   readonly queueUuid: string;
   readonly status: 'esperando' | 'llamado';
+  readonly hasActiveSession: boolean;
+  readonly sessionAlreadyActiveError: string;
   readonly copy: VerticalTodayCopy;
 }
 
-/** Per-turn controls: call, mark absent (T-026) and +/-5 min offset (T-027). */
-export function QueueEntryActions({ queueUuid, status, copy }: QueueEntryActionsProps) {
+/** Per-turn controls: start session (T-028), call, mark absent (T-026) and +/-5 min offset (T-027). */
+export function QueueEntryActions({
+  queueUuid,
+  status,
+  hasActiveSession,
+  sessionAlreadyActiveError,
+  copy,
+}: QueueEntryActionsProps) {
+  const router = useRouter();
   const { run, isPending, error } = useQueueMutation(() => copy.actionErrorNotice);
+  const [starting, startSessionTransition] = useTransition();
+  const [startError, setStartError] = useState<string | null>(null);
 
   const setStatus = (targetStatus: ProfessionalQueueStatusTarget) =>
     run(() => setQueueStatusAction({ queueUuid, targetStatus }));
   const shift = (deltaMin: number) => run(() => adjustQueueOffsetAction({ queueUuid, deltaMin }));
 
+  const handleStart = () => {
+    if (isPending || starting) {
+      return;
+    }
+    setStartError(null);
+    startSessionTransition(async () => {
+      const result = await startSessionAction({
+        sourceType: 'queue_entry',
+        sourceUuid: queueUuid,
+      });
+      if (!result.ok) {
+        setStartError(
+          result.code === 'session_already_active'
+            ? sessionAlreadyActiveError
+            : copy.actionErrorNotice,
+        );
+        router.refresh();
+        return;
+      }
+      router.push('/hoy/sesion');
+      router.refresh();
+    });
+  };
+
+  const disabled = isPending || starting;
+
   return (
     <div className="mt-3">
       <div className="flex flex-wrap items-center gap-2">
+        {!hasActiveSession ? (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={handleStart}
+            className={`${BUTTON_BASE} bg-accent text-accent-foreground`}
+          >
+            {copy.startSessionCta}
+          </button>
+        ) : null}
         {status === 'esperando' ? (
           <button
             type="button"
-            disabled={isPending}
+            disabled={disabled}
             onClick={() => setStatus('llamado')}
             className={`${BUTTON_BASE} bg-primary text-primary-foreground`}
           >
@@ -86,7 +134,7 @@ export function QueueEntryActions({ queueUuid, status, copy }: QueueEntryActions
         ) : null}
         <button
           type="button"
-          disabled={isPending}
+          disabled={disabled}
           onClick={() => setStatus('ausente')}
           className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
         >
@@ -94,7 +142,7 @@ export function QueueEntryActions({ queueUuid, status, copy }: QueueEntryActions
         </button>
         <button
           type="button"
-          disabled={isPending}
+          disabled={disabled}
           aria-label={copy.offsetEarlierAriaLabel}
           onClick={() => shift(-5)}
           className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
@@ -103,7 +151,7 @@ export function QueueEntryActions({ queueUuid, status, copy }: QueueEntryActions
         </button>
         <button
           type="button"
-          disabled={isPending}
+          disabled={disabled}
           aria-label={copy.offsetLaterAriaLabel}
           onClick={() => shift(5)}
           className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
@@ -111,7 +159,7 @@ export function QueueEntryActions({ queueUuid, status, copy }: QueueEntryActions
           +5
         </button>
       </div>
-      <ErrorNotice message={error} />
+      <ErrorNotice message={startError ?? error} />
     </div>
   );
 }

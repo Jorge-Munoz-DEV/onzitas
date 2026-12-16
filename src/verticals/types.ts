@@ -140,6 +140,13 @@ export interface VerticalActiveSessionCopy {
   readonly emptyExtrasHint: string;
   readonly subtotalLabel: string;
   readonly finishSessionCta: string;
+  readonly finishingLabel: string;
+  readonly emptySessionTitle: string;
+  readonly emptySessionHint: string;
+  readonly backToTodayCta: string;
+  readonly plannedServicesTitle: string;
+  readonly sessionAlreadyActiveError: string;
+  readonly actionErrorNotice: string;
   readonly receiptTitle: string;
   readonly paymentMethodsLabel: string;
   readonly tipLabel: string;

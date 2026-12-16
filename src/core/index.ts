@@ -265,3 +265,27 @@ export {
   type PublicQueueJoinErrorCode,
   type PublicQueueJoinResult,
 } from './queue/public-queue-join';
+
+export {
+  computeSessionTimer,
+  DEFAULT_SESSION_TARGET_MIN,
+  formatElapsedDuration,
+  type SessionTimerSnapshot,
+} from './session/session-timer';
+
+export {
+  DEFAULT_IMMEDIATE_APPOINTMENT_WINDOW_MIN,
+  mapFinishSessionRpcResponse,
+  mapStartSessionRpcResponse,
+  selectNextTurnForToday,
+  SESSION_ERROR_CODES,
+  SESSION_SOURCE_TYPES,
+  type NextTurnAppointmentInput,
+  type NextTurnCandidate,
+  type NextTurnQueueInput,
+  type NextTurnSelectionInput,
+  type SessionErrorCode,
+  type SessionFinishResult,
+  type SessionSourceType,
+  type SessionStartResult,
+} from './session/session-lifecycle';

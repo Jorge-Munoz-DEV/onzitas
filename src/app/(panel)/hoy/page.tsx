@@ -3,9 +3,11 @@ import { loadProfessionalQueueDay } from '@/adapters/queue/professional-queue';
 import { SystemClock } from '@/adapters/clock/system-clock';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
+import { computeSessionTimer } from '@/core';
 import { resolveVerticalOrDefault } from '@/verticals';
 import { resolveOwnedBusinessContext } from '../_lib/owned-business';
 import { FreedGapPrompt, LateAppointmentsPanel } from './queue-controls';
+import { ActiveSessionBanner, NextTurnCard } from './session-controls';
 import { TodayQueue } from './today-queue';
 
 export default async function TodayPanelPage() {
@@ -21,7 +23,8 @@ export default async function TodayPanelPage() {
     throw new Error('No se pudo cargar el espacio profesional.');
   }
 
-  const queueDay = await loadProfessionalQueueDay(supabase, new SystemClock(), {
+  const clock = new SystemClock();
+  const queueDay = await loadProfessionalQueueDay(supabase, clock, {
     businessId: owned.businessId,
     professionalId: owned.professionalId,
     timeZone: owned.timezone,
@@ -30,18 +33,31 @@ export default async function TodayPanelPage() {
   return (
     <div className="space-y-4">
       <section className="rounded-card bg-surface p-6 ring-1 ring-border/25">
-        <p className="text-xs font-semibold uppercase tracking-wide text-accent">
-          {vertical.copy.today.nextTurnBadge}
-        </p>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
           {vertical.copy.today.title}
         </h1>
         <p className="mt-1 text-sm text-ink-muted">{vertical.copy.today.subtitle}</p>
-        <p className="mt-4 rounded-2xl bg-surface-muted px-4 py-3 text-sm text-ink">
-          <span className="font-semibold">Sesión activa:</span>{' '}
-          <span>{user.email ?? user.id}</span>
-        </p>
       </section>
+
+      {queueDay.activeSession ? (
+        <ActiveSessionBanner
+          session={queueDay.activeSession}
+          initialSnapshot={computeSessionTimer(
+            clock,
+            queueDay.activeSession.startedAt,
+            queueDay.activeSession.targetDurationMin,
+          )}
+          copy={vertical.copy.today}
+          activeSessionCopy={vertical.copy.activeSession}
+        />
+      ) : queueDay.nextTurn ? (
+        <NextTurnCard
+          turn={queueDay.nextTurn}
+          timeZone={queueDay.timeZone}
+          todayCopy={vertical.copy.today}
+          activeSessionCopy={vertical.copy.activeSession}
+        />
+      ) : null}
 
       <LateAppointmentsPanel
         appointments={queueDay.lateAppointments}
@@ -54,6 +70,8 @@ export default async function TodayPanelPage() {
         timeZone={queueDay.timeZone}
         entries={queueDay.entries}
         workingToday={queueDay.workingToday}
+        hasActiveSession={queueDay.activeSession !== null}
+        sessionAlreadyActiveError={vertical.copy.activeSession.sessionAlreadyActiveError}
         copy={vertical.copy.today}
       />
     </div>
