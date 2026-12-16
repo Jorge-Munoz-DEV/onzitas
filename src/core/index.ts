@@ -302,3 +302,13 @@ export {
   type SessionLineItem,
   type SetSessionExtraResult,
 } from './session/session-extras';
+
+export {
+  buildSessionReceiptSummary,
+  computeArrivalDelaySec,
+  freezeSessionItemSnapshot,
+  type BuildSessionReceiptSummaryInput,
+  type FreezeServiceInput,
+  type FrozenSessionItemSnapshot,
+  type SessionReceiptSummary,
+} from './session/session-receipt';

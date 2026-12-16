@@ -31,6 +31,8 @@ export type SessionFinishResult =
   | {
       readonly ok: true;
       readonly sessionUuid: string;
+      readonly receiptUuid: string;
+      readonly subtotalCop: number;
       readonly endedAt: string;
       readonly durationSec: number;
       readonly arrivalDelaySec: number | null;
@@ -176,6 +178,8 @@ export function mapFinishSessionRpcResponse(
 
   const record = payload as Record<string, unknown>;
   const sessionUuid = record.session_uuid;
+  const receiptUuid = record.receipt_uuid;
+  const subtotalCop = record.subtotal_cop;
   const endedAt = record.ended_at;
   const durationSec = record.duration_sec;
   const arrivalDelaySec = record.arrival_delay_sec;
@@ -183,6 +187,11 @@ export function mapFinishSessionRpcResponse(
   if (
     typeof sessionUuid !== 'string' ||
     !UUID_PATTERN.test(sessionUuid) ||
+    typeof receiptUuid !== 'string' ||
+    !UUID_PATTERN.test(receiptUuid) ||
+    typeof subtotalCop !== 'number' ||
+    !Number.isInteger(subtotalCop) ||
+    subtotalCop < 0 ||
     typeof endedAt !== 'string' ||
     !Number.isFinite(Date.parse(endedAt)) ||
     typeof durationSec !== 'number' ||
@@ -198,6 +207,8 @@ export function mapFinishSessionRpcResponse(
   return {
     ok: true,
     sessionUuid,
+    receiptUuid,
+    subtotalCop,
     endedAt: new Date(Date.parse(endedAt)).toISOString(),
     durationSec,
     arrivalDelaySec: typeof arrivalDelaySec === 'number' ? arrivalDelaySec : null,

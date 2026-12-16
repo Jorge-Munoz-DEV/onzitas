@@ -65,6 +65,8 @@ describe('professional session adapters (T-028 / T-029)', () => {
         data: {
           ok: true,
           session_uuid: UUID,
+          receipt_uuid: SVC_1_UUID,
+          subtotal_cop: 43000,
           ended_at: '2026-12-16T15:30:00Z',
           duration_sec: 1800,
           arrival_delay_sec: null,
@@ -108,6 +110,8 @@ describe('professional session adapters (T-028 / T-029)', () => {
     await expect(submitFinishSession(client, { sessionUuid: UUID })).resolves.toEqual({
       ok: true,
       sessionUuid: UUID,
+      receiptUuid: SVC_1_UUID,
+      subtotalCop: 43000,
       endedAt: '2026-12-16T15:30:00.000Z',
       durationSec: 1800,
       arrivalDelaySec: null,

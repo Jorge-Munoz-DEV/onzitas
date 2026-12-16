@@ -51,10 +51,13 @@ describe('session lifecycle RPC mappers (T-028)', () => {
   });
 
   it('maps finish session success and error responses cleanly', () => {
+    const receiptUuid = '22222222-3333-4444-8555-666666666666';
     expect(
       mapFinishSessionRpcResponse({
         ok: true,
         session_uuid: UUID,
+        receipt_uuid: receiptUuid,
+        subtotal_cop: 45000,
         ended_at: '2026-12-16T15:42:10+00:00',
         duration_sec: 2530,
         arrival_delay_sec: 120,
@@ -62,6 +65,8 @@ describe('session lifecycle RPC mappers (T-028)', () => {
     ).toEqual({
       ok: true,
       sessionUuid: UUID,
+      receiptUuid,
+      subtotalCop: 45000,
       endedAt: '2026-12-16T15:42:10.000Z',
       durationSec: 2530,
       arrivalDelaySec: 120,
@@ -71,11 +76,25 @@ describe('session lifecycle RPC mappers (T-028)', () => {
       mapFinishSessionRpcResponse({
         ok: true,
         session_uuid: UUID,
+        receipt_uuid: receiptUuid,
+        subtotal_cop: 0,
         ended_at: '2026-12-16T15:42:10Z',
         duration_sec: 300,
         arrival_delay_sec: null,
       }),
-    ).toMatchObject({ ok: true, arrivalDelaySec: null });
+    ).toMatchObject({ ok: true, receiptUuid, subtotalCop: 0, arrivalDelaySec: null });
+
+    expect(
+      mapFinishSessionRpcResponse({
+        ok: true,
+        session_uuid: UUID,
+        receipt_uuid: 'bad',
+        subtotal_cop: 1000,
+        ended_at: '2026-12-16T15:42:10Z',
+        duration_sec: 300,
+        arrival_delay_sec: null,
+      }),
+    ).toEqual({ ok: false, code: 'upstream_error' });
 
     expect(mapFinishSessionRpcResponse({ ok: false, code: 'session_already_ended' })).toEqual({
       ok: false,
