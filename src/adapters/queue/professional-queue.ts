@@ -5,7 +5,9 @@ import {
   estimateTurnDurationMin,
   getZonedDateLabel,
   getZonedDayUtcBounds,
+  detectLateAppointments,
   predictQueueTimeline,
+  suggestFreedGapEntry,
   type Clock,
   type PredictionQueueStatus,
   type WorkingHoursDay,
@@ -13,7 +15,8 @@ import {
 import {
   activeSessionRowSchema,
   completedSessionRowsSchema,
-  queueAppointmentRowsSchema,
+  panelQueueAppointmentRowsSchema,
+  queueBusinessToleranceSchema,
   queueCustomerRowsSchema,
   queueEntryRowsSchema,
   queueServiceRowsSchema,
@@ -39,12 +42,28 @@ export interface QueueDayEntryView {
   readonly exceedsShift: boolean;
 }
 
+export interface LateAppointmentView {
+  readonly uuid: string;
+  readonly customerName: string;
+  readonly startsAt: string;
+  readonly minutesLate: number;
+}
+
+export interface FreedGapView {
+  readonly entryUuid: string;
+  readonly customerName: string;
+  readonly gapMin: number;
+  readonly gapEndAt: string;
+}
+
 export interface LoadedQueueDay {
   readonly nowIso: string;
   readonly todayDate: string;
   readonly timeZone: string;
   readonly workingToday: boolean;
   readonly entries: readonly QueueDayEntryView[];
+  readonly lateAppointments: readonly LateAppointmentView[];
+  readonly freedGap: FreedGapView | null;
 }
 
 function groupHistorySamples(
@@ -100,7 +119,14 @@ export async function loadProfessionalQueueDay(
     throw new Error('No se pudo resolver el rango horario del día.');
   }
 
-  const [workingHoursRes, timeOffRes, appointmentsRes, queueEntriesRes, activeSessionRes] =
+  const [
+    workingHoursRes,
+    timeOffRes,
+    appointmentsRes,
+    queueEntriesRes,
+    activeSessionRes,
+    businessRes,
+  ] =
     await Promise.all([
       supabase
         .from('working_hours')
@@ -116,7 +142,7 @@ export async function loadProfessionalQueueDay(
         .order('starts_at', { ascending: true }),
       supabase
         .from('appointments')
-        .select('starts_at, ends_at, status')
+        .select('uuid, customer_id, starts_at, ends_at, status')
         .eq('professional_id', tenant.professionalId)
         .lt('starts_at', bounds.endsAt)
         .gt('ends_at', bounds.startsAt)
@@ -135,7 +161,20 @@ export async function loadProfessionalQueueDay(
         .eq('professional_id', tenant.professionalId)
         .is('ended_at', null)
         .maybeSingle(),
+      supabase
+        .from('businesses')
+        .select('late_tolerance_min')
+        .eq('id', tenant.businessId)
+        .single(),
     ]);
+
+  const parsedTolerance = businessRes.error
+    ? null
+    : queueBusinessToleranceSchema.safeParse(businessRes.data);
+  if (!parsedTolerance?.success) {
+    throw new Error('No se pudo cargar la tolerancia de retraso.');
+  }
+  const lateToleranceMin = parsedTolerance.data.late_tolerance_min;
 
   const parsedHours = workingHoursRes.error
     ? null
@@ -153,7 +192,7 @@ export async function loadProfessionalQueueDay(
 
   const parsedAppointments = appointmentsRes.error
     ? null
-    : queueAppointmentRowsSchema.safeParse(appointmentsRes.data);
+    : panelQueueAppointmentRowsSchema.safeParse(appointmentsRes.data);
   if (!parsedAppointments?.success) {
     throw new Error('No se pudieron cargar las citas del día.');
   }
@@ -335,8 +374,10 @@ export async function loadProfessionalQueueDay(
     })),
     activeSession: activeSessionInput,
     queueEntries,
+    lateToleranceMin,
   });
 
+  const queueIdByUuid = new Map(queueRows.map((row) => [row.uuid, row.id]));
   const predictionById = new Map(timeline.entries.map((entry) => [entry.id, entry]));
   const entries: QueueDayEntryView[] = queueRows
     .map((row) => {
@@ -356,11 +397,79 @@ export async function loadProfessionalQueueDay(
     })
     .sort((left, right) => left.position - right.position);
 
+  const lateRaw = detectLateAppointments(
+    clock,
+    parsedAppointments.data.map((appointment) => ({
+      uuid: appointment.uuid,
+      startsAt: appointment.starts_at,
+      status: appointment.status,
+    })),
+    lateToleranceMin,
+  );
+  const lateCustomerIds = new Map(
+    parsedAppointments.data.map((appointment) => [appointment.uuid, appointment.customer_id]),
+  );
+  const lateNames = new Map<number, string>();
+  if (lateRaw.length > 0) {
+    const ids = Array.from(
+      new Set(lateRaw.flatMap((late) => lateCustomerIds.get(late.uuid) ?? [])),
+    );
+    const lateCustomersRes = await supabase
+      .from('customers')
+      .select('id, full_name, phone_e164')
+      .eq('business_id', tenant.businessId)
+      .in('id', ids);
+    const parsedLateCustomers = lateCustomersRes.error
+      ? null
+      : queueCustomerRowsSchema.safeParse(lateCustomersRes.data);
+    if (!parsedLateCustomers?.success) {
+      throw new Error('No se pudo cargar a los clientes con retraso.');
+    }
+    for (const customer of parsedLateCustomers.data) {
+      lateNames.set(customer.id, customer.full_name);
+    }
+  }
+  const lateAppointments: LateAppointmentView[] = lateRaw.map((late) => ({
+    uuid: late.uuid,
+    customerName: lateNames.get(lateCustomerIds.get(late.uuid) ?? -1) ?? '',
+    startsAt: late.startsAt,
+    minutesLate: late.minutesLate,
+  }));
+
+  const gap = suggestFreedGapEntry(clock, {
+    timeZone: tenant.timeZone,
+    workingHours,
+    timeOff: parsedTimeOff.data.map((range) => ({
+      startsAt: range.starts_at,
+      endsAt: range.ends_at,
+    })),
+    appointments: parsedAppointments.data.map((appointment) => ({
+      startsAt: appointment.starts_at,
+      endsAt: appointment.ends_at,
+      status: appointment.status,
+    })),
+    activeSession: activeSessionInput,
+    queueEntries,
+    lateToleranceMin,
+  });
+  const gapEntry = gap ? entries.find((entry) => queueIdByUuid.get(entry.uuid) === gap.entryId) : undefined;
+  const freedGap: FreedGapView | null =
+    gap && gapEntry
+      ? {
+          entryUuid: gapEntry.uuid,
+          customerName: gapEntry.customerName || gapEntry.customerPhone,
+          gapMin: gap.gapMin,
+          gapEndAt: gap.gapEndAt,
+        }
+      : null;
+
   return {
     nowIso,
     todayDate,
     timeZone: tenant.timeZone,
     workingToday: timeline.workingToday,
     entries,
+    lateAppointments,
+    freedGap,
   };
 }

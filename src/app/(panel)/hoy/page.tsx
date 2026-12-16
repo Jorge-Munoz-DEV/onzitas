@@ -5,6 +5,7 @@ import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
 import { resolveVerticalOrDefault } from '@/verticals';
 import { resolveOwnedBusinessContext } from '../_lib/owned-business';
+import { FreedGapPrompt, LateAppointmentsPanel } from './queue-controls';
 import { TodayQueue } from './today-queue';
 
 export default async function TodayPanelPage() {
@@ -41,6 +42,12 @@ export default async function TodayPanelPage() {
           <span>{user.email ?? user.id}</span>
         </p>
       </section>
+
+      <LateAppointmentsPanel
+        appointments={queueDay.lateAppointments}
+        copy={vertical.copy.today}
+      />
+      <FreedGapPrompt gap={queueDay.freedGap} copy={vertical.copy.today} />
 
       <TodayQueue
         professionalId={owned.professionalId}

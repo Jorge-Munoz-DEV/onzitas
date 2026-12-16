@@ -1,0 +1,208 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, useTransition } from 'react';
+import type { FreedGapView, LateAppointmentView } from '@/adapters/queue/professional-queue';
+import type {
+  LateAppointmentAction,
+  ProfessionalQueueResult,
+  ProfessionalQueueStatusTarget,
+} from '@/core';
+import type { VerticalTodayCopy } from '@/verticals/types';
+import {
+  adjustQueueOffsetAction,
+  resolveLateAppointmentAction,
+  setQueueStatusAction,
+} from '../_lib/queue-actions';
+
+const BUTTON_BASE =
+  'inline-flex min-h-12 min-w-12 items-center justify-center rounded-pill px-4 text-sm font-semibold disabled:opacity-60';
+
+/** Runs a queue mutation, refreshes the server data and exposes a shared error flag. */
+function useQueueMutation(errorNotice: string) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function run(task: () => Promise<ProfessionalQueueResult>) {
+    if (isPending) {
+      return;
+    }
+    setError(null);
+    startTransition(async () => {
+      const result = await task();
+      if (!result.ok) {
+        setError(errorNotice);
+      }
+      router.refresh();
+    });
+  }
+
+  return { run, isPending, error };
+}
+
+function ErrorNotice({ message }: { readonly message: string | null }) {
+  return message ? (
+    <p role="alert" className="mt-2 rounded-2xl bg-status-late px-3 py-2 text-sm font-medium text-status-late-ink">
+      {message}
+    </p>
+  ) : null;
+}
+
+interface QueueEntryActionsProps {
+  readonly queueUuid: string;
+  readonly status: 'esperando' | 'llamado';
+  readonly copy: VerticalTodayCopy;
+}
+
+/** Per-turn controls: call, mark absent (T-026) and +/-5 min offset (T-027). */
+export function QueueEntryActions({ queueUuid, status, copy }: QueueEntryActionsProps) {
+  const { run, isPending, error } = useQueueMutation(copy.actionErrorNotice);
+
+  const setStatus = (targetStatus: ProfessionalQueueStatusTarget) =>
+    run(() => setQueueStatusAction({ queueUuid, targetStatus }));
+  const shift = (deltaMin: number) => run(() => adjustQueueOffsetAction({ queueUuid, deltaMin }));
+
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {status === 'esperando' ? (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={() => setStatus('llamado')}
+            className={`${BUTTON_BASE} bg-primary text-primary-foreground`}
+          >
+            {copy.callCta}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => setStatus('ausente')}
+          className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
+        >
+          {copy.markAbsentCta}
+        </button>
+        <button
+          type="button"
+          disabled={isPending}
+          aria-label={copy.offsetEarlierAriaLabel}
+          onClick={() => shift(-5)}
+          className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
+        >
+          −5
+        </button>
+        <button
+          type="button"
+          disabled={isPending}
+          aria-label={copy.offsetLaterAriaLabel}
+          onClick={() => shift(5)}
+          className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
+        >
+          +5
+        </button>
+      </div>
+      <ErrorNotice message={error} />
+    </div>
+  );
+}
+
+interface LateAppointmentsPanelProps {
+  readonly appointments: readonly LateAppointmentView[];
+  readonly copy: VerticalTodayCopy;
+}
+
+/** Appointments past `late_tolerance_min`: wait, move to the queue or mark no-show (T-026). */
+export function LateAppointmentsPanel({ appointments, copy }: LateAppointmentsPanelProps) {
+  const { run, isPending, error } = useQueueMutation(copy.actionErrorNotice);
+
+  if (appointments.length === 0) {
+    return null;
+  }
+
+  const resolve = (appointmentUuid: string, action: LateAppointmentAction) =>
+    run(() => resolveLateAppointmentAction({ appointmentUuid, action }));
+
+  return (
+    <section
+      aria-labelledby="late-appointments-heading"
+      className="rounded-card bg-surface p-5 ring-1 ring-border/25"
+    >
+      <h2 id="late-appointments-heading" className="text-lg font-semibold text-ink">
+        {copy.lateAppointmentTitle}
+      </h2>
+      <ul className="mt-3 space-y-3">
+        {appointments.map((appointment) => (
+          <li key={appointment.uuid} className="rounded-2xl bg-canvas p-4 ring-1 ring-border/20">
+            <p className="flex flex-wrap items-center gap-2 text-base font-semibold text-ink">
+              <span>{appointment.customerName}</span>
+              <span className="rounded-pill bg-status-late px-3 py-1 text-xs font-bold text-status-late-ink">
+                {copy.lateBadge} · {appointment.minutesLate} min
+              </span>
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => resolve(appointment.uuid, 'wait')}
+                className={`${BUTTON_BASE} bg-primary text-primary-foreground`}
+              >
+                {copy.waitTenMinCta}
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => resolve(appointment.uuid, 'move_to_queue')}
+                className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
+              >
+                {copy.moveToQueueCta}
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => resolve(appointment.uuid, 'no_show')}
+                className={`${BUTTON_BASE} bg-surface-muted text-ink ring-1 ring-border/25`}
+              >
+                {copy.noShowCta}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <ErrorNotice message={error} />
+    </section>
+  );
+}
+
+interface FreedGapPromptProps {
+  readonly gap: FreedGapView | null;
+  readonly copy: VerticalTodayCopy;
+}
+
+/** Suggests calling the first waiting turn that fits the free gap (T-026). */
+export function FreedGapPrompt({ gap, copy }: FreedGapPromptProps) {
+  const { run, isPending, error } = useQueueMutation(copy.actionErrorNotice);
+
+  if (!gap) {
+    return null;
+  }
+
+  return (
+    <section
+      aria-label={copy.freeSlotPrompt}
+      className="rounded-card bg-surface-muted p-5 ring-1 ring-border/25"
+    >
+      <p className="text-sm font-semibold text-ink">{copy.freeSlotPrompt}</p>
+      <button
+        type="button"
+        disabled={isPending}
+        onClick={() => run(() => setQueueStatusAction({ queueUuid: gap.entryUuid, targetStatus: 'llamado' }))}
+        className={`${BUTTON_BASE} mt-3 bg-accent text-accent-foreground`}
+      >
+        {copy.freeSlotCallCta.replace('{name}', gap.customerName)}
+      </button>
+      <ErrorNotice message={error} />
+    </section>
+  );
+}

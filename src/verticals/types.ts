@@ -81,6 +81,11 @@ export interface VerticalTodayCopy {
   readonly queueLiveBadge: string;
   readonly queueEstimatedLabel: string;
   readonly queueEstimatePending: string;
+  readonly freeSlotCallCta: string;
+  readonly offsetLaterAriaLabel: string;
+  readonly offsetEarlierAriaLabel: string;
+  readonly actionErrorNotice: string;
+  readonly lateAppointmentTitle: string;
 }
 
 export interface VerticalQueueCopy {

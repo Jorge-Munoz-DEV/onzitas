@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { createSupabaseBrowserClient } from '@/adapters/supabase/browser';
 import { getZonedTimeLabel } from '@/core';
 import type { VerticalTodayCopy } from '@/verticals/types';
+import { QueueEntryActions } from './queue-controls';
 import type { QueueDayEntryView } from '@/adapters/queue/professional-queue';
 
 interface TodayQueueProps {
@@ -112,10 +113,18 @@ export function TodayQueue({
                   {copy.queueEstimatedLabel}:{' '}
                   <span className="text-accent">{entry.estimatedLabel}</span>
                 </p>
+                {entry.status === 'llamado' ? (
+                  <p className="mt-2 inline-flex rounded-pill bg-status-active px-3 py-1 text-xs font-bold text-status-active-ink">
+                    {copy.nextTurnBadge}
+                  </p>
+                ) : null}
                 {entry.exceedsShift ? (
                   <p className="mt-2 inline-flex rounded-pill bg-status-late px-3 py-1 text-xs font-bold text-status-late-ink">
                     {copy.lateBadge}
                   </p>
+                ) : null}
+                {entry.status === 'esperando' || entry.status === 'llamado' ? (
+                  <QueueEntryActions queueUuid={entry.uuid} status={entry.status} copy={copy} />
                 ) : null}
               </div>
             </div>

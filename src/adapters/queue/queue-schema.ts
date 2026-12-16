@@ -57,6 +57,10 @@ export const queueAppointmentRowSchema = z.object({
   status: predictionAppointmentStatusSchema,
 });
 
+export const queueBusinessToleranceSchema = z.object({
+  late_tolerance_min: z.number().int().min(0).max(240),
+});
+
 export const queueActiveSessionSchema = z
   .object({
     started_at: z.string(),
@@ -152,5 +156,13 @@ export const queueWorkingHoursRowsSchema = z.array(queueWorkingHoursRowSchema);
 export const queueTimeOffRowsSchema = z.array(queueTimeOffRowSchema);
 
 export const queueAppointmentRowsSchema = z.array(queueAppointmentRowSchema);
+
+/** Panel-only projection: adds the identifiers needed to resolve late appointments. */
+export const panelQueueAppointmentRowsSchema = z.array(
+  queueAppointmentRowSchema.extend({
+    uuid: z.string().uuid(),
+    customer_id: z.number().int().positive(),
+  }),
+);
 
 

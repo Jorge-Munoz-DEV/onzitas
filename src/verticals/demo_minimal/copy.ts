@@ -84,6 +84,11 @@ export const copy: VerticalCopyDictionary = {
     queueLiveBadge: 'En vivo',
     queueEstimatedLabel: 'Inicio estimado',
     queueEstimatePending: 'Por confirmar',
+    freeSlotCallCta: 'Llamar a {name}',
+    offsetLaterAriaLabel: 'Retrasar 5 minutos',
+    offsetEarlierAriaLabel: 'Adelantar 5 minutos',
+    actionErrorNotice: 'No pudimos aplicar el cambio. Inténtalo de nuevo.',
+    lateAppointmentTitle: 'Citas con retraso',
   },
   queue: {
     publicTitle: 'Unirse a la lista de espera',

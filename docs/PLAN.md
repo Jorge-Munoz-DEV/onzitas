@@ -49,8 +49,8 @@ Convenciones:
 - [x] **T-023** `[m]` Suscripción Supabase Realtime acotada a la cola del día en `Hoy` (profesional) y en `/t/{token}` (cliente, con posición en vivo, hora aproximada y botón "Salirme de la cola"). **AC:** posición cambia en vivo sin recargar y sin filtrar teléfonos ni apellidos de terceros.
 - [x] **T-024** `[m]` Vista QR a pantalla completa del profesional y pantalla pública `/{slug}/cola` (nombre, celular, servicio principal preseleccionado y políticas). **AC:** un cliente entra a la cola en menos de 20 s y recibe su vista `/t/{token}`.
 - [x] **T-025** `[m]` Modal rápido del botón central `(+)` para que el profesional agregue clientes presenciales en 2 campos + prevención de duplicados el mismo `queue_date`. **AC:** intentar meter dos veces el mismo celular activo el mismo día devuelve aviso limpio sin duplicar fila.
-- [ ] **T-026** `[d]` Manejo de retrasos (`late_tolerance_min` = 10 min: esperar, pasar a cola o `no_asistio`) y detector de hueco liberado que sugiere llamar al primer cliente en cola cuya duración quepa antes de la siguiente cita. **AC:** escenarios probados con tests unitarios y de integración.
-- [ ] **T-027** `[m]` Controles rápidos `+5 min` / `-5 min` por turno en `Hoy`. **AC:** editar el offset de un turno recalcula de inmediato las horas estimadas del resto de la fila.
+- [x] **T-026** `[d]` Manejo de retrasos (`late_tolerance_min` = 10 min: esperar, pasar a cola o `no_asistio`) y detector de hueco liberado que sugiere llamar al primer cliente en cola cuya duración quepa antes de la siguiente cita. **AC:** escenarios probados con tests unitarios y de integración.
+- [x] **T-027** `[m]` Controles rápidos `+5 min` / `-5 min` por turno en `Hoy`. **AC:** editar el offset de un turno recalcula de inmediato las horas estimadas del resto de la fila.
 
 ---
 
