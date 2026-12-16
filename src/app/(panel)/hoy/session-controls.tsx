@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { SystemClock } from '@/adapters/clock/system-clock';
 import type { ActiveSessionBannerView } from '@/adapters/queue/professional-queue';
+import type { PendingReceiptBannerView } from '@/adapters/session/professional-session';
 import {
   computeSessionTimer,
   getZonedTimeLabel,
@@ -164,6 +165,41 @@ export function NextTurnCard({
       >
         {todayCopy.startSessionCta}
       </button>
+    </section>
+  );
+}
+
+interface PendingReceiptBannerProps {
+  readonly receipt: PendingReceiptBannerView;
+  readonly copy: VerticalTodayCopy;
+}
+
+function formatCopBanner(amountCop: number): string {
+  return `$ ${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(amountCop)}`;
+}
+
+/** One-tap shortcut on `Hoy` when a closed session still has a pending receipt. */
+export function PendingReceiptBanner({ receipt, copy }: PendingReceiptBannerProps) {
+  return (
+    <section
+      aria-label={copy.pendingReceiptBanner}
+      className="rounded-card bg-surface p-6 ring-1 ring-border/25"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-accent">
+            {copy.pendingReceiptBanner}
+          </p>
+          <p className="mt-1 text-xl font-bold tracking-tight text-ink">{receipt.customerName}</p>
+        </div>
+        <p className="text-2xl font-extrabold text-ink">{formatCopBanner(receipt.subtotalCop)}</p>
+      </div>
+      <Link
+        href={`/hoy/recibo/${receipt.uuid}`}
+        className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground"
+      >
+        {copy.openPendingReceiptCta}
+      </Link>
     </section>
   );
 }

@@ -58,7 +58,7 @@ Convenciones:
 - [x] **T-028** `[d]` Inicio y fin de sesión (`sessions`) desde cita o cola con cronómetro de 45 min basado en `started_at`, cambio visual al superar la meta y garantía de máximo 1 sesión activa por profesional. **AC:** recargar la página o reabrir el navegador mantiene el tiempo exacto transcurrido.
 - [x] **T-029** `[m]` Chips táctiles de un toque en la sesión activa para sumar o quitar servicios extra (`session_items` con `is_extra = true`). **AC:** el total en pantalla cambia al instante con cada toque.
 - [x] **T-030** `[d]` `src/core/`: cierre de cuenta y creación de `receipt` congelando `unit_price_cop` y nombre del servicio en `session_items`, más actualización de `last_completed_session_at` y `arrival_delay_sec`. **AC:** cambiar después el precio en `services` no modifica ningún `receipt` anterior (probado).
-- [ ] **T-031** `[m]` Pantalla de cierre y registro de pago confirmado únicamente por el profesional (chips de `payment_methods`, monto precargado y propina opcional). **AC:** flujo completo desde tocar "Iniciar" hasta "Confirmar pago recibido" toma como máximo 5 toques.
+- [x] **T-031** `[m]` Pantalla de cierre y registro de pago confirmado únicamente por el profesional (chips de `payment_methods`, monto precargado y propina opcional). **AC:** flujo completo desde tocar "Iniciar" hasta "Confirmar pago recibido" toma como máximo 5 toques.
 - [ ] **T-032** `[m]` Instrumentación de `usage_events` en todos los hitos y migración con las 5 vistas SQL de validación (`SPEC` §4). **AC:** pruebas de integración verifican los cálculos de las 5 vistas SQL.
 
 ---

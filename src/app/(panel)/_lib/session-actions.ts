@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import {
+  submitConfirmPayment,
   submitFinishSession,
   submitSetSessionExtra,
   submitStartSession,
@@ -9,6 +10,7 @@ import {
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
 import type {
+  ConfirmPaymentResult,
   SessionFinishResult,
   SessionSourceType,
   SessionStartResult,
@@ -67,6 +69,27 @@ export async function setSessionExtraAction(input: {
   if (result.ok) {
     revalidatePath('/hoy');
     revalidatePath('/hoy/sesion');
+  }
+  return result;
+}
+
+export async function confirmPaymentAction(input: {
+  readonly receiptUuid: string;
+  readonly paymentMethodCode: string;
+  readonly amountCop: number;
+  readonly tipCop: number;
+}): Promise<ConfirmPaymentResult> {
+  await requireOnboardedProfessionalUser(`/hoy/recibo/${input.receiptUuid}`);
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, code: 'unavailable' };
+  }
+
+  const result = await submitConfirmPayment(supabase, input);
+  if (result.ok) {
+    revalidatePath('/hoy');
+    revalidatePath('/hoy/sesion');
+    revalidatePath(`/hoy/recibo/${input.receiptUuid}`);
   }
   return result;
 }

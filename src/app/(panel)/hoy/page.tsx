@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { loadProfessionalQueueDay } from '@/adapters/queue/professional-queue';
+import { loadLatestPendingReceiptBanner } from '@/adapters/session/professional-session';
 import { SystemClock } from '@/adapters/clock/system-clock';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
@@ -7,7 +8,11 @@ import { computeSessionTimer } from '@/core';
 import { resolveVerticalOrDefault } from '@/verticals';
 import { resolveOwnedBusinessContext } from '../_lib/owned-business';
 import { FreedGapPrompt, LateAppointmentsPanel } from './queue-controls';
-import { ActiveSessionBanner, NextTurnCard } from './session-controls';
+import {
+  ActiveSessionBanner,
+  NextTurnCard,
+  PendingReceiptBanner,
+} from './session-controls';
 import { TodayQueue } from './today-queue';
 
 export default async function TodayPanelPage() {
@@ -24,11 +29,17 @@ export default async function TodayPanelPage() {
   }
 
   const clock = new SystemClock();
-  const queueDay = await loadProfessionalQueueDay(supabase, clock, {
-    businessId: owned.businessId,
-    professionalId: owned.professionalId,
-    timeZone: owned.timezone,
-  });
+  const [queueDay, pendingReceipt] = await Promise.all([
+    loadProfessionalQueueDay(supabase, clock, {
+      businessId: owned.businessId,
+      professionalId: owned.professionalId,
+      timeZone: owned.timezone,
+    }),
+    loadLatestPendingReceiptBanner(supabase, {
+      businessId: owned.businessId,
+      professionalId: owned.professionalId,
+    }),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -38,6 +49,10 @@ export default async function TodayPanelPage() {
         </h1>
         <p className="mt-1 text-sm text-ink-muted">{vertical.copy.today.subtitle}</p>
       </section>
+
+      {pendingReceipt ? (
+        <PendingReceiptBanner receipt={pendingReceipt} copy={vertical.copy.today} />
+      ) : null}
 
       {queueDay.activeSession ? (
         <ActiveSessionBanner

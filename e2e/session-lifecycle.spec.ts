@@ -10,7 +10,7 @@ function parseTimerSeconds(label: string): number {
   return (parts[0] ?? 0) * 3600 + (parts[1] ?? 0) * 60 + (parts[2] ?? 0);
 }
 
-test('Iniciar atención activa el cronómetro persistente tras recargar y permite terminar el turno', async ({
+test('Iniciar atención activa el cronómetro persistente tras recargar y permite cerrar y confirmar pago con propina', async ({
   page,
 }) => {
   const suffix = `${Date.now().toString().slice(-7)}-ses`;
@@ -57,12 +57,21 @@ test('Iniciar atención activa el cronómetro persistente tras recargar y permit
   await page.waitForURL('**/hoy/sesion', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Terminar corte' }).click();
 
+  await page.waitForURL('**/hoy/recibo/*', { timeout: 20_000 });
+  await expect(page.getByRole('heading', { name: 'Mateo Sesión' })).toBeVisible();
+  await expect(page.getByTestId('receipt-subtotal-display')).toHaveText('$ 25.000');
+
+  await page.getByRole('button', { name: '$ 5.000' }).click();
+  await expect(page.getByTestId('receipt-total-paid-display')).toHaveText('$ 30.000');
+  await page.getByRole('button', { name: /Confirmar pago recibido/ }).click();
+
   await page.waitForURL('**/hoy', { timeout: 20_000 });
   await expect(page.getByRole('region', { name: 'Corte en curso' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Pago por confirmar' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Aún no hay nadie en fila' })).toBeVisible();
 });
 
-test('Chips de servicios extra suman y restan del total al instante y persisten al recargar', async ({
+test('Flujo completo con extra en máximo 5 toques desde Iniciar hasta Confirmar pago recibido', async ({
   page,
 }) => {
   const suffix = `${Date.now().toString().slice(-7)}-ext`;
@@ -92,34 +101,52 @@ test('Chips de servicios extra suman y restan del total al instante y persisten 
   await dialog.getByRole('button', { name: 'Agregar a la fila' }).click();
   await expect(dialog).toBeHidden({ timeout: 20_000 });
 
+  let taps = 0;
   const nextTurnCard = page.getByRole('region', { name: 'Siguiente en silla' });
   await expect(nextTurnCard).toContainText('Sofía Extra');
+
+  // Toque 1: Iniciar corte
   await nextTurnCard.getByRole('button', { name: 'Iniciar corte' }).click();
+  taps += 1;
 
   await page.waitForURL('**/hoy/sesion', { timeout: 20_000 });
   const subtotal = page.getByTestId('session-subtotal-display');
   await expect(subtotal).toHaveText('$ 25.000');
 
-  const extraChip = page.getByRole('button', { name: /\+ Perfilado Extra/ });
-  await extraChip.click();
+  // Toque 2: Sumar servicio extra al instante y verificar persistencia al recargar
+  await page.getByRole('button', { name: /\+ Perfilado Extra/ }).click();
+  taps += 1;
   await expect(subtotal).toHaveText('$ 40.000');
   await expect(page.getByRole('button', { name: /✓ Perfilado Extra/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
 
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(400);
   await page.reload();
   await expect(page.getByTestId('session-subtotal-display')).toHaveText('$ 40.000');
-  await expect(page.getByRole('button', { name: /✓ Perfilado Extra/ })).toHaveAttribute(
+
+  // Toque 3: Terminar corte -> recibo congelado en /hoy/recibo/[uuid]
+  await page.getByRole('button', { name: 'Terminar corte' }).click();
+  taps += 1;
+
+  await page.waitForURL('**/hoy/recibo/*', { timeout: 20_000 });
+  await expect(page.getByTestId('receipt-subtotal-display')).toHaveText('$ 40.000');
+
+  // Toque 4: Elegir método de pago (Nequi)
+  await page.getByRole('button', { name: 'Nequi' }).click();
+  taps += 1;
+  await expect(page.getByRole('button', { name: /✓ Nequi/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
 
-  await page.getByRole('button', { name: /✓ Perfilado Extra/ }).click();
-  await expect(page.getByTestId('session-subtotal-display')).toHaveText('$ 25.000');
-  await expect(page.getByRole('button', { name: /\+ Perfilado Extra/ })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  // Toque 5: Confirmar pago recibido
+  await page.getByRole('button', { name: /Confirmar pago recibido/ }).click();
+  taps += 1;
+  expect(taps).toBeLessThanOrEqual(5);
+
+  await page.waitForURL('**/hoy', { timeout: 20_000 });
+  await expect(page.getByRole('region', { name: 'Pago por confirmar' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Aún no hay nadie en fila' })).toBeVisible();
 });

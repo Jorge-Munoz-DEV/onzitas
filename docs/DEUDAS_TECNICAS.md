@@ -19,6 +19,7 @@ Regla operativa: **no introducir deuda evitable en la tarea actual**; toda deuda
 | `DT-REV1-SQL-PATH-REGEX` | Revisión Fase 1 | `supabase/migrations/20261207001000_*.sql`, `20261207002000_*.sql` | Las RPC aceptan nombres de archivo como `..`; la app ya los bloquea con `isBusinessMediaPath`, pero falta defensa en profundidad en SQL (nueva migración, no editar las aplicadas). | **`T-041`** |
 | `DT-AUD-MSG-RACE` | Auditoría Fase 0 (`M-2`) | `src/adapters/messaging/simulator-message-provider.ts` | `send()` hace `SELECT` + `INSERT` sobre `message_log`; si dos envíos idénticos corren en paralelo y el segundo recibe `23505` (`unique_violation`), debe tratarlo como `deduplicated: true` en lugar de `failed`. | **`T-034` / `T-035`** (Fase 5 — Motor de mensajería) |
 | `DT-AUD-NEW-VERT-SQL` | Revisión `T-011` | `supabase/migrations/20261207000000_atomic_professional_onboarding.sql`, `docs/playbooks/new-vertical.md` | `complete_professional_onboarding` valida `p_vertical in ('barber', 'demo_minimal')` en SQL; documentar en `new-vertical.md` que al añadir verticales comerciales en v2 se debe actualizar esa lista o tabla catálogo. | **`T-042`** (Documentación final) |
+| `DT-031-WHATSAPP-RECEIPT` | `T-031` | `src/app/(panel)/hoy/recibo/[uuid]/receipt-payment-card.tsx` | El botón `sendReceiptWhatsappCta` de resumen de pago por WhatsApp requiere las 6 plantillas y el caso de uso `sendBusinessMessage` de Fase 5; se conectará al implementar el motor de mensajería y la bandeja simulada. | **`T-035`** (Fase 5 — WhatsApp) |
 
 ---
 

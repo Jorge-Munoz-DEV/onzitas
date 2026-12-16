@@ -88,6 +88,8 @@ export interface VerticalTodayCopy {
   readonly lateAppointmentTitle: string;
   readonly exceedsShiftBadge: string;
   readonly lateWaitConflictNotice: string;
+  readonly pendingReceiptBanner: string;
+  readonly openPendingReceiptCta: string;
 }
 
 export interface VerticalQueueCopy {
@@ -149,10 +151,21 @@ export interface VerticalActiveSessionCopy {
   readonly sessionAlreadyActiveError: string;
   readonly actionErrorNotice: string;
   readonly receiptTitle: string;
+  readonly receiptSubtitle: string;
   readonly paymentMethodsLabel: string;
+  readonly amountReceivedLabel: string;
   readonly tipLabel: string;
+  readonly totalWithTipLabel: string;
   readonly sendReceiptWhatsappCta: string;
   readonly confirmPaymentCta: string;
+  readonly confirmingPaymentLabel: string;
+  readonly paymentConfirmedBadge: string;
+  readonly paymentConfirmedHint: string;
+  readonly noPaymentMethodsHint: string;
+  readonly managePaymentMethodsCta: string;
+  readonly receiptNotFoundTitle: string;
+  readonly receiptNotFoundHint: string;
+  readonly paymentAlreadyConfirmedError: string;
 }
 
 export interface VerticalPublicLandingCopy {

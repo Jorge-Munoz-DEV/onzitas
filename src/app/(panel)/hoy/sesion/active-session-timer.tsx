@@ -119,7 +119,7 @@ export function ActiveSessionTimer({
         router.refresh();
         return;
       }
-      router.push('/hoy');
+      router.push(`/hoy/recibo/${result.receiptUuid}`);
       router.refresh();
     });
   }

@@ -312,3 +312,16 @@ export {
   type FrozenSessionItemSnapshot,
   type SessionReceiptSummary,
 } from './session/session-receipt';
+
+export {
+  computeTotalPaidCop,
+  mapConfirmPaymentRpcResponse,
+  PAYMENT_CONFIRMATION_ERROR_CODES,
+  QUICK_TIP_OPTIONS_COP,
+  RECEIPT_STATUSES,
+  resolveDefaultPaymentMethodCode,
+  type ConfirmPaymentResult,
+  type PaymentConfirmationErrorCode,
+  type PaymentMethodChoice,
+  type ReceiptStatus,
+} from './session/session-payment';
