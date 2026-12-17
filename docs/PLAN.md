@@ -73,7 +73,7 @@ Convenciones:
 ---
 
 ## Fase 6 — Prueba integral, demo y entrega (rama `fase-6-entrega`)
-- [ ] **T-038** `[m]` Prueba automatizada de aislamiento multi-vertical: alternar `businesses.vertical` entre `barber` y `demo_minimal` verificando que landing, reserva, cola y panel cambian textos y colores sin errores. **AC:** test automatizado en verde.
+- [x] **T-038** `[m]` Prueba automatizada de aislamiento multi-vertical: alternar `businesses.vertical` entre `barber` y `demo_minimal` verificando que landing, reserva, cola y panel cambian textos y colores sin errores. **AC:** test automatizado en verde.
 - [ ] **T-039** `[m]` Script idempotente `pnpm db:seed:demo` (1 negocio, 1 profesional, catálogo de servicios, horario, citas del día, clientes en cola, sesiones completadas con pagos y QR de demostración). **AC:** ejecutar el seed dos veces seguidas deja datos limpios sin duplicados.
 - [ ] **T-040** `[d]` Suite E2E Playwright en viewport móvil cubriendo el recorrido completo: login/onboarding → landing `/{slug}` → reserva pública → entrada a cola por QR → iniciar y terminar atención con servicio extra → registrar pago → cancelar otra cita desde `/t/{token}`. **AC:** verde en local y en CI.
 - [ ] **T-041** `[d]` Revisión independiente con sub-agente (entregándole solo `docs/SPEC.md` y el diff completo de la entrega) + resolución de todos los hallazgos. **AC:** reporte de revisión atendido y decisiones documentadas en `docs/DECISIONES.md`.
