@@ -13,6 +13,7 @@ import type { VerticalTodayCopy } from '@/verticals/types';
 import {
   adjustQueueOffsetAction,
   resolveLateAppointmentAction,
+  sendSlotAvailableOfferAction,
   setQueueStatusAction,
 } from '../_lib/queue-actions';
 import { startSessionAction } from '../_lib/session-actions';
@@ -238,13 +239,46 @@ interface FreedGapPromptProps {
   readonly copy: VerticalTodayCopy;
 }
 
-/** Suggests calling the first waiting turn that fits the free gap (T-026). */
+/** Suggests calling the first waiting turn that fits the free gap (T-026) or alerting it by WhatsApp (T-037). */
 export function FreedGapPrompt({ gap, copy }: FreedGapPromptProps) {
+  const router = useRouter();
   const { run, isPending, error } = useQueueMutation(() => copy.actionErrorNotice);
+  const [isSendingOffer, startOfferTransition] = useTransition();
+  const [offerMessage, setOfferMessage] = useState<{
+    readonly tone: 'ok' | 'error';
+    readonly text: string;
+  } | null>(null);
 
   if (!gap) {
     return null;
   }
+
+  const handleNotifySlot = () => {
+    if (isSendingOffer || isPending) {
+      return;
+    }
+    setOfferMessage(null);
+    startOfferTransition(async () => {
+      try {
+        const result = await sendSlotAvailableOfferAction();
+        if (!result.ok) {
+          setOfferMessage({ tone: 'error', text: copy.actionErrorNotice });
+        } else if (
+          result.status === 'blocked_opt_out' ||
+          result.status === 'blocked_limit' ||
+          result.status === 'blocked_quiet_hours' ||
+          result.status === 'failed'
+        ) {
+          setOfferMessage({ tone: 'error', text: copy.actionErrorNotice });
+        } else {
+          setOfferMessage({ tone: 'ok', text: copy.freeSlotNotifyNotice });
+        }
+        router.refresh();
+      } catch {
+        setOfferMessage({ tone: 'error', text: copy.actionErrorNotice });
+      }
+    });
+  };
 
   return (
     <section
@@ -252,14 +286,36 @@ export function FreedGapPrompt({ gap, copy }: FreedGapPromptProps) {
       className="rounded-card bg-surface-muted p-5 ring-1 ring-border/25"
     >
       <p className="text-sm font-semibold text-ink">{copy.freeSlotPrompt}</p>
-      <button
-        type="button"
-        disabled={isPending}
-        onClick={() => run(() => setQueueStatusAction({ queueUuid: gap.entryUuid, targetStatus: 'llamado' }))}
-        className={`${BUTTON_BASE} mt-3 bg-accent text-accent-foreground`}
-      >
-        {copy.freeSlotCallCta.replace('{name}', gap.customerName)}
-      </button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={isPending || isSendingOffer}
+          onClick={() => run(() => setQueueStatusAction({ queueUuid: gap.entryUuid, targetStatus: 'llamado' }))}
+          className={`${BUTTON_BASE} bg-accent text-accent-foreground`}
+        >
+          {copy.freeSlotCallCta.replace('{name}', gap.customerName)}
+        </button>
+        <button
+          type="button"
+          disabled={isPending || isSendingOffer}
+          onClick={handleNotifySlot}
+          className={`${BUTTON_BASE} bg-surface text-ink ring-1 ring-border/30`}
+        >
+          {copy.freeSlotNotifyCta}
+        </button>
+      </div>
+      {offerMessage ? (
+        <p
+          role="status"
+          className={`mt-3 rounded-2xl px-4 py-2.5 text-sm font-medium ${
+            offerMessage.tone === 'ok'
+              ? 'bg-status-done text-status-done-ink'
+              : 'bg-status-late text-status-late-ink'
+          }`}
+        >
+          {offerMessage.text}
+        </p>
+      ) : null}
       <ErrorNotice message={error} />
     </section>
   );

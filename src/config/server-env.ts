@@ -20,6 +20,8 @@ export const serverEnvSchema = z
     WHATSAPP_ACCESS_TOKEN: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     WHATSAPP_PHONE_NUMBER_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
     WHATSAPP_WEBHOOK_VERIFY_TOKEN: z.preprocess(emptyToUndefined, z.string().min(8).optional()),
+    WHATSAPP_APP_SECRET: z.preprocess(emptyToUndefined, z.string().min(8).optional()),
+    WHATSAPP_API_VERSION: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   })
   .superRefine((data, ctx) => {
     if (data.MESSAGE_PROVIDER === 'whatsapp_cloud') {
@@ -62,6 +64,8 @@ export function parseServerEnv(
     WHATSAPP_ACCESS_TOKEN: envSource.WHATSAPP_ACCESS_TOKEN,
     WHATSAPP_PHONE_NUMBER_ID: envSource.WHATSAPP_PHONE_NUMBER_ID,
     WHATSAPP_WEBHOOK_VERIFY_TOKEN: envSource.WHATSAPP_WEBHOOK_VERIFY_TOKEN,
+    WHATSAPP_APP_SECRET: envSource.WHATSAPP_APP_SECRET,
+    WHATSAPP_API_VERSION: envSource.WHATSAPP_API_VERSION,
   });
 }
 

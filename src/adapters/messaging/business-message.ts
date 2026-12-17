@@ -68,7 +68,7 @@ export function buildDefaultDedupeKey(
   }
 }
 
-function appBaseUrl(): string {
+export function appBaseUrl(): string {
   return getPublicEnv().NEXT_PUBLIC_APP_URL.replace(/\/+$/g, '');
 }
 

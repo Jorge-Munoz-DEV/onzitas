@@ -85,6 +85,8 @@ export const copy: VerticalCopyDictionary = {
     queueEstimatedLabel: 'Hora aproximada',
     queueEstimatePending: 'Por confirmar',
     freeSlotCallCta: 'Llamar a {name}',
+    freeSlotNotifyCta: 'Avisar hueco',
+    freeSlotNotifyNotice: 'Aviso de hueco enviado por WhatsApp.',
     offsetLaterAriaLabel: 'Retrasar 5 minutos',
     offsetEarlierAriaLabel: 'Adelantar 5 minutos',
     actionErrorNotice: 'No pudimos aplicar el cambio. Inténtalo de nuevo.',

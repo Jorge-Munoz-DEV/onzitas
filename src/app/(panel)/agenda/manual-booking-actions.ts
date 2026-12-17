@@ -1,11 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { SystemClock } from '@/adapters/clock/system-clock';
 import {
   submitAppointmentReschedule,
   submitAppointmentStatusTransition,
   submitManualAppointment,
 } from '@/adapters/agenda/daily-agenda';
+import { sendBookingConfirmationForAppointment } from '@/adapters/messaging/notification-triggers';
 import { requireOnboardedProfessionalUser } from '@/adapters/supabase/auth';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
 import type {
@@ -36,8 +38,18 @@ export async function createManualAppointmentAction(input: {
 
   const result = await submitManualAppointment(supabase, context.timezone, input);
   if (result.ok) {
+    try {
+      await sendBookingConfirmationForAppointment(
+        supabase,
+        new SystemClock(),
+        result.appointmentUuid,
+      );
+    } catch {
+      // Messaging is a side effect: manual booking must still succeed.
+    }
     revalidatePath('/agenda');
     revalidatePath('/hoy');
+    revalidatePath('/mensajes');
   }
 
   return result;

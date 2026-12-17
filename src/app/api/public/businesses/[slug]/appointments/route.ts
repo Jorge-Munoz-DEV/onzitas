@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { SystemClock } from '@/adapters/clock/system-clock';
 import { submitPublicBooking } from '@/adapters/booking/public-booking';
 import { resolveTrustedClientIp } from '@/adapters/http/client-ip';
+import { sendBookingConfirmationForAppointment } from '@/adapters/messaging/notification-triggers';
+import { createSupabaseAdminClient } from '@/adapters/supabase/admin';
 import { httpStatusForPublicBookingError } from '@/core';
 
 const MAX_BODY_CHARS = 16_384;
@@ -42,6 +45,18 @@ export async function POST(
   const result = await submitPublicBooking(slug, body, { clientIp });
 
   if (result.ok) {
+    try {
+      const admin = createSupabaseAdminClient();
+      if (admin) {
+        await sendBookingConfirmationForAppointment(
+          admin,
+          new SystemClock(),
+          result.appointmentUuid,
+        );
+      }
+    } catch {
+      // Messaging is a side effect: booking creation must still succeed.
+    }
     return NextResponse.json(result, {
       status: 201,
       headers: {

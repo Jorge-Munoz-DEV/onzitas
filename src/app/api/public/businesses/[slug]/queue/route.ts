@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { SystemClock } from '@/adapters/clock/system-clock';
 import { resolveTrustedClientIp } from '@/adapters/http/client-ip';
+import { notifyQueueTurnNearForEntryUuid } from '@/adapters/messaging/notification-triggers';
 import { submitPublicQueueJoin } from '@/adapters/queue/public-join';
+import { createSupabaseAdminClient } from '@/adapters/supabase/admin';
 import { httpStatusForPublicQueueJoinError } from '@/core';
 
 const MAX_BODY_CHARS = 16_384;
@@ -42,6 +45,16 @@ export async function POST(
   const result = await submitPublicQueueJoin(slug, body, { clientIp });
 
   if (result.ok) {
+    if (result.position <= 2) {
+      try {
+        const admin = createSupabaseAdminClient();
+        if (admin) {
+          await notifyQueueTurnNearForEntryUuid(admin, new SystemClock(), result.queueUuid);
+        }
+      } catch {
+        // Messaging is a side effect: queue join must still succeed.
+      }
+    }
     return NextResponse.json(result, {
       status: 201,
       headers: {

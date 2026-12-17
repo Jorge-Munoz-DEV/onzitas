@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { SystemClock } from '@/adapters/clock/system-clock';
 import { sendMessageToCustomer } from '@/adapters/messaging/business-message';
+import { notifyQueueTurnNear } from '@/adapters/messaging/notification-triggers';
 import { confirmPaymentInputSchema } from '@/adapters/session/session-schema';
 import {
   submitConfirmPayment,
@@ -36,7 +37,7 @@ export async function startSessionAction(input: {
   readonly sourceType: SessionSourceType;
   readonly sourceUuid: string;
 }): Promise<SessionStartResult> {
-  await requireOnboardedProfessionalUser('/hoy');
+  const user = await requireOnboardedProfessionalUser('/hoy');
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { ok: false, code: 'unavailable' };
@@ -44,9 +45,22 @@ export async function startSessionAction(input: {
 
   const result = await submitStartSession(supabase, input);
   if (result.ok) {
+    try {
+      const owned = await resolveOwnedBusinessContext(supabase, user.id);
+      if (owned) {
+        await notifyQueueTurnNear(supabase, new SystemClock(), {
+          businessId: owned.businessId,
+          professionalId: owned.professionalId,
+          timeZone: owned.timezone,
+        });
+      }
+    } catch {
+      // Notifications must never break session start.
+    }
     revalidatePath('/hoy');
     revalidatePath('/hoy/sesion');
     revalidatePath('/agenda');
+    revalidatePath('/mensajes');
   }
   return result;
 }
@@ -54,7 +68,7 @@ export async function startSessionAction(input: {
 export async function finishSessionAction(input: {
   readonly sessionUuid: string;
 }): Promise<SessionFinishResult> {
-  await requireOnboardedProfessionalUser('/hoy/sesion');
+  const user = await requireOnboardedProfessionalUser('/hoy/sesion');
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { ok: false, code: 'unavailable' };
@@ -62,9 +76,22 @@ export async function finishSessionAction(input: {
 
   const result = await submitFinishSession(supabase, input);
   if (result.ok) {
+    try {
+      const owned = await resolveOwnedBusinessContext(supabase, user.id);
+      if (owned) {
+        await notifyQueueTurnNear(supabase, new SystemClock(), {
+          businessId: owned.businessId,
+          professionalId: owned.professionalId,
+          timeZone: owned.timezone,
+        });
+      }
+    } catch {
+      // Notifications must never break session finish.
+    }
     revalidatePath('/hoy');
     revalidatePath('/hoy/sesion');
     revalidatePath('/agenda');
+    revalidatePath('/mensajes');
   }
   return result;
 }

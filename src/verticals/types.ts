@@ -84,6 +84,8 @@ export interface VerticalTodayCopy {
   readonly queueEstimatedLabel: string;
   readonly queueEstimatePending: string;
   readonly freeSlotCallCta: string;
+  readonly freeSlotNotifyCta: string;
+  readonly freeSlotNotifyNotice: string;
   readonly offsetLaterAriaLabel: string;
   readonly offsetEarlierAriaLabel: string;
   readonly actionErrorNotice: string;
