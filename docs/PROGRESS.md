@@ -1,17 +1,17 @@
 # PROGRESS — OnZitas
 
 ## Estado actual
-- **Fase:** 4 completa y auditada en rama `fase-4-atencion` (`T-028` aplicada en remoto; `T-029` a `T-032` + revisión ciega resuelta en local, lista para `supabase db push --remote` y merge a `main`)
-- **Última tarea terminada:** `T-032` `[m]` + revisión ciega independiente de Fase 4 (`D-032`)
-- **Tarea en curso:** ninguna; siguiente fase: Fase 5 (`T-033` `[m]` en rama `fase-5-whatsapp` tras aprobar despliegue remoto y merge de Fase 4)
-- **Rama actual:** `fase-4-atencion`
-- **Último commit de tarea:** pendiente de commit final de cierre de revisión ciega (ver `git log`).
-- **Herramienta y modelo de la última sesión:** Antigravity (Gemini 4 Carbon) completó `T-029` `[m]`, `T-030` `[d]`, `T-031` `[m]`, `T-032` `[m]` y atendió al 100 % la revisión ciega independiente de Fase 4.
+- **Fase:** Fase 4 completa, auditada y desplegada (`fase-4-atencion` fusionada a `main`; `24/24` migraciones sincronizadas en remoto). Siguiente: Fase 5 (`fase-5-whatsapp`) con `T-033` `[m]`.
+- **Última tarea terminada:** `T-032` `[m]` + revisión ciega independiente de Fase 4 (`D-032`) + cierre remoto
+- **Tarea en curso:** ninguna; siguiente tarea: `T-033` `[m]`
+- **Rama actual:** `main` (abrir `fase-5-whatsapp` desde `main`)
+- **Último commit de tarea:** `7ced6ef` (cierre de revisión ciega de Fase 4)
+- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) verificó `supabase db reset`, `pnpm verify` y `e2e/session-lifecycle.spec.ts` en verde tras el trabajo de Antigravity (Gemini 4 Carbon), aplicó `supabase db push --remote` (5 migraciones de Fase 4) y fusionó a `main`.
 
 ## Siguiente paso exacto
-1. **Para el dueño:** aprobar/ejecutar `supabase db push --remote` (5 migraciones nuevas de Fase 4: `20261217001000`–`20261217005000`) y fusionar `fase-4-atencion` → `main` para despliegue en producción.
-2. **Siguiente tarea tras fusionar Fase 4:** `T-033` `[m]` en rama `fase-5-whatsapp` (6 plantillas parametrizadas de WhatsApp con instrucción obligatoria `BAJA`).
-3. **Migraciones locales pendientes de remoto:** `20261217001000_session_extra_items.sql`, `20261217002000_session_receipt_freeze.sql`, `20261217003000_professional_payment_confirmation.sql`, `20261217004000_usage_events_and_validation_views.sql`, `20261217005000_phase4_hardening.sql`.
+1. **Abrir rama `fase-5-whatsapp` desde `main`.**
+2. **Siguiente tarea:** `T-033` `[m]` (6 plantillas parametrizadas de WhatsApp con instrucción obligatoria `BAJA`).
+3. **Migraciones locales pendientes de remoto:** ninguna (`24/24` sincronizadas).
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
 - **`DT-023-E2E-LIVE` (cierra en `T-040`):** ya existe `/{slug}/cola` para crear turnos y la suscripción Realtime de `/t/{token}`; falta automatizar con Playwright la actualización en vivo entre dos clientes (canal verificado con pgTAP y pruebas unitarias).
@@ -30,9 +30,10 @@
   - E2E móvil de Fase 2 (regresión): `pnpm run test:e2e e2e/agenda-daily.spec.ts e2e/public-booking.spec.ts e2e/schedule.spec.ts`
 
 ## Bloqueos y tareas saltadas
-- **Sin bloqueos técnicos:** las 19 migraciones hasta `T-028` están sincronizadas en Supabase remoto; quedan 5 migraciones locales nuevas de Fase 4 (`20261217001000`–`20261217005000`) listas para `supabase db push --remote` cuando el dueño confirme.
+- **Sin bloqueos:** `24/24` migraciones sincronizadas en Supabase remoto (`supabase db push --remote --yes` aplicó `20261217001000`–`20261217005000` el 2026-12-17) y `fase-4-atencion` fusionada a `main`.
 
 ## Cuota (registro por sesión)
+- `2026-12-17` — OpenCode (DeepSeek V4.1 Flash Free) — Verificación y cierre de Fase 4: `supabase db reset`, `pnpm verify` completo y `e2e/session-lifecycle.spec.ts` (2/2) en verde sobre el trabajo de revisión ciega de Antigravity; commit `7ced6ef`, `supabase db push --remote --yes` aplicó las 5 migraciones de Fase 4 en `uvhhsxqcvwztpkwurnak` (`24/24` sincronizadas), `fase-4-atencion` fusionada por fast-forward a `main` y publicada en `origin`.
 - `2026-12-16` — Antigravity (Gemini 4) — Cierre remoto y sincronización hasta `T-028`: `supabase db push --remote --yes` aplicó `20261217000000_session_lifecycle.sql` en `uvhhsxqcvwztpkwurnak` (`19/19` sincronizadas), `pnpm verify` en verde y sincronización de `fase-4-atencion`, `fase-2-agenda` y `main` en `origin` para despliegue en producción.
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
 - `2026-12-06` — Codex — `T-002` a `T-005` completadas.
@@ -62,6 +63,7 @@
 - `2026-12-16` — Antigravity (Gemini 4) — Endurecimiento y alineación de contratos de Fase 3 (`D-025`): rate limit con digests SHA-256 en `get_queue_day_context`/`leave_queue`, `business_closed` por horario y `time_off` en `create_public_queue_entry`, bloqueo compartido `pg_advisory_xact_lock` entre reservas y cola, propagación de `late_tolerance_min` e `historical_mean_min` en SQL y TS (`public-queue`, `public-live-status`, `public-booking`, `professional-queue`) excluyendo `quantity > 1`, y validación completa en verde (195 unitarias en 39 archivos, 268 pgTAP en 16 archivos, 7 integración, build y 2 E2E de cola).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-17` — Cierre remoto de Fase 4 — Verificado `supabase db reset`, `pnpm verify` (arquitectura, lint, tipos, unitarias, pgTAP, integración y build) y `e2e/session-lifecycle.spec.ts` (2 passed) en verde; commit `7ced6ef` del trabajo de revisión ciega de Antigravity; `supabase db push --remote --yes` aplicó `20261217001000`–`20261217005000` en `uvhhsxqcvwztpkwurnak` (`24/24` sincronizadas); `fase-4-atencion` fusionada a `main` y `origin` actualizado. Sin migraciones pendientes; siguiente tarea: `T-033` `[m]` en `fase-5-whatsapp`.
 - `2026-12-16` — Revisión ciega de Fase 4 (`D-032`) — Auditoría independiente atendida al 100 % (0 Críticos, 0 Altos, 2 Medios, 4 Bajos): cola de mutaciones de extras resiliente ante errores de red con reconciliación tras drenar mutaciones en vuelo (`ActiveSessionTimer`), separación de topes (`amountCop <= 100_000_000`, `tipCop <= 50_000_000`) y sanitización estricta de dígitos enteros con `try/catch` en `ReceiptPaymentCard`, validación Zod previa a `requireOnboardedProfessionalUser` en `confirmPaymentAction`, migración `20261217005000_phase4_hardening.sql` (bloqueo de DML directo por `authenticated`/`anon` sobre `session_items`/`receipts`/`payments` y ventana de calendario local en `v_retention_week_4`), más pruebas unitarias, pgTAP (`phase4_hardening.test.sql`) y E2E (`PendingReceiptBanner`). Verificado con `supabase db reset`, `e2e/session-lifecycle.spec.ts` (2 passed) y `pnpm verify` completo en verde.
 - `2026-12-16` — `T-032` `[m]` — Instrumentación completa de `usage_events` (incluyendo `origin = 'qr'` desde el QR de `Perfil` → `/{slug}/cola?origin=qr`) y creación de las 5 vistas SQL de validación (`SPEC` §4) con `WITH (security_invoker = true)` en `20261217004000_usage_events_and_validation_views.sql`: `v_weekly_active_professionals`, `v_weekly_completed_sessions`, `v_self_service_ratio`, `v_no_show_rate` y `v_retention_week_4` (`D-031`). Verificado con `supabase db reset` y `pnpm verify` completo (45 archivos unitarios, 21 archivos pgTAP, 4 archivos / 8 pruebas de integración en `validation-metrics.integration.test.ts` y build) en verde.
 - `2026-12-16` — `T-031` `[m]` — Pantalla de cierre `/hoy/recibo/[uuid]` y registro de pago confirmado únicamente por el profesional (`D-030`). Migración `20261217003000_professional_payment_confirmation.sql` (trigger `enforce_payment_immutability` y RPC `confirm_professional_payment` con método activo, propina opcional y evento `payment_recorded`). Núcleo puro `src/core/session/session-payment.ts` (`QUICK_TIP_OPTIONS_COP`, `computeTotalPaidCop`, `resolveDefaultPaymentMethodCode`, `mapConfirmPaymentRpcResponse`), adaptadores `loadProfessionalReceipt`/`loadLatestPendingReceiptBanner`/`submitConfirmPayment`, redirección automática desde `/hoy/sesion` al cerrar sesión, banner `PendingReceiptBanner` en `/hoy`, y deuda `DT-031-WHATSAPP-RECEIPT` registrada para Fase 5. Verificado con `supabase db reset`, `pnpm verify` completo (45 archivos unitarios, 20 archivos pgTAP, 3 integración, build) y `e2e/session-lifecycle.spec.ts` (2 tests verificando propina y flujo completo con extra en ≤ 5 toques) en verde.
