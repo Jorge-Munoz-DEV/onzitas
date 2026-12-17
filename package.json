@@ -16,6 +16,7 @@
     "test:integration": "vitest run --config vitest.integration.config.mts",
     "test:db": "SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase test db",
     "test:e2e": "playwright test",
+    "db:seed:demo": "node scripts/seed-demo.mjs",
     "verify:arch": "node scripts/verify-architecture.mjs",
     "env:check": "node scripts/verify-env.mjs",
     "verify": "pnpm run verify:arch && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run test:db && pnpm run test:integration && pnpm run build"

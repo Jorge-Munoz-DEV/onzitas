@@ -1,1 +1,2 @@
--- Demo data is added in T-039. This file keeps local database reset warning-free meanwhile.
+-- Demo data is generated on demand by `pnpm db:seed:demo` (T-039), which is idempotent.
+-- Keeping this file empty keeps `supabase db reset` fast and warning-free.

@@ -34,3 +34,6 @@ yarn-error.log*
 *.tsbuildinfo
 .vercel
 .env*
+
+# Generated demo seed QR
+public/demo-qr.png
