@@ -3,13 +3,13 @@
 ## Estado actual
 - **Fase:** Fase 4 completa, auditada y desplegada (`fase-4-atencion` fusionada a `main`; `24/24` migraciones sincronizadas en remoto). Siguiente: Fase 5 (`fase-5-whatsapp`) con `T-033` `[m]`.
 - **Última tarea terminada:** `T-032` `[m]` + revisión ciega independiente de Fase 4 (`D-032`) + cierre remoto
-- **Tarea en curso:** ninguna; siguiente tarea: `T-035` `[m]`
+- **Tarea en curso:** ninguna; siguiente tarea: `T-036` `[d]`
 - **Rama actual:** `fase-5-whatsapp`
-- **Último commit de tarea:** `T-034` (motor puro de políticas de mensajería)
+- **Último commit de tarea:** `T-035` (bandeja `/mensajes`, envío simulado y bloqueos trazables)
 - **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) verificó `supabase db reset`, `pnpm verify` y `e2e/session-lifecycle.spec.ts` en verde tras el trabajo de Antigravity (Gemini 4 Carbon), aplicó `supabase db push --remote` (5 migraciones de Fase 4) y fusionó a `main`.
 
 ## Siguiente paso exacto
-1. **Siguiente tarea:** `T-035` `[m]` (bandeja de mensajes y caso de uso `sendBusinessMessage`).
+1. **Siguiente tarea:** `T-036` `[d]` (`pg_cron` + `pg_net` y despachador idempotente).
 3. **Migraciones locales pendientes de remoto:** ninguna (`24/24` sincronizadas).
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
@@ -62,6 +62,7 @@
 - `2026-12-16` — Antigravity (Gemini 4) — Endurecimiento y alineación de contratos de Fase 3 (`D-025`): rate limit con digests SHA-256 en `get_queue_day_context`/`leave_queue`, `business_closed` por horario y `time_off` en `create_public_queue_entry`, bloqueo compartido `pg_advisory_xact_lock` entre reservas y cola, propagación de `late_tolerance_min` e `historical_mean_min` en SQL y TS (`public-queue`, `public-live-status`, `public-booking`, `professional-queue`) excluyendo `quantity > 1`, y validación completa en verde (195 unitarias en 39 archivos, 268 pgTAP en 16 archivos, 7 integración, build y 2 E2E de cola).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-17` — `T-035` `[m]` — Caso de uso `sendBusinessMessage` + adaptador `sendMessageToCustomer`, `SimulatorMessageProvider` endurecido (`23505` → `deduplicated`, filtro por `business_id`), bandeja `/mensajes` con consumo mensual, acciones de prueba (`Enviar prueba`, `Simular BAJA`), botón de resumen de recibo conectado (`DT-031-WHATSAPP-RECEIPT`) y `DT-AUD-MSG-RACE` cerrada; prueba de integración con sesión autenticada real y RLS.
 - `2026-12-17` — `T-034` `[d]` — Motor puro de políticas de mensajería en `src/core/messaging/policy.ts` (`evaluateMessagePolicy` opt-out → tope → horario, `BAJA`, claves de dedupe, ventanas de recordatorio y reactivación, formatos COP/fecha Bogotá) con 16 pruebas unitarias y decisión `D-033`.
 - `2026-12-17` — `T-033` `[m]` — Verificadas las 6 plantillas parametrizadas de WhatsApp por vertical con prueba dedicada (`src/verticals/whatsapp-templates.test.ts`): renderizado con fecha/hora real de `America/Bogota`, COP, enlaces y variables obligatorias, además de pie de baja `BAJA` en todas las verticales registradas.
 - `2026-12-17` — Cierre remoto de Fase 4 — Verificado `supabase db reset`, `pnpm verify` (arquitectura, lint, tipos, unitarias, pgTAP, integración y build) y `e2e/session-lifecycle.spec.ts` (2 passed) en verde; commit `7ced6ef` del trabajo de revisión ciega de Antigravity; `supabase db push --remote --yes` aplicó `20261217001000`–`20261217005000` en `uvhhsxqcvwztpkwurnak` (`24/24` sincronizadas); `fase-4-atencion` fusionada a `main` y `origin` actualizado. Sin migraciones pendientes; siguiente tarea: `T-033` `[m]` en `fase-5-whatsapp`.

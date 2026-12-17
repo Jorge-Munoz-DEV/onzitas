@@ -91,6 +91,16 @@ export {
 } from './messaging/policy';
 
 export {
+  sendBusinessMessage,
+  type BlockedMessageLogEntry,
+  type BlockedMessageLogResult,
+  type MessageLogPort,
+  type SendBusinessMessageCommand,
+  type SendBusinessMessageDependencies,
+  type SendBusinessMessageResult,
+} from './messaging/send-business-message';
+
+export {
   MESSAGE_LOG_STATUSES,
   MESSAGE_PROVIDERS,
   MESSAGE_TEMPLATE_KEYS,

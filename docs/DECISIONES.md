@@ -195,3 +195,12 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
   3. **Claves de deduplicación:** `booking_confirmation:<appointment_id>`, `reminder_2h:<appointment_id>`, `turn_near:<queue_entry_id>`, `slot_offer:<queue_entry_id>:<YYYYMMDDHHmm local>`, `reactivation:<customer_id>:<ciclo_14d>` (ciclo = índice entero de bloques de 14 días desde epoch) y `receipt_summary:<receipt_id>`.
   4. **Ventanas `pg_cron`:** recordatorio 2 h si faltan 115–125 min, o entre 07:05 y 07:10 local para citas del mismo día antes de las 09:00; reactivación de 10:00 a 11:00 local con ≥ 14 días sin sesión, sin cita futura activa y al menos 2 huecos reales (máximo 1 por ciclo de 14 días).
 - **Motivo:** Centralizar las reglas duras de `SPEC` §11 en lógica pura testeable con `Clock` inyectado antes de conectar persistencia, proveedores y `pg_cron`.
+
+
+## D-034 — Bandeja de mensajes, `sendBusinessMessage` y bloqueos trazables (`2026-12-17`)
+- **Decisión:**
+  1. Caso de uso central `sendBusinessMessage` en `src/core/messaging/send-business-message.ts` (puro, con `Clock` y puertos inyectados) y orquestación de I/O en `src/adapters/messaging/business-message.ts` (`sendMessageToCustomer`), que carga negocio/cliente, renderiza la plantilla vertical, cuenta el mes y llama al proveedor configurado (`createMessageProvider`, por defecto `SimulatorMessageProvider`).
+  2. Los intentos bloqueados (`blocked_opt_out`, `blocked_limit`, `blocked_quiet_hours`) se registran en `message_log` con `dedupe_key = 'blocked:' || dedupeKey` para que sean visibles e idempotentes en la bandeja sin consumir la clave canónica de un envío permitido posterior.
+  3. Nueva ruta del panel `/mensajes` (acceso desde tarjeta en `/perfil`, sin tocar los 5 ítems de navegación exigidos por `SPEC` §12) con uso mensual, bandeja y acciones de prueba: `Enviar prueba` (`queue_turn_near` con clave `test_send:*`) y `Simular BAJA` (transición `applyOptOutTransition` sobre `customers` bajo RLS autenticada).
+  4. `sendReceiptSummaryAction` construye `itemsSummary`/`totalCopLabel` desde el recibo congelado y deduplica con `receipt_summary:<receipt_id>`.
+- **Motivo:** Cumplir `SPEC` §11 y el AC de `T-035` permitiendo observar en el panel los cuatro resultados (simulado, tope, horario, opt-out) con sesión real del profesional y RLS.

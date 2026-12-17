@@ -17,9 +17,7 @@ Regla operativa: **no introducir deuda evitable en la tarea actual**; toda deuda
 | `DT-REV1-ORIGIN-HTTP` | Revisión Fase 1 | `src/adapters/supabase/middleware.ts`, `src/config/env.ts` | Con `NEXT_PUBLIC_APP_URL` en `http://` fuera de local, el origen cae a encabezados y reabre la falsificación de `Origin`/`X-Forwarded-Host`. El allowlist de Supabase lo mitiga, no el código. | **`T-041`** |
 | `DT-REV1-MW-TEST` | Revisión Fase 1 | `src/adapters/supabase/middleware.test.ts` | La optimización del middleware (salida temprana sin cookie) no tiene prueba; solo se cubre `getRequestOrigin`. | **`T-041`** |
 | `DT-REV1-SQL-PATH-REGEX` | Revisión Fase 1 | `supabase/migrations/20261207001000_*.sql`, `20261207002000_*.sql` | Las RPC aceptan nombres de archivo como `..`; la app ya los bloquea con `isBusinessMediaPath`, pero falta defensa en profundidad en SQL (nueva migración, no editar las aplicadas). | **`T-041`** |
-| `DT-AUD-MSG-RACE` | Auditoría Fase 0 (`M-2`) | `src/adapters/messaging/simulator-message-provider.ts` | `send()` hace `SELECT` + `INSERT` sobre `message_log`; si dos envíos idénticos corren en paralelo y el segundo recibe `23505` (`unique_violation`), debe tratarlo como `deduplicated: true` en lugar de `failed`. | **`T-034` / `T-035`** (Fase 5 — Motor de mensajería) |
 | `DT-AUD-NEW-VERT-SQL` | Revisión `T-011` | `supabase/migrations/20261207000000_atomic_professional_onboarding.sql`, `docs/playbooks/new-vertical.md` | `complete_professional_onboarding` valida `p_vertical in ('barber', 'demo_minimal')` en SQL; documentar en `new-vertical.md` que al añadir verticales comerciales en v2 se debe actualizar esa lista o tabla catálogo. | **`T-042`** (Documentación final) |
-| `DT-031-WHATSAPP-RECEIPT` | `T-031` | `src/app/(panel)/hoy/recibo/[uuid]/receipt-payment-card.tsx` | El botón `sendReceiptWhatsappCta` de resumen de pago por WhatsApp requiere las 6 plantillas y el caso de uso `sendBusinessMessage` de Fase 5; se conectará al implementar el motor de mensajería y la bandeja simulada. | **`T-035`** (Fase 5 — WhatsApp) |
 
 ---
 
@@ -27,6 +25,8 @@ Regla operativa: **no introducir deuda evitable en la tarea actual**; toda deuda
 
 | ID | Detectada en | Resuelta en | Qué se corrigió |
 | --- | --- | --- | --- |
+| `DT-AUD-MSG-RACE` | Auditoría Fase 0 (`M-2`) | `T-035` | `SimulatorMessageProvider.send()` filtra por `(business_id, dedupe_key)`, trata `23505` como `deduplicated: true` releyendo la fila ganadora y aísla el historial en memoria por negocio; prueba unitaria y de integración. |
+| `DT-031-WHATSAPP-RECEIPT` | `T-031` | `T-035` | Botón `sendReceiptWhatsappCta` conectado a `sendReceiptSummaryAction` con `sendBusinessMessage`, plantilla `receipt_summary`, bandeja `/mensajes` y estados de bloqueo/éxito visibles. |
 | `DT-014-ISR` | `T-011` / `T-012` | `T-014` | `src/app/[slug]/page.tsx` dejó de usar `force-dynamic`/`cookies()`; ahora lee con un cliente anónimo sin sesión (`src/adapters/supabase/public-client.ts`), renderiza con ISR (`revalidate = 3600`), invalida con `revalidatePath` en perfil/servicios/onboarding y añade estado en vivo + CTA fijo `"Reservar"`. Lighthouse móvil: 100. |
 | `DT-AUD-ORIGIN` | Auditoría Fase 0 (`A-2`) | `T-014` | `getConfiguredPublicOrigin()` ancla redirecciones de auth y `emailRedirectTo` a `NEXT_PUBLIC_APP_URL` cuando es HTTPS público; el fallback a encabezados queda solo para desarrollo local. Cubierto por pruebas unitarias. |
 | `DT-AUD-HEALTH-ENV` | Auditoría Fase 0 (`M-5`) | `T-014` | `/api/health` responde `503` con `ok: false` si falta la configuración pública de Supabase (prueba unitaria nueva) y `scripts/verify-env.mjs` valida condicionalmente las tres variables de `whatsapp_cloud`. |

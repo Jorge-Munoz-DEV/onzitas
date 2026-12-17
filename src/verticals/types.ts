@@ -3,6 +3,8 @@ import {
   WHATSAPP_OPT_OUT_KEYWORD,
   type AppointmentOrigin,
   type AppointmentStatus,
+  type MessageLogStatus,
+  type MessageProviderName,
   type MessageTemplateKey,
   type PredictionQueueStatus,
 } from '@/core';
@@ -157,6 +159,11 @@ export interface VerticalActiveSessionCopy {
   readonly tipLabel: string;
   readonly totalWithTipLabel: string;
   readonly sendReceiptWhatsappCta: string;
+  readonly sendReceiptSuccess: string;
+  readonly sendReceiptBlockedOptOut: string;
+  readonly sendReceiptBlockedLimit: string;
+  readonly sendReceiptBlockedQuietHours: string;
+  readonly sendReceiptError: string;
   readonly confirmPaymentCta: string;
   readonly confirmingPaymentLabel: string;
   readonly paymentConfirmedBadge: string;
@@ -223,6 +230,31 @@ export interface VerticalProfileCopy {
   readonly uploadError: string;
   readonly invalidData: string;
   readonly directionsCta: string;
+  readonly messagingLinkTitle: string;
+  readonly messagingLinkHint: string;
+}
+
+export interface VerticalMessagingCopy {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly usageTitle: string;
+  readonly usageHint: string;
+  readonly limitReachedNotice: string;
+  readonly inboxTitle: string;
+  readonly inboxEmpty: string;
+  readonly providerLabel: string;
+  readonly testActionsTitle: string;
+  readonly testActionsHint: string;
+  readonly simulateOptOutCta: string;
+  readonly simulateOptOutDone: string;
+  readonly simulateOptOutAlready: string;
+  readonly testSendCta: string;
+  readonly optInBadge: string;
+  readonly optedOutBadge: string;
+  readonly actionErrorNotice: string;
+  readonly providerNames: Readonly<Record<MessageProviderName, string>>;
+  readonly statusLabels: Readonly<Record<MessageLogStatus, string>>;
+  readonly templateLabels: Readonly<Record<MessageTemplateKey, string>>;
 }
 
 export interface VerticalServicesCopy {
@@ -531,6 +563,7 @@ export interface VerticalCopyDictionary {
   readonly services: VerticalServicesCopy;
   readonly agenda: VerticalAgendaCopy;
   readonly schedule: VerticalScheduleCopy;
+  readonly messaging: VerticalMessagingCopy;
   readonly whatsappTemplates: VerticalWhatsappTemplatesCopy;
 }
 

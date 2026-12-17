@@ -21,6 +21,25 @@ interface MessageLogSelectRow {
   readonly sent_at: string | null;
 }
 
+function memoryKey(input: Pick<SendMessageInput, 'businessId' | 'dedupeKey'>): string {
+  return `${input.businessId}:${input.dedupeKey}`;
+}
+
+function duplicatedResult(
+  provider: 'simulator',
+  dedupeKey: string,
+  sentAt: Date | null,
+  rowId?: number,
+): SendMessageResult {
+  return {
+    provider,
+    status: 'simulated',
+    sentAt,
+    deduplicated: true,
+    externalMessageId: rowId !== undefined ? `sim:${rowId}` : `sim:${dedupeKey}`,
+  };
+}
+
 export class SimulatorMessageProvider implements MessageProvider {
   readonly name = 'simulator' as const;
   private readonly clock: Clock;
@@ -35,15 +54,9 @@ export class SimulatorMessageProvider implements MessageProvider {
   async send(rawInput: SendMessageInput): Promise<SendMessageResult> {
     const input = validateSendMessageInput(rawInput);
 
-    const existingMemory = this.history.get(input.dedupeKey);
+    const existingMemory = this.history.get(memoryKey(input));
     if (existingMemory && !this.supabase) {
-      return {
-        provider: this.name,
-        status: 'simulated',
-        sentAt: existingMemory.sentAt,
-        deduplicated: true,
-        externalMessageId: `sim:${input.dedupeKey}`,
-      };
+      return duplicatedResult(this.name, input.dedupeKey, existingMemory.sentAt);
     }
 
     const now = this.clock.now();
@@ -52,6 +65,7 @@ export class SimulatorMessageProvider implements MessageProvider {
       const { data: existingRow, error: lookupError } = await this.supabase
         .from('message_log')
         .select('id, sent_at')
+        .eq('business_id', input.businessId)
         .eq('dedupe_key', input.dedupeKey)
         .maybeSingle<MessageLogSelectRow>();
 
@@ -67,13 +81,7 @@ export class SimulatorMessageProvider implements MessageProvider {
 
       if (existingRow) {
         const persistedAt = existingRow.sent_at ? new Date(existingRow.sent_at) : now;
-        return {
-          provider: this.name,
-          status: 'simulated',
-          sentAt: persistedAt,
-          deduplicated: true,
-          externalMessageId: `sim:${existingRow.id}`,
-        };
+        return duplicatedResult(this.name, input.dedupeKey, persistedAt, existingRow.id);
       }
 
       const { data: insertedRow, error: insertError } = await this.supabase
@@ -93,6 +101,18 @@ export class SimulatorMessageProvider implements MessageProvider {
         .single<MessageLogSelectRow>();
 
       if (insertError) {
+        if (insertError.code === '23505') {
+          // Another concurrent worker inserted the same (business_id, dedupe_key);
+          // the retry must be reported as deduplicated, never as failed (DT-AUD-MSG-RACE).
+          const { data: winnerRow } = await this.supabase
+            .from('message_log')
+            .select('id, sent_at')
+            .eq('business_id', input.businessId)
+            .eq('dedupe_key', input.dedupeKey)
+            .maybeSingle<MessageLogSelectRow>();
+          const persistedAt = winnerRow?.sent_at ? new Date(winnerRow.sent_at) : now;
+          return duplicatedResult(this.name, input.dedupeKey, persistedAt, winnerRow?.id);
+        }
         return {
           provider: this.name,
           status: 'failed',
@@ -103,7 +123,7 @@ export class SimulatorMessageProvider implements MessageProvider {
       }
 
       const record: SimulatedMessageRecord = { ...input, sentAt: now };
-      this.history.set(input.dedupeKey, record);
+      this.history.set(memoryKey(input), record);
 
       return {
         provider: this.name,
@@ -115,7 +135,7 @@ export class SimulatorMessageProvider implements MessageProvider {
     }
 
     const record: SimulatedMessageRecord = { ...input, sentAt: now };
-    this.history.set(input.dedupeKey, record);
+    this.history.set(memoryKey(input), record);
 
     return {
       provider: this.name,

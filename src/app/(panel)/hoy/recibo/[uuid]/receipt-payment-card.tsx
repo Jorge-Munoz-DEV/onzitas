@@ -11,7 +11,10 @@ import {
   resolveDefaultPaymentMethodCode,
 } from '@/core';
 import type { VerticalActiveSessionCopy } from '@/verticals/types';
-import { confirmPaymentAction } from '../../../_lib/session-actions';
+import {
+  confirmPaymentAction,
+  sendReceiptSummaryAction,
+} from '../../../_lib/session-actions';
 
 interface ReceiptPaymentCardProps {
   readonly receipt: ProfessionalReceiptView;
@@ -62,7 +65,12 @@ export function ReceiptPaymentCard({
   const [amountInput, setAmountInput] = useState<string>(() => String(receipt.subtotalCop));
   const [tipInput, setTipInput] = useState<string>('0');
   const [isPending, startTransition] = useTransition();
+  const [isSendingReceipt, startReceiptTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [receiptMessage, setReceiptMessage] = useState<{
+    readonly tone: 'ok' | 'error';
+    readonly text: string;
+  } | null>(null);
 
   const amountCop = parseNonNegativeCopInput(amountInput, MAX_AMOUNT_COP);
   const tipCop = parseNonNegativeCopInput(tipInput, MAX_TIP_COP);
@@ -98,6 +106,36 @@ export function ReceiptPaymentCard({
       } catch {
         setErrorMessage(copy.actionErrorNotice);
         router.refresh();
+      }
+    });
+  }
+
+  function handleSendReceipt() {
+    if (isSendingReceipt) {
+      return;
+    }
+    setReceiptMessage(null);
+    startReceiptTransition(async () => {
+      try {
+        const result = await sendReceiptSummaryAction({ receiptUuid: receipt.uuid });
+        if (!result.ok) {
+          setReceiptMessage({ tone: 'error', text: copy.sendReceiptError });
+          return;
+        }
+        if (result.status === 'blocked_opt_out') {
+          setReceiptMessage({ tone: 'error', text: copy.sendReceiptBlockedOptOut });
+        } else if (result.status === 'blocked_limit') {
+          setReceiptMessage({ tone: 'error', text: copy.sendReceiptBlockedLimit });
+        } else if (result.status === 'blocked_quiet_hours') {
+          setReceiptMessage({ tone: 'error', text: copy.sendReceiptBlockedQuietHours });
+        } else if (result.status === 'failed') {
+          setReceiptMessage({ tone: 'error', text: copy.sendReceiptError });
+        } else {
+          setReceiptMessage({ tone: 'ok', text: copy.sendReceiptSuccess });
+        }
+        router.refresh();
+      } catch {
+        setReceiptMessage({ tone: 'error', text: copy.sendReceiptError });
       }
     });
   }
@@ -152,6 +190,29 @@ export function ReceiptPaymentCard({
             {formatCop(receipt.subtotalCop)}
           </span>
         </div>
+      </section>
+
+      <section className="rounded-card bg-surface p-5 ring-1 ring-border/25">
+        <button
+          type="button"
+          disabled={isSendingReceipt}
+          onClick={handleSendReceipt}
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-pill bg-surface-muted px-5 py-2.5 text-sm font-semibold text-ink ring-1 ring-border/30 disabled:opacity-60"
+        >
+          {isSendingReceipt ? copy.confirmingPaymentLabel : copy.sendReceiptWhatsappCta}
+        </button>
+        {receiptMessage ? (
+          <p
+            role="status"
+            className={`mt-3 rounded-2xl px-4 py-2.5 text-sm font-medium ${
+              receiptMessage.tone === 'ok'
+                ? 'bg-status-done text-status-done-ink'
+                : 'bg-status-late text-status-late-ink'
+            }`}
+          >
+            {receiptMessage.text}
+          </p>
+        ) : null}
       </section>
 
       {receipt.status === 'confirmado_recibido' && receipt.payment ? (

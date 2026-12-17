@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 import { getPublicMediaUrl } from '@/app/_lib/media-url';
@@ -142,6 +143,13 @@ export default async function ProfilePanelPage() {
         }}
         weekdays={vertical.copy.onboarding.weekdays}
       />
+      <Link
+        href="/mensajes"
+        className="block rounded-card bg-surface p-5 ring-1 ring-border/25"
+      >
+        <p className="text-base font-bold text-ink">{vertical.copy.profile.messagingLinkTitle}</p>
+        <p className="mt-1 text-sm text-ink-muted">{vertical.copy.profile.messagingLinkHint}</p>
+      </Link>
     </section>
   );
 }

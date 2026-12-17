@@ -14,6 +14,7 @@ export {
   type VerticalCopyDictionary,
   type VerticalDefinition,
   type VerticalManifest,
+  type VerticalMessagingCopy,
   type VerticalNavCopy,
   type VerticalOnboardingCopy,
   type VerticalProfileCopy,
