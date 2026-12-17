@@ -3,14 +3,13 @@
 ## Estado actual
 - **Fase:** Fase 4 completa, auditada y desplegada (`fase-4-atencion` fusionada a `main`; `24/24` migraciones sincronizadas en remoto). Siguiente: Fase 5 (`fase-5-whatsapp`) con `T-033` `[m]`.
 - **Última tarea terminada:** `T-032` `[m]` + revisión ciega independiente de Fase 4 (`D-032`) + cierre remoto
-- **Tarea en curso:** ninguna; siguiente tarea: `T-033` `[m]`
-- **Rama actual:** `main` (abrir `fase-5-whatsapp` desde `main`)
-- **Último commit de tarea:** `7ced6ef` (cierre de revisión ciega de Fase 4)
+- **Tarea en curso:** ninguna; siguiente tarea: `T-034` `[d]`
+- **Rama actual:** `fase-5-whatsapp`
+- **Último commit de tarea:** `T-033` (plantillas WhatsApp verificadas con datos reales)
 - **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) verificó `supabase db reset`, `pnpm verify` y `e2e/session-lifecycle.spec.ts` en verde tras el trabajo de Antigravity (Gemini 4 Carbon), aplicó `supabase db push --remote` (5 migraciones de Fase 4) y fusionó a `main`.
 
 ## Siguiente paso exacto
-1. **Abrir rama `fase-5-whatsapp` desde `main`.**
-2. **Siguiente tarea:** `T-033` `[m]` (6 plantillas parametrizadas de WhatsApp con instrucción obligatoria `BAJA`).
+1. **Siguiente tarea:** `T-034` `[d]` (motor puro de políticas de mensajería).
 3. **Migraciones locales pendientes de remoto:** ninguna (`24/24` sincronizadas).
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
@@ -63,6 +62,7 @@
 - `2026-12-16` — Antigravity (Gemini 4) — Endurecimiento y alineación de contratos de Fase 3 (`D-025`): rate limit con digests SHA-256 en `get_queue_day_context`/`leave_queue`, `business_closed` por horario y `time_off` en `create_public_queue_entry`, bloqueo compartido `pg_advisory_xact_lock` entre reservas y cola, propagación de `late_tolerance_min` e `historical_mean_min` en SQL y TS (`public-queue`, `public-live-status`, `public-booking`, `professional-queue`) excluyendo `quantity > 1`, y validación completa en verde (195 unitarias en 39 archivos, 268 pgTAP en 16 archivos, 7 integración, build y 2 E2E de cola).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-17` — `T-033` `[m]` — Verificadas las 6 plantillas parametrizadas de WhatsApp por vertical con prueba dedicada (`src/verticals/whatsapp-templates.test.ts`): renderizado con fecha/hora real de `America/Bogota`, COP, enlaces y variables obligatorias, además de pie de baja `BAJA` en todas las verticales registradas.
 - `2026-12-17` — Cierre remoto de Fase 4 — Verificado `supabase db reset`, `pnpm verify` (arquitectura, lint, tipos, unitarias, pgTAP, integración y build) y `e2e/session-lifecycle.spec.ts` (2 passed) en verde; commit `7ced6ef` del trabajo de revisión ciega de Antigravity; `supabase db push --remote --yes` aplicó `20261217001000`–`20261217005000` en `uvhhsxqcvwztpkwurnak` (`24/24` sincronizadas); `fase-4-atencion` fusionada a `main` y `origin` actualizado. Sin migraciones pendientes; siguiente tarea: `T-033` `[m]` en `fase-5-whatsapp`.
 - `2026-12-16` — Revisión ciega de Fase 4 (`D-032`) — Auditoría independiente atendida al 100 % (0 Críticos, 0 Altos, 2 Medios, 4 Bajos): cola de mutaciones de extras resiliente ante errores de red con reconciliación tras drenar mutaciones en vuelo (`ActiveSessionTimer`), separación de topes (`amountCop <= 100_000_000`, `tipCop <= 50_000_000`) y sanitización estricta de dígitos enteros con `try/catch` en `ReceiptPaymentCard`, validación Zod previa a `requireOnboardedProfessionalUser` en `confirmPaymentAction`, migración `20261217005000_phase4_hardening.sql` (bloqueo de DML directo por `authenticated`/`anon` sobre `session_items`/`receipts`/`payments` y ventana de calendario local en `v_retention_week_4`), más pruebas unitarias, pgTAP (`phase4_hardening.test.sql`) y E2E (`PendingReceiptBanner`). Verificado con `supabase db reset`, `e2e/session-lifecycle.spec.ts` (2 passed) y `pnpm verify` completo en verde.
 - `2026-12-16` — `T-032` `[m]` — Instrumentación completa de `usage_events` (incluyendo `origin = 'qr'` desde el QR de `Perfil` → `/{slug}/cola?origin=qr`) y creación de las 5 vistas SQL de validación (`SPEC` §4) con `WITH (security_invoker = true)` en `20261217004000_usage_events_and_validation_views.sql`: `v_weekly_active_professionals`, `v_weekly_completed_sessions`, `v_self_service_ratio`, `v_no_show_rate` y `v_retention_week_4` (`D-031`). Verificado con `supabase db reset` y `pnpm verify` completo (45 archivos unitarios, 21 archivos pgTAP, 4 archivos / 8 pruebas de integración en `validation-metrics.integration.test.ts` y build) en verde.

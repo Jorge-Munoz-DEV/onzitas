@@ -64,7 +64,7 @@ Convenciones:
 ---
 
 ## Fase 5 — WhatsApp (rama `fase-5-whatsapp`)
-- [ ] **T-033** `[m]` Las 6 plantillas parametrizadas en `copy.ts` (`booking_confirmation`, `appointment_reminder`, `queue_turn_near`, `slot_available`, `reactivation`, `receipt_summary`) con instrucción obligatoria de `BAJA`. **AC:** pruebas validan renderizado completo con datos reales en todas las verticales registradas.
+- [x] **T-033** `[m]` Las 6 plantillas parametrizadas en `copy.ts` (`booking_confirmation`, `appointment_reminder`, `queue_turn_near`, `slot_available`, `reactivation`, `receipt_summary`) con instrucción obligatoria de `BAJA`. **AC:** pruebas validan renderizado completo con datos reales en todas las verticales registradas.
 - [ ] **T-034** `[d]` `src/core/`: motor de políticas de mensajería (verificación de `whatsapp_opt_in`, ventana `07:00–21:00` en `America/Bogota`, contador mensual contra `whatsapp_monthly_limit`, `dedupe_key` único y procesamiento de `BAJA`). **AC:** pruebas unitarias verifican cada bloqueo y transición de opt-out.
 - [ ] **T-035** `[m]` Bandeja de mensajes (`message_log`) en el panel del profesional conectada a `SimulatorMessageProvider`, incluyendo acción de prueba para simular respuesta `BAJA` de un cliente. **AC:** los envíos simulados y los bloqueados por tope/horario/opt-out son visibles en el panel.
 - [ ] **T-036** `[d]` Migración de `pg_cron` (`*/5 * * * *`) + `pg_net` invocando `POST /api/internal/cron/dispatch` protegido con `CRON_SECRET` para enviar recordatorios (2 h antes) y reactivación (14 días sin visita ofreciendo 2 huecos reales). **AC:** correr el despachador múltiples veces seguidas es 100 % idempotente y no duplica ningún mensaje.
