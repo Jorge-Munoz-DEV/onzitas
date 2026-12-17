@@ -204,3 +204,12 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
   3. Nueva ruta del panel `/mensajes` (acceso desde tarjeta en `/perfil`, sin tocar los 5 ítems de navegación exigidos por `SPEC` §12) con uso mensual, bandeja y acciones de prueba: `Enviar prueba` (`queue_turn_near` con clave `test_send:*`) y `Simular BAJA` (transición `applyOptOutTransition` sobre `customers` bajo RLS autenticada).
   4. `sendReceiptSummaryAction` construye `itemsSummary`/`totalCopLabel` desde el recibo congelado y deduplica con `receipt_summary:<receipt_id>`.
 - **Motivo:** Cumplir `SPEC` §11 y el AC de `T-035` permitiendo observar en el panel los cuatro resultados (simulado, tope, horario, opt-out) con sesión real del profesional y RLS.
+
+
+## D-035 — Despachador único `pg_cron` + `pg_net` y configuración de secreto (`2026-12-17`)
+- **Decisión:**
+  1. Migración `20261217006000_messaging_cron_dispatch.sql` crea `public.invoke_messaging_cron_dispatch()` (`SECURITY DEFINER`, `search_path=''`, ejecución revocada de `public`/`anon`/`authenticated`) que lee URL y secreto desde `vault.decrypted_secrets` (`onzitas_cron_dispatch_url`, `onzitas_cron_secret`) con fallback a `app.settings.*`, y llama `net.http_post` con `Authorization: Bearer <CRON_SECRET>` y timeout de 5 s.
+  2. Job `onzitas-messaging-dispatch` en `cron.schedule` con `*/5 * * * *`; la migración primero desprograma cualquier job previo con ese nombre para ser idempotente. Si la URL o el secreto no están configurados, la función registra un `NOTICE` y no llama la red.
+  3. `POST /api/internal/cron/dispatch` valida `Authorization` con comparación de tiempo constante, exige `CRON_SECRET` y usa cliente admin `server-only` solo para leer candidatos y despachar; responde resumen por bucket (`reminders`, `reactivations`).
+  4. El despachador (`src/adapters/messaging/cron-dispatch.ts`) reutiliza `isAppointmentReminderDue`, `isReactivationWindowOpen`, `isReactivationEligible` y `sendMessageToCustomer`; la disponibilidad de reactivación se resuelve con `getPublicBookingAvailability` tomando los dos primeros huecos de hoy/mañana (inyectable en pruebas).
+- **Motivo:** Cumplir `SPEC` §11 sin exponer `CRON_SECRET` en el cliente ni duplicar mensajes ante reintentos; la idempotencia la garantiza `message_log (business_id, dedupe_key)`.

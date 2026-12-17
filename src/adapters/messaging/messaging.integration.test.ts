@@ -15,7 +15,6 @@ const BOGOTA = 'America/Bogota';
 describe('Local Supabase integration: messaging policies and simulator inbox (T-035)', () => {
   let status: LocalSupabaseStatusJson;
   let adminClient: SupabaseClient;
-  let tenantClient: SupabaseClient;
   const createdUserIds: string[] = [];
   const createdBusinessIds: number[] = [];
 
