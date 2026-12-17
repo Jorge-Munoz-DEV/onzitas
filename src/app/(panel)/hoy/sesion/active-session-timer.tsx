@@ -38,6 +38,7 @@ export function ActiveSessionTimer({
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const inFlightExtrasRef = useRef(0);
+  const hadMutationErrorRef = useRef(false);
   const mutationQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
@@ -91,18 +92,27 @@ export function ActiveSessionTimer({
     inFlightExtrasRef.current += 1;
     mutationQueueRef.current = mutationQueueRef.current
       .then(async () => {
-        const result = await setSessionExtraAction({
-          sessionUuid: session.uuid,
-          serviceUuid: option.serviceUuid,
-          included: nextIncluded,
-        });
-        if (!result.ok) {
+        try {
+          const result = await setSessionExtraAction({
+            sessionUuid: session.uuid,
+            serviceUuid: option.serviceUuid,
+            included: nextIncluded,
+          });
+          if (!result.ok) {
+            hadMutationErrorRef.current = true;
+            setErrorMessage(copy.actionErrorNotice);
+          }
+        } catch {
+          hadMutationErrorRef.current = true;
           setErrorMessage(copy.actionErrorNotice);
-          router.refresh();
         }
       })
       .finally(() => {
         inFlightExtrasRef.current = Math.max(0, inFlightExtrasRef.current - 1);
+        if (inFlightExtrasRef.current === 0 && hadMutationErrorRef.current) {
+          hadMutationErrorRef.current = false;
+          router.refresh();
+        }
       });
   }
 
@@ -112,15 +122,20 @@ export function ActiveSessionTimer({
     }
     setErrorMessage(null);
     startTransition(async () => {
-      await mutationQueueRef.current;
-      const result = await finishSessionAction({ sessionUuid: session.uuid });
-      if (!result.ok) {
+      try {
+        await mutationQueueRef.current;
+        const result = await finishSessionAction({ sessionUuid: session.uuid });
+        if (!result.ok) {
+          setErrorMessage(copy.actionErrorNotice);
+          router.refresh();
+          return;
+        }
+        router.push(`/hoy/recibo/${result.receiptUuid}`);
+        router.refresh();
+      } catch {
         setErrorMessage(copy.actionErrorNotice);
         router.refresh();
-        return;
       }
-      router.push(`/hoy/recibo/${result.receiptUuid}`);
-      router.refresh();
     });
   }
 

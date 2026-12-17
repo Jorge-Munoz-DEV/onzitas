@@ -61,6 +61,13 @@ test('Iniciar atención activa el cronómetro persistente tras recargar y permit
   await expect(page.getByRole('heading', { name: 'Mateo Sesión' })).toBeVisible();
   await expect(page.getByTestId('receipt-subtotal-display')).toHaveText('$ 25.000');
 
+  // Volver a /hoy sin confirmar el pago deja el acceso directo de recibo pendiente
+  await page.goto('/hoy');
+  const pendingBanner = page.getByRole('region', { name: 'Pago por confirmar' });
+  await expect(pendingBanner).toContainText('Mateo Sesión');
+  await pendingBanner.getByRole('link', { name: 'Confirmar pago' }).click();
+
+  await page.waitForURL('**/hoy/recibo/*', { timeout: 20_000 });
   await page.getByRole('button', { name: '$ 5.000' }).click();
   await expect(page.getByTestId('receipt-total-paid-display')).toHaveText('$ 30.000');
   await page.getByRole('button', { name: /Confirmar pago recibido/ }).click();

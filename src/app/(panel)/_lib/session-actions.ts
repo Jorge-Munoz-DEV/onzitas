@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { confirmPaymentInputSchema } from '@/adapters/session/session-schema';
 import {
   submitConfirmPayment,
   submitFinishSession,
@@ -79,17 +80,23 @@ export async function confirmPaymentAction(input: {
   readonly amountCop: number;
   readonly tipCop: number;
 }): Promise<ConfirmPaymentResult> {
-  await requireOnboardedProfessionalUser(`/hoy/recibo/${input.receiptUuid}`);
+  const parsed = confirmPaymentInputSchema.safeParse(input);
+  if (!parsed.success) {
+    await requireOnboardedProfessionalUser('/hoy');
+    return { ok: false, code: 'invalid_input' };
+  }
+
+  await requireOnboardedProfessionalUser(`/hoy/recibo/${parsed.data.receiptUuid}`);
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { ok: false, code: 'unavailable' };
   }
 
-  const result = await submitConfirmPayment(supabase, input);
+  const result = await submitConfirmPayment(supabase, parsed.data);
   if (result.ok) {
     revalidatePath('/hoy');
     revalidatePath('/hoy/sesion');
-    revalidatePath(`/hoy/recibo/${input.receiptUuid}`);
+    revalidatePath(`/hoy/recibo/${parsed.data.receiptUuid}`);
   }
   return result;
 }

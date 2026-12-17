@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 
 import {
   loadActiveProfessionalSession,
+  loadLatestPendingReceiptBanner,
   loadProfessionalReceipt,
   submitConfirmPayment,
   submitFinishSession,
@@ -422,5 +423,48 @@ describe('professional session adapters (T-028 / T-029 / T-031)', () => {
     expect(JSON.stringify(loaded)).not.toContain('888');
     expect(JSON.stringify(loaded)).not.toContain('777');
     expect(JSON.stringify(loaded)).not.toContain('301');
+  });
+
+  it('loads latest pending receipt banner without exposing sequential ids', async () => {
+    const receiptBuilder = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      order: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      maybeSingle: vi.fn().mockResolvedValue({
+        data: {
+          uuid: RECEIPT_UUID,
+          customer_id: 654321,
+          subtotal_cop: 40000,
+        },
+        error: null,
+      }),
+    };
+    const customerBuilder = {
+      select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(),
+      single: vi.fn().mockResolvedValue({
+        data: { full_name: 'Camila Pendiente' },
+        error: null,
+      }),
+    };
+    const from = vi.fn((table: string) => {
+      if (table === 'receipts') return receiptBuilder;
+      if (table === 'customers') return customerBuilder;
+      throw new Error(`Unexpected table ${table}`);
+    });
+    const client = { from } as unknown as SupabaseClient;
+
+    const banner = await loadLatestPendingReceiptBanner(client, {
+      businessId: 1,
+      professionalId: 2,
+    });
+
+    expect(banner).toEqual({
+      uuid: RECEIPT_UUID,
+      customerName: 'Camila Pendiente',
+      subtotalCop: 40000,
+    });
+    expect(JSON.stringify(banner)).not.toContain('654321');
   });
 });

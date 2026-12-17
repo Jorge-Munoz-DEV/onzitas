@@ -19,20 +19,35 @@ interface ReceiptPaymentCardProps {
   readonly copy: VerticalActiveSessionCopy;
 }
 
+const MAX_AMOUNT_COP = 100_000_000;
+const MAX_TIP_COP = 50_000_000;
+
 function formatCop(amountCop: number): string {
   return `$ ${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(amountCop)}`;
 }
 
-function parseNonNegativeCopInput(raw: string): number {
+function sanitizeCopDigitsInput(raw: string, maxCop: number): string {
+  const digitsOnly = raw.replace(/[^\d]/g, '');
+  if (digitsOnly.length === 0) {
+    return '';
+  }
+  const parsed = Number.parseInt(digitsOnly, 10);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return '0';
+  }
+  return String(Math.min(maxCop, parsed));
+}
+
+function parseNonNegativeCopInput(raw: string, maxCop: number): number {
   const trimmed = raw.trim();
-  if (trimmed.length === 0) {
+  if (!/^\d+$/.test(trimmed)) {
     return 0;
   }
   const parsed = Number.parseInt(trimmed, 10);
   if (!Number.isFinite(parsed) || parsed < 0) {
     return 0;
   }
-  return Math.min(100_000_000, parsed);
+  return Math.min(maxCop, parsed);
 }
 
 export function ReceiptPaymentCard({
@@ -49,8 +64,8 @@ export function ReceiptPaymentCard({
   const [isPending, startTransition] = useTransition();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const amountCop = parseNonNegativeCopInput(amountInput);
-  const tipCop = parseNonNegativeCopInput(tipInput);
+  const amountCop = parseNonNegativeCopInput(amountInput, MAX_AMOUNT_COP);
+  const tipCop = parseNonNegativeCopInput(tipInput, MAX_TIP_COP);
   const totalPaidCop = computeTotalPaidCop(amountCop, tipCop);
 
   function handleConfirmPayment() {
@@ -60,25 +75,30 @@ export function ReceiptPaymentCard({
 
     setErrorMessage(null);
     startTransition(async () => {
-      const result = await confirmPaymentAction({
-        receiptUuid: receipt.uuid,
-        paymentMethodCode: selectedMethodCode,
-        amountCop,
-        tipCop,
-      });
+      try {
+        const result = await confirmPaymentAction({
+          receiptUuid: receipt.uuid,
+          paymentMethodCode: selectedMethodCode,
+          amountCop,
+          tipCop,
+        });
 
-      if (!result.ok) {
-        setErrorMessage(
-          result.code === 'payment_already_confirmed'
-            ? copy.paymentAlreadyConfirmedError
-            : copy.actionErrorNotice,
-        );
+        if (!result.ok) {
+          setErrorMessage(
+            result.code === 'payment_already_confirmed'
+              ? copy.paymentAlreadyConfirmedError
+              : copy.actionErrorNotice,
+          );
+          router.refresh();
+          return;
+        }
+
+        router.push('/hoy');
         router.refresh();
-        return;
+      } catch {
+        setErrorMessage(copy.actionErrorNotice);
+        router.refresh();
       }
-
-      router.push('/hoy');
-      router.refresh();
     });
   }
 
@@ -214,14 +234,14 @@ export function ReceiptPaymentCard({
             </label>
             <input
               id="receipt-amount-cop"
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={0}
-              max={100000000}
-              step={1}
+              pattern="[0-9]*"
               value={amountInput}
               disabled={isPending}
-              onChange={(event) => setAmountInput(event.target.value)}
+              onChange={(event) =>
+                setAmountInput(sanitizeCopDigitsInput(event.target.value, MAX_AMOUNT_COP))
+              }
               className="mt-1.5 block min-h-12 w-full rounded-2xl bg-canvas px-4 py-3 text-lg font-bold text-ink ring-1 ring-border/35"
             />
           </div>
@@ -253,14 +273,14 @@ export function ReceiptPaymentCard({
             </div>
             <input
               id="receipt-tip-cop"
-              type="number"
+              type="text"
               inputMode="numeric"
-              min={0}
-              max={50000000}
-              step={1}
+              pattern="[0-9]*"
               value={tipInput}
               disabled={isPending}
-              onChange={(event) => setTipInput(event.target.value)}
+              onChange={(event) =>
+                setTipInput(sanitizeCopDigitsInput(event.target.value, MAX_TIP_COP))
+              }
               className="mt-2.5 block min-h-12 w-full rounded-2xl bg-canvas px-4 py-3 text-base font-semibold text-ink ring-1 ring-border/35"
             />
           </div>
