@@ -1,13 +1,13 @@
-import type {
-  AppointmentOrigin,
-  AppointmentStatus,
-  MessageTemplateKey,
-  PredictionQueueStatus,
+import {
+  WHATSAPP_OPT_OUT_INSTRUCTION,
+  WHATSAPP_OPT_OUT_KEYWORD,
+  type AppointmentOrigin,
+  type AppointmentStatus,
+  type MessageTemplateKey,
+  type PredictionQueueStatus,
 } from '@/core';
 
-export const WHATSAPP_OPT_OUT_KEYWORD = 'BAJA' as const;
-export const WHATSAPP_OPT_OUT_INSTRUCTION =
-  'Responde BAJA para no recibir más mensajes.' as const;
+export { WHATSAPP_OPT_OUT_INSTRUCTION, WHATSAPP_OPT_OUT_KEYWORD };
 
 export const REQUIRED_TEMPLATE_VARIABLES: Readonly<
   Record<MessageTemplateKey, readonly string[]>
