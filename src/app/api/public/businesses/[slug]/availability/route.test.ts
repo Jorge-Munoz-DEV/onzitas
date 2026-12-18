@@ -2,10 +2,14 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const getAvailabilityMock = vi.hoisted(() => vi.fn());
+const rpcMock = vi.hoisted(() => vi.fn());
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/adapters/booking/public-booking', () => ({
   getPublicBookingAvailability: getAvailabilityMock,
+}));
+vi.mock('@/adapters/supabase/public-client', () => ({
+  createSupabasePublicReadClient: () => ({ rpc: rpcMock }),
 }));
 
 import { GET } from './route';
@@ -46,6 +50,7 @@ function okAvailability() {
 describe('GET /api/public/businesses/[slug]/availability (T-019)', () => {
   beforeEach(() => {
     getAvailabilityMock.mockReset();
+    rpcMock.mockReset();
   });
 
   it('rejects malformed slugs and service lists without touching the database', async () => {
@@ -108,5 +113,24 @@ describe('GET /api/public/businesses/[slug]/availability (T-019)', () => {
 
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ ok: false, code: 'business_not_found' });
+  });
+
+  it('returns 429 without computing availability when the IP limit is exhausted', async () => {
+    rpcMock.mockResolvedValueOnce({
+      data: { allowed: false, retry_after_sec: 17 },
+      error: null,
+    });
+    const response = await GET(
+      new NextRequest(
+        `http://localhost:3000/api/public/businesses/estudio-central/availability?services=${SERVICE_A}`,
+        { headers: { 'x-real-ip': '203.0.113.7' } },
+      ),
+      { params: Promise.resolve({ slug: 'estudio-central' }) },
+    );
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe('17');
+    expect(await response.json()).toEqual({ ok: false, code: 'rate_limited' });
+    expect(getAvailabilityMock).not.toHaveBeenCalled();
   });
 });

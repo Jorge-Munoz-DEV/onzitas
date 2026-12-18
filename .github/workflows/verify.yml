@@ -35,7 +35,7 @@ jobs:
             esac
           done < <(SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase status -o env)
           echo "NEXT_PUBLIC_APP_URL=http://localhost:3000" >> "$GITHUB_ENV"
-          echo "CRON_SECRET=0123456789abcdef0123456789abcdef" >> "$GITHUB_ENV"
+          echo "CRON_SECRET=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
       - run: pnpm verify
       - run: pnpm exec playwright install --with-deps chromium
       - name: E2E (Playwright mobile)

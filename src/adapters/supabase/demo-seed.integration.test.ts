@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import QRCode from 'qrcode';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   readLocalSupabaseStatus,
@@ -15,17 +16,22 @@ describe('Local Supabase integration: idempotent demo seed (T-039)', () => {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 10_000)}`;
   const slug = `seed-demo-${suffix}`.toLowerCase();
   const email = `seed-demo-${suffix}@test.local`;
+  const appUrl = 'http://127.0.0.1:3000';
+  const expectedQueueUrl = `${appUrl}/${slug}/cola?origin=qr`;
   const qrPath = join(tmpdir(), `onzitas-seed-${suffix}.png`);
 
   function runSeed() {
+    const env = { ...process.env };
+    delete env.SEED_SUPABASE_URL;
+    delete env.SEED_SUPABASE_SERVICE_ROLE_KEY;
     const result = spawnSync('node', ['scripts/seed-demo.mjs'], {
       cwd: process.cwd(),
       encoding: 'utf8',
       env: {
-        ...process.env,
+        ...env,
         SEED_SLUG: slug,
         SEED_EMAIL: email,
-        SEED_APP_URL: 'http://127.0.0.1:3000',
+        SEED_APP_URL: appUrl,
         SEED_QR_PATH: qrPath,
       },
     });
@@ -126,6 +132,16 @@ describe('Local Supabase integration: idempotent demo seed (T-039)', () => {
     const firstOutput = runSeed();
     expect(firstOutput).toContain(`/${slug}`);
     expect(firstOutput).toContain(email);
+    expect(firstOutput).toContain(expectedQueueUrl);
+    const generatedQr = await readFile(qrPath);
+    expect(generatedQr.byteLength).toBeGreaterThan(0);
+    const expectedQr = await QRCode.toBuffer(expectedQueueUrl, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      width: 512,
+      color: { dark: '#111111', light: '#FFFFFF' },
+    });
+    expect(generatedQr.equals(expectedQr)).toBe(true);
     const firstCounts = await snapshotCounts();
     expect(firstCounts).toEqual({
       professionals: 1,
@@ -145,5 +161,6 @@ describe('Local Supabase integration: idempotent demo seed (T-039)', () => {
     const secondCounts = await snapshotCounts();
     expect(secondCounts).toEqual(firstCounts);
     expect(secondCounts.demoUsers).toBe(1);
+    expect((await readFile(qrPath)).equals(expectedQr)).toBe(true);
   });
 });

@@ -98,17 +98,41 @@ export function getSupabasePublicConfig(): SupabasePublicConfig | null {
 }
 
 /**
- * Fixed HTTPS origin for auth redirects once the app is published.
- * Returns null while NEXT_PUBLIC_APP_URL still points to local development
- * (or is not HTTPS), in which case callers fall back to request headers.
+ * Fixed origin for auth redirects once `NEXT_PUBLIC_APP_URL` points to a
+ * non-local host. Local/private development hosts return null so callers can
+ * fall back to the incoming request headers; a non-local URL is always
+ * anchored, even when configured with `http://`, to prevent Origin /
+ * X-Forwarded-Host spoofing.
  */
+function isLocalHostname(hostname: string): boolean {
+  const normalized = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (normalized === 'localhost' || normalized.endsWith('.localhost')) {
+    return true;
+  }
+  if (normalized === '::1') {
+    return true;
+  }
+  const ipv4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(normalized);
+  if (!ipv4) {
+    return false;
+  }
+  const first = Number(ipv4[1]);
+  const second = Number(ipv4[2]);
+  return (
+    first === 127 ||
+    first === 10 ||
+    (first === 192 && second === 168) ||
+    (first === 172 && second >= 16 && second <= 31)
+  );
+}
+
 export function getConfiguredPublicOrigin(): string | null {
   try {
     const url = new URL(getPublicEnv().NEXT_PUBLIC_APP_URL);
-    if (url.protocol !== 'https:') {
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') {
       return null;
     }
-    if (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1') {
+    if (isLocalHostname(url.hostname)) {
       return null;
     }
     return url.origin;

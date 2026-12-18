@@ -53,7 +53,8 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugAvailability, setSlugAvailability] = useState<
     'idle' | 'invalid' | 'checking' | 'available' | 'taken'
-  >('idle');
+  >('checking');
+  const [slugCheckAttempt, setSlugCheckAttempt] = useState(0);
   const [schedule, setSchedule] = useState(createDefaultSchedule);
   const [serviceName, setServiceName] = useState(initialVertical?.manifest.suggestedServices[0]?.name ?? '');
   const [servicePriceCop, setServicePriceCop] = useState(String(initialVertical?.manifest.suggestedServices[0]?.suggestedPriceCop ?? 0));
@@ -97,7 +98,16 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [slug]);
+  }, [slug, slugCheckAttempt]);
+
+  useEffect(() => {
+    if (slugAvailability !== 'idle') {
+      return;
+    }
+    const retry = () => setSlugCheckAttempt((current) => current + 1);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [slugAvailability]);
 
   const vertical = verticals.find((item) => item.manifest.key === verticalKey) ?? initialVertical;
   if (!vertical) return null;
@@ -142,6 +152,9 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
       }
       if (slugAvailability === 'taken') {
         setLocalError('slug_taken');
+        return;
+      }
+      if (slugAvailability !== 'available') {
         return;
       }
     }
@@ -234,19 +247,26 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
                           setSlugTouched(true);
                           setSlug(event.currentTarget.value.toLowerCase());
                         }}
+                        onFocus={() => {
+                          if (slugAvailability === 'idle') {
+                            setSlugCheckAttempt((current) => current + 1);
+                          }
+                        }}
                         required
                         spellCheck={false}
                         value={slug}
                       />
                     </div>
                     <span className="mt-1 block text-xs font-normal text-ink-muted">{copy.slugHint}</span>
-                    {slugAvailability !== 'idle' && (
+                    {slugAvailability !== 'idle' || isValidBusinessSlug(slug) ? (
                       <span
                         aria-live="polite"
                         className={`mt-1 block text-xs font-medium ${
                           slugAvailability === 'available'
                             ? 'text-status-done-ink'
-                            : slugAvailability === 'taken' || slugAvailability === 'invalid'
+                            : slugAvailability === 'taken' ||
+                                slugAvailability === 'invalid' ||
+                                slugAvailability === 'idle'
                               ? 'text-status-late-ink'
                               : 'text-ink-muted'
                         }`}
@@ -257,9 +277,11 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
                             ? copy.slugAvailableHint
                             : slugAvailability === 'taken'
                               ? copy.slugTakenHint
-                              : copy.slugInvalidHint}
+                              : slugAvailability === 'invalid'
+                                ? copy.slugInvalidHint
+                                : copy.slugCheckFailedHint}
                       </span>
-                    )}
+                    ) : null}
                   </label>
                   <label className="block text-sm font-semibold text-ink">
                     {copy.verticalLabel}
@@ -419,7 +441,8 @@ export function OnboardingWizard({ verticals, initialVerticalKey, publicAppUrl }
               )}
               {step < 2 ? (
                 <button
-                  className="min-h-12 flex-1 rounded-pill bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="min-h-12 flex-1 rounded-pill bg-primary px-5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  disabled={step === 0 && slugAvailability !== 'available'}
                   onClick={continueStep}
                   type="button"
                 >

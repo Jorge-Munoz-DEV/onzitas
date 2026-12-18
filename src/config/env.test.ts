@@ -29,11 +29,17 @@ describe('Environment Zod validation (T-010)', () => {
     expect(remoteWithPublishable.anonKey).toBe('sb_publishable_example_public_key_value');
   });
 
-  it('anchors the auth origin only to a published HTTPS app URL', () => {
+  it('anchors the auth origin to any configured non-local URL, including http', () => {
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://onzitas.co');
     expect(getConfiguredPublicOrigin()).toBe('https://onzitas.co');
 
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://app.onzitas.co');
+    expect(getConfiguredPublicOrigin()).toBe('http://app.onzitas.co');
+
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://localhost:3000');
+    expect(getConfiguredPublicOrigin()).toBeNull();
+
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://127.0.0.1:3000');
     expect(getConfiguredPublicOrigin()).toBeNull();
 
     vi.stubEnv('NEXT_PUBLIC_APP_URL', 'http://192.168.0.12:3000');

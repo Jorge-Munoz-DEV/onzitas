@@ -1,27 +1,26 @@
 # PROGRESS — OnZitas
 
 ## Estado actual
-- **Fase:** Fase 6 (`fase-6-entrega`) en curso. `T-038`–`T-040` completas; siguiente tarea: `T-041` `[d]` (revisión independiente).
-- **Última tarea terminada:** `T-040` `[d]` (suite E2E integral móvil, teardown local y E2E en CI)
+- **Fase:** Fase 6 (`fase-6-entrega`) en curso. `T-038`–`T-041` completas; siguiente tarea: `T-042` `[m]` (documentación final).
+- **Última tarea terminada:** `T-041` `[d]` (revisión ciega independiente atendida al 100 % y deudas `DT-REV1-*` cerradas)
 - **Tarea en curso:** ninguna
 - **Rama actual:** `fase-6-entrega`
-- **Último commit de tarea:** `T-040` (recorrido E2E completo, `globalTeardown` y CI con Playwright)
-- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) verificó `pnpm test:e2e` (14/14) y `pnpm verify` completo en verde, corrigió la neutralidad de oficio de la prueba multi-vertical y la limpieza ordenada de la prueba de métricas.
+- **Último commit de tarea:** `T-041` (migración de hardening, rate limit de lecturas públicas, origen anclado, seed sin hardcodes y pruebas actualizadas)
+- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) verificó `supabase db reset`, `pnpm verify` completo y `pnpm test:e2e` (14/14) en verde.
 
 ## Siguiente paso exacto
-1. **Siguiente tarea:** `T-041` `[d]` (revisión ciega con sub-agente y resolución de `DT-REV1-*`).
-2. **Migraciones locales pendientes de remoto:** ninguna (`26/26` sincronizadas).
-3. **CI:** workflow actualizado para ejecutar `pnpm verify` + `pnpm test:e2e` sobre Supabase/Mailpit locales; falta `git push` y verificación remota del run (sin conexión a github.com en la sesión).
+1. **Siguiente tarea:** `T-042` `[m]` (redacción final de `README.md`, `docs/CTX.md`, `docs/ARQUITECTURA.md`, consolidación de `docs/DECISIONES.md` y guía de levantamiento < 15 min; documentar `DT-AUD-NEW-VERT-SQL` en `new-vertical.md`).
+2. **Migraciones locales pendientes de remoto:** `20261218000000_phase6_review_hardening.sql` (`26/26` aplicadas en local; pendiente `supabase db push --remote` con el dueño o al publicar la fase).
+3. **CI:** workflow actualizado con `CRON_SECRET` aleatorio y Playwright; falta `git push` y verificación remota del run (sin conexión a github.com en la sesión).
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
-- **Revisión Fase 1:** `DT-REV1-SESSION-TARGET`, `DT-REV1-RATE-LIMIT`, `DT-REV1-SLUG-CHECKING`, `DT-REV1-ORIGIN-HTTP`, `DT-REV1-MW-TEST` y `DT-REV1-SQL-PATH-REGEX` cierran en `T-041`.
 - **`DT-AUD-NEW-VERT-SQL`:** cierra en `T-042` (documentación de `new-vertical.md`).
 - **`DT-037-WHATSAPP-TEMPLATES`:** depende de plantillas aprobadas y credenciales reales del dueño tras `T-043`.
-- **Cerradas en `T-040`:** `DT-023-E2E-LIVE` y `DT-E2E-CLEANUP`.
+- **Cerradas en `T-041`:** `DT-REV1-SESSION-TARGET`, `DT-REV1-RATE-LIMIT`, `DT-REV1-SLUG-CHECKING`, `DT-REV1-ORIGIN-HTTP`, `DT-REV1-MW-TEST` y `DT-REV1-SQL-PATH-REGEX`.
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente; Fase 6 sigue en `fase-6-entrega` con `T-041`–`T-043` pendientes.
+- **Archivos tocados:** ninguno pendiente; Fase 6 sigue en `fase-6-entrega` con `T-042`–`T-043` pendientes.
 - **Cómo probar lo hecho:**
   - Reset limpio de migraciones: `pnpm dlx supabase db reset`
   - Verificación integral: `pnpm verify`
@@ -32,6 +31,7 @@
 - **Sin bloqueos técnicos.** `26/26` migraciones sincronizadas en Supabase remoto (`uvhhsxqcvwztpkwurnak`).
 
 ## Cuota (registro por sesión)
+- `2026-12-18` — OpenCode (DeepSeek V4.1 Flash Free) — `T-041` completada: revisión ciega independiente atendida al 100 % (1 Alto, 2 Medios, 8 Bajos), migración `20261218000000_phase6_review_hardening.sql`, `pnpm verify` completo y `pnpm test:e2e` (14/14) en verde.
 - `2026-12-18` — OpenCode (DeepSeek V4.1 Flash Free) — `T-040` completada: recorrido E2E integral móvil (14/14 en 58 s), `globalTeardown` local verificado (0 usuarios `@test.local`, 0 negocios de prueba, 0 objetos en Storage), workflow de CI actualizado con Playwright (push y run remoto no verificables sin conexión a github.com) y `pnpm verify` completo en verde; corregidos `e2e/auth.spec.ts`, neutralidad de oficio de la prueba multi-vertical y limpieza de la prueba de métricas.
 - `2026-12-17` — OpenCode (DeepSeek V4.1 Flash Free) — Verificación y cierre de Fase 4: `supabase db reset`, `pnpm verify` completo y `e2e/session-lifecycle.spec.ts` (2/2) en verde sobre el trabajo de revisión ciega de Antigravity; commit `7ced6ef`, `supabase db push --remote --yes` aplicó las 5 migraciones de Fase 4 en `uvhhsxqcvwztpkwurnak` (`24/24` sincronizadas), `fase-4-atencion` fusionada por fast-forward a `main` y publicada en `origin`.
 - `2026-12-16` — Antigravity (Gemini 4) — Cierre remoto y sincronización hasta `T-028`: `supabase db push --remote --yes` aplicó `20261217000000_session_lifecycle.sql` en `uvhhsxqcvwztpkwurnak` (`19/19` sincronizadas), `pnpm verify` en verde y sincronización de `fase-4-atencion`, `fase-2-agenda` y `main` en `origin` para despliegue en producción.
@@ -63,6 +63,7 @@
 - `2026-12-16` — Antigravity (Gemini 4) — Endurecimiento y alineación de contratos de Fase 3 (`D-025`): rate limit con digests SHA-256 en `get_queue_day_context`/`leave_queue`, `business_closed` por horario y `time_off` en `create_public_queue_entry`, bloqueo compartido `pg_advisory_xact_lock` entre reservas y cola, propagación de `late_tolerance_min` e `historical_mean_min` en SQL y TS (`public-queue`, `public-live-status`, `public-booking`, `professional-queue`) excluyendo `quantity > 1`, y validación completa en verde (195 unitarias en 39 archivos, 268 pgTAP en 16 archivos, 7 integración, build y 2 E2E de cola).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-18` — `T-041` `[d]` — Revisión ciega independiente atendida al 100 % (11 hallazgos: 1 Alto, 2 Medios, 8 Bajos) y `D-040` registrada. Migración `20261218000000_phase6_review_hardening.sql`: `complete_professional_onboarding` con `p_session_target_min` validado en `[5, 480]`, regex de rutas de media sin `.`/`..`, y RPC `consume_public_read_rate_limit` (slugs/live 120/min y availability 60/min por hash de IP). Onboarding bloquea `Continuar` hasta slug `available`, reintenta en `online`/foco y muestra `slugCheckFailedHint`; `getConfiguredPublicOrigin()` ancla hosts no locales incluso `http://`; middleware con pruebas de salida temprana; adaptador `public-read-rate-limit` en las tres rutas `GET` con `429`/`Retry-After`; seed demo sin hardcodes de marca/vertical (lee `brand.ts` y la vertical vía `registerHooks`, `unwrap` en update de profesional, `fileURLToPath`, QR validado por bytes); E2E en contextos `Pixel 7` y teardown que propaga errores; CI con `CRON_SECRET` aleatorio; `multi-vertical.integration.test.ts` renderiza landing y `/t/{token}` con ambas verticales. Verificado: `supabase db reset`, `pnpm verify` completo y `pnpm test:e2e` 14/14 en verde. Cerradas `DT-REV1-*`.
 - `2026-12-18` — `T-040` `[d]` — `e2e/full-journey.spec.ts` cubre en un solo recorrido móvil: magic link/onboarding → servicio extra → landing `/{slug}` → reserva pública y `/t/{token}` → apertura del día actual → dos clientes por QR en `/{slug}/cola?origin=qr` → inicio de atención con cambio de posición en vivo del segundo sin recargar (`DT-023-E2E-LIVE`) → extra de un toque → recibo congelado → pago → `Atendido` en vivo → cancelación desde `/t/{token}` con recarga. `e2e/global-teardown.ts` cierra `DT-E2E-CLEANUP` limpiando sesiones/tablas hijas, Storage, usuarios `@test.local` y `public_rate_limits` con la `SERVICE_ROLE_KEY` local; `.github/workflows/verify.yml` añade exportación de entorno local + Playwright (sin verificar remoto: la sesión no tuvo conexión a github.com). Corregidos `e2e/auth.spec.ts` (aserciones obsoletas), la neutralidad de oficio de `src/verticals/multi-vertical.integration.test.ts` (`DEFAULT_VERTICAL_KEY`) y la limpieza ordenada de `validation-metrics.integration.test.ts`. Verificado: `pnpm test:e2e` 14/14 en verde (58 s) y `pnpm verify` completo en verde; base local sin usuarios ni negocios de prueba.
 - `2026-12-17` — `T-039` `[m]` — Script `pnpm db:seed:demo` (`scripts/seed-demo.mjs`): siembra idempotente en Supabase local (o remoto explícito con `SEED_SUPABASE_URL`/`SEED_SUPABASE_SERVICE_ROLE_KEY`) de 1 negocio demo (`demo-onzitas`), 1 profesional con usuario Auth `demo@onzitas.local`, 4 servicios, horario semanal, 5 medios de pago, 4 citas del día, 4 entradas de cola (3 esperando), 2 sesiones completadas con recibos y pagos confirmados, y QR en `public/demo-qr.png`; reejecutarlo limpia y recrea los datos transaccionales sin duplicar nada. Prueba de integración `src/adapters/supabase/demo-seed.integration.test.ts` ejecuta el script dos veces y valida conteos exactos y limpieza. `supabase/seed.sql` queda vacío a propósito.
 - `2026-12-17` — `T-038` `[m]` — Prueba de integración `src/verticals/multi-vertical.integration.test.ts`: alterna `businesses.vertical` entre `barber` y `demo_minimal` con `anon` y sesión RLS real verificando `get_public_business`, disponibilidad de reserva, estado público de cola y cola del panel sin errores, con cambio de textos y variables CSS (`--color-accent`, paleta y copy) y limpieza total de residuos.

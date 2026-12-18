@@ -1,12 +1,62 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync, statSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
+import { registerHooks } from 'node:module';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import process from 'node:process';
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 
-const DEFAULT_SLUG = 'demo-onzitas';
-const DEFAULT_EMAIL = 'demo@onzitas.local';
+const SRC_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'src');
+
+function findSourceFile(base) {
+  for (const candidate of [
+    base,
+    `${base}.ts`,
+    `${base}.tsx`,
+    resolve(base, 'index.ts'),
+    resolve(base, 'index.tsx'),
+  ]) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+// Resolve the alias and extensionless TS imports used by the product sources so
+// the demo seed reads the same brand, manifest and copy as the app.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context);
+    } catch (error) {
+      let candidate = null;
+      if (specifier.startsWith('@/')) {
+        candidate = findSourceFile(resolve(SRC_ROOT, specifier.slice(2)));
+      } else if (
+        (specifier.startsWith('./') || specifier.startsWith('../')) &&
+        context.parentURL?.startsWith('file:')
+      ) {
+        candidate = findSourceFile(resolve(dirname(fileURLToPath(context.parentURL)), specifier));
+      }
+      if (candidate) {
+        return { url: pathToFileURL(candidate).href, shortCircuit: true };
+      }
+      throw error;
+    }
+  },
+});
+
+const [{ BRAND }, { DEFAULT_VERTICAL_KEY, getVertical }] = await Promise.all([
+  import(pathToFileURL(resolve(SRC_ROOT, 'config/brand.ts')).href),
+  import(pathToFileURL(resolve(SRC_ROOT, 'verticals/registry.ts')).href),
+]);
+const DEMO_VERTICAL = getVertical(DEFAULT_VERTICAL_KEY);
+const DEFAULT_BUSINESS_NAME = `Estudio Demo ${BRAND.name}`;
+const DEFAULT_SLUG = `demo-${BRAND.slug}`;
+const DEFAULT_EMAIL = `demo@${BRAND.slug}.local`;
 const DEFAULT_APP_URL = 'http://localhost:3000';
 const TIME_ZONE = 'America/Bogota';
 const BOGOTA_OFFSET = '-05:00';
@@ -114,6 +164,11 @@ async function resetDemoDependents(admin, businessId) {
 }
 
 async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
+  const vertical = DEMO_VERTICAL;
+  const suggestedServices = vertical.manifest.suggestedServices;
+  if (suggestedServices.length === 0) {
+    throw new Error(`La vertical "${vertical.manifest.key}" no define servicios sugeridos.`);
+  }
   const authUserId = await ensureAuthUser(admin, email);
   const dateLabel = bogotaDateLabel();
 
@@ -123,14 +178,15 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
   );
 
   const businessPayload = {
-    name: 'Estudio Demo OnZitas',
+    name: DEFAULT_BUSINESS_NAME,
+    vertical: vertical.manifest.key,
     timezone: TIME_ZONE,
     whatsapp_phone: '+573001110100',
     address: 'Calle 85 # 15-20, Bogotá',
     lat: 4.6768,
     lng: -74.0553,
-    instagram_handle: 'estudio.demo.onzitas',
-    tiktok_handle: 'estudio.demo.onzitas',
+    instagram_handle: `estudio.demo.${BRAND.slug}`,
+    tiktok_handle: `estudio.demo.${BRAND.slug}`,
     late_tolerance_min: 10,
     whatsapp_monthly_limit: 250,
     is_onboarding_complete: true,
@@ -181,17 +237,20 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
     business_id: businessId,
     user_id: authUserId,
     display_name: 'Valentina Ríos',
-    bio: 'Especialista en cortes clásicos y diseño de barba con atención personalizada.',
-    session_target_min: 45,
+    bio: vertical.manifest.description,
+    session_target_min: vertical.manifest.defaultSessionTargetMin,
     is_active: true,
   };
 
   let professionalId;
   if (existingProfessional) {
-    await admin
-      .from('professionals')
-      .update(professionalPayload)
-      .eq('id', existingProfessional.id);
+    unwrap(
+      await admin
+        .from('professionals')
+        .update(professionalPayload)
+        .eq('id', existingProfessional.id),
+      'Actualizando profesional demo',
+    );
     professionalId = existingProfessional.id;
   } else {
     const insertedProfessional = unwrap(
@@ -230,12 +289,13 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
   }));
   unwrap(await admin.from('payment_methods').insert(paymentMethods), 'Insertando medios de pago demo');
 
-  const serviceSpecs = [
-    { key: 'clasico', name: 'Corte clásico', price_cop: 30000, duration_min: 45, sort_order: 0 },
-    { key: 'corte_barba', name: 'Corte + barba', price_cop: 45000, duration_min: 60, sort_order: 1 },
-    { key: 'barba', name: 'Diseño de barba', price_cop: 20000, duration_min: 30, sort_order: 2 },
-    { key: 'cejas', name: 'Perfilado de cejas', price_cop: 12000, duration_min: 15, sort_order: 3 },
-  ];
+  const serviceSpecs = suggestedServices.map((suggestion, index) => ({
+    key: `service-${index}`,
+    name: suggestion.name,
+    price_cop: suggestion.suggestedPriceCop,
+    duration_min: suggestion.durationMin,
+    sort_order: index,
+  }));
   const services = unwrap(
     await admin
       .from('services')
@@ -253,9 +313,12 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
       .select('id, uuid, name'),
     'Insertando catálogo demo',
   );
-  const serviceByKey = new Map(
-    serviceSpecs.map((spec, index) => [spec.key, { ...spec, id: services[index].id, uuid: services[index].uuid }]),
-  );
+  const serviceCatalog = serviceSpecs.map((spec, index) => ({
+    ...spec,
+    id: services[index].id,
+    uuid: services[index].uuid,
+  }));
+  const serviceAt = (index) => serviceCatalog[index % serviceCatalog.length];
 
   const customerSpecs = [
     { name: 'Camila Torres', phone: '+573001110101', optIn: true },
@@ -289,35 +352,35 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
   const appointmentSpecs = [
     {
       customerPhone: '+573001110101',
-      serviceKey: 'clasico',
+      serviceIndex: 0,
       startTime: '09:00',
       status: 'completada',
       origin: 'manual',
     },
     {
       customerPhone: '+573001110107',
-      serviceKey: 'cejas',
+      serviceIndex: 3,
       startTime: '11:30',
       status: 'cancelada',
       origin: 'public_web',
     },
     {
       customerPhone: '+573001110104',
-      serviceKey: 'corte_barba',
+      serviceIndex: 2,
       startTime: '16:00',
       status: 'confirmada',
       origin: 'public_web',
     },
     {
       customerPhone: '+573001110108',
-      serviceKey: 'barba',
+      serviceIndex: 1,
       startTime: '17:15',
       status: 'programada',
       origin: 'public_web',
     },
   ];
   const appointmentRows = appointmentSpecs.map((appointment) => {
-    const service = serviceByKey.get(appointment.serviceKey);
+    const service = serviceAt(appointment.serviceIndex);
     const startsAt = localDateTime(dateLabel, appointment.startTime);
     const endsAt = addMinutes(startsAt, service.duration_min);
     return {
@@ -359,28 +422,28 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
   const queueSpecs = [
     {
       customerPhone: '+573001110102',
-      serviceKey: 'clasico',
+      serviceIndex: 0,
       position: 1,
       status: 'completado',
       origin: 'qr',
     },
     {
       customerPhone: '+573001110103',
-      serviceKey: 'cejas',
+      serviceIndex: 3,
       position: 2,
       status: 'esperando',
       origin: 'public_web',
     },
     {
       customerPhone: '+573001110105',
-      serviceKey: 'clasico',
+      serviceIndex: 0,
       position: 3,
       status: 'esperando',
       origin: 'qr',
     },
     {
       customerPhone: '+573001110106',
-      serviceKey: 'corte_barba',
+      serviceIndex: 2,
       position: 4,
       status: 'esperando',
       origin: 'qr',
@@ -407,7 +470,7 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
   const queueEntryByCustomer = new Map(queueEntries.map((entry) => [entry.customer_id, entry.id]));
 
   const queueServiceRows = queueSpecs.map((entry) => {
-    const service = serviceByKey.get(entry.serviceKey);
+    const service = serviceAt(entry.serviceIndex);
     return {
       queue_entry_id: queueEntryByCustomer.get(customerByPhone.get(entry.customerPhone)),
       service_id: service.id,
@@ -418,7 +481,8 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
   });
   unwrap(await admin.from('queue_entry_services').insert(queueServiceRows), 'Insertando servicios de cola demo');
 
-  const classicService = serviceByKey.get('clasico');
+  const baseService = serviceCatalog[0];
+  const sessionTargetMin = vertical.manifest.defaultSessionTargetMin;
   const completedAppointmentAt = localDateTime(dateLabel, '09:00');
   const completedQueueAt = localDateTime(dateLabel, '10:00');
   const sessions = unwrap(
@@ -432,9 +496,9 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
           appointment_id: appointmentByCustomer.get(customerByPhone.get('+573001110101')),
           queue_entry_id: null,
           started_at: completedAppointmentAt,
-          ended_at: addMinutes(completedAppointmentAt, 45),
-          target_duration_min: 45,
-          duration_sec: 45 * 60,
+          ended_at: addMinutes(completedAppointmentAt, sessionTargetMin),
+          target_duration_min: sessionTargetMin,
+          duration_sec: sessionTargetMin * 60,
           arrival_delay_sec: 0,
         },
         {
@@ -444,23 +508,22 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
           appointment_id: null,
           queue_entry_id: queueEntryByCustomer.get(customerByPhone.get('+573001110102')),
           started_at: completedQueueAt,
-          ended_at: addMinutes(completedQueueAt, 45),
-          target_duration_min: 45,
-          duration_sec: 45 * 60,
+          ended_at: addMinutes(completedQueueAt, sessionTargetMin),
+          target_duration_min: sessionTargetMin,
+          duration_sec: sessionTargetMin * 60,
           arrival_delay_sec: null,
         },
       ])
       .select('id, customer_id'),
     'Insertando sesiones completadas demo',
   );
-  const sessionByCustomer = new Map(sessions.map((session) => [session.customer_id, session.id]));
 
   const sessionItems = sessions.map((session) => ({
     session_id: session.id,
-    service_id: classicService.id,
-    service_name_snapshot: classicService.name,
-    unit_price_cop: classicService.price_cop,
-    planned_duration_min: classicService.duration_min,
+    service_id: baseService.id,
+    service_name_snapshot: baseService.name,
+    unit_price_cop: baseService.price_cop,
+    planned_duration_min: baseService.duration_min,
     quantity: 1,
     is_extra: false,
   }));
@@ -475,7 +538,7 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
           business_id: businessId,
           professional_id: professionalId,
           customer_id: session.customer_id,
-          subtotal_cop: classicService.price_cop,
+          subtotal_cop: baseService.price_cop,
           status: 'confirmado_recibido',
         })),
       )
@@ -501,7 +564,7 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
       receipt_id: receiptByCustomer.get(customerByPhone.get('+573001110101')),
       business_id: businessId,
       payment_method_id: paymentMethodsByCode.get('cash'),
-      amount_cop: classicService.price_cop,
+      amount_cop: baseService.price_cop,
       tip_cop: 5000,
       confirmed_by_professional_id: professionalId,
       confirmed_at: localDateTime(dateLabel, '09:47'),
@@ -510,7 +573,7 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
       receipt_id: receiptByCustomer.get(customerByPhone.get('+573001110102')),
       business_id: businessId,
       payment_method_id: paymentMethodsByCode.get('nequi'),
-      amount_cop: classicService.price_cop,
+      amount_cop: baseService.price_cop,
       tip_cop: 0,
       confirmed_by_professional_id: professionalId,
       confirmed_at: localDateTime(dateLabel, '10:48'),
@@ -544,6 +607,7 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
 
   return {
     slug,
+    businessName: businessPayload.name,
     businessUuid,
     email,
     queueUrl,
@@ -558,7 +622,8 @@ async function seedDemoData(admin, { slug, email, appUrl, qrPath }) {
   };
 }
 
-const isCliRun = process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
+const isCliRun =
+  Boolean(process.argv[1]) && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 
 if (isCliRun) {
   const connection = resolveSupabaseConnection();
@@ -571,8 +636,8 @@ if (isCliRun) {
   const qrPath = resolve(process.cwd(), process.env.SEED_QR_PATH?.trim() || 'public/demo-qr.png');
 
   const result = await seedDemoData(admin, { slug, email, appUrl, qrPath });
-  console.log(`Demo OnZitas sembrada en ${connection.target}:`);
-  console.log(`- Negocio: Estudio Demo OnZitas (/${result.slug})`);
+  console.log(`Demo ${BRAND.name} sembrada en ${connection.target}:`);
+  console.log(`- Negocio: ${result.businessName} (/${result.slug})`);
   console.log(`- Acceso al panel: /login con ${result.email}`);
   console.log(`- QR de fila: ${result.queueUrl} -> ${result.qrPath}`);
   console.log(

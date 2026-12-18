@@ -5,6 +5,9 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  oxc: {
+    jsx: 'react-jsx',
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.integration.test.ts'],

@@ -60,11 +60,18 @@ async function listAllAuthUsers(admin: SupabaseClient): Promise<User[]> {
   }
 }
 
+function throwIfError(label: string, error: { message: string } | null | undefined): void {
+  if (error) {
+    throw new Error(`[e2e teardown] ${label}: ${error.message}`);
+  }
+}
+
 async function removeBusinessMedia(admin: SupabaseClient, businessUuid: string): Promise<void> {
   const bucket = admin.storage.from(PUBLIC_MEDIA_BUCKET);
   const paths: string[] = [];
   for (const folder of MEDIA_FOLDERS) {
-    const { data } = await bucket.list(`${businessUuid}/${folder}`, { limit: 1000 });
+    const { data, error } = await bucket.list(`${businessUuid}/${folder}`, { limit: 1000 });
+    throwIfError(`listing media ${businessUuid}/${folder}`, error);
     for (const entry of data ?? []) {
       if (entry.name) {
         paths.push(`${businessUuid}/${folder}/${entry.name}`);
@@ -73,9 +80,7 @@ async function removeBusinessMedia(admin: SupabaseClient, businessUuid: string):
   }
   if (paths.length > 0) {
     const { error } = await bucket.remove(paths);
-    if (error) {
-      console.warn(`[e2e teardown] could not remove media for ${businessUuid}: ${error.message}`);
-    }
+    throwIfError(`removing media for ${businessUuid}`, error);
   }
 }
 
@@ -88,15 +93,15 @@ async function deleteBusiness(
   for (const table of BUSINESS_CHILD_TABLES) {
     // Sessions go first so receipt/payment immutability triggers never block cascades.
     const { error } = await admin.from(table).delete().eq('business_id', businessId);
-    if (error) {
-      console.warn(`[e2e teardown] failed cleaning ${table} for business ${businessId}: ${error.message}`);
-    }
+    throwIfError(`cleaning ${table} for business ${businessId}`, error);
   }
-  await admin.from('professionals').delete().eq('business_id', businessId);
+  const { error: professionalsError } = await admin
+    .from('professionals')
+    .delete()
+    .eq('business_id', businessId);
+  throwIfError(`cleaning professionals for business ${businessId}`, professionalsError);
   const { error: businessError } = await admin.from('businesses').delete().eq('id', businessId);
-  if (businessError) {
-    console.warn(`[e2e teardown] failed deleting business ${businessId}: ${businessError.message}`);
-  }
+  throwIfError(`deleting business ${businessId}`, businessError);
 }
 
 /**
@@ -140,16 +145,17 @@ export default async function globalTeardown(): Promise<void> {
       }
     }
     const { error: deleteUserError } = await admin.auth.admin.deleteUser(user.id);
-    if (deleteUserError) {
-      console.warn(`[e2e teardown] failed deleting auth user ${user.id}: ${deleteUserError.message}`);
-    } else {
-      removedUsers += 1;
-    }
+    throwIfError(`deleting auth user ${user.id}`, deleteUserError);
+    removedUsers += 1;
   }
 
   // Local rate-limit buckets are ephemeral; clearing them keeps repeated local
   // and CI runs from blocking public booking/queue tests within the same window.
-  await admin.from('public_rate_limits').delete().neq('bucket_key', '');
+  const { error: rateLimitError } = await admin
+    .from('public_rate_limits')
+    .delete()
+    .neq('bucket_key', '');
+  throwIfError('clearing public_rate_limits', rateLimitError);
 
   console.log(
     `[e2e teardown] removed ${removedBusinesses} E2E businesses and ${removedUsers} E2E auth users`,

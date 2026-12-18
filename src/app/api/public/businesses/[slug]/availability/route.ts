@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getPublicBookingAvailability } from '@/adapters/booking/public-booking';
 import { bookingServiceUuidsSchema, bookingSlugSchema } from '@/adapters/booking/public-booking-schema';
+import { consumePublicReadRateLimit } from '@/adapters/http/public-read-rate-limit';
 import { httpStatusForPublicBookingError } from '@/core';
 
 /**
@@ -33,6 +34,20 @@ export async function GET(
     return NextResponse.json(
       { ok: false, code: 'invalid_input' },
       { status: 400, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+
+  const rateLimit = await consumePublicReadRateLimit('availability', request.headers);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, code: 'rate_limited' },
+      {
+        status: 429,
+        headers: {
+          'Cache-Control': 'no-store',
+          'Retry-After': String(rateLimit.retryAfterSec),
+        },
+      },
     );
   }
 

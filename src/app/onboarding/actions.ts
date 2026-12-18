@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/adapters/supabase/server';
+import { getVertical } from '@/verticals';
 import {
   onboardingSubmissionSchema,
   type OnboardingActionState,
@@ -39,6 +40,13 @@ export async function completeOnboardingAction(
     return { status: 'error', code: 'invalid_data' };
   }
 
+  let sessionTargetMin: number;
+  try {
+    sessionTargetMin = getVertical(parsed.data.vertical).manifest.defaultSessionTargetMin;
+  } catch {
+    return { status: 'error', code: 'invalid_data' };
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { status: 'error', code: 'try_again' };
@@ -49,6 +57,7 @@ export async function completeOnboardingAction(
     p_professional_name: parsed.data.professionalName,
     p_slug: parsed.data.slug,
     p_vertical: parsed.data.vertical,
+    p_session_target_min: sessionTargetMin,
     p_schedule: parsed.data.schedule,
     p_service: {
       name: parsed.data.serviceName,

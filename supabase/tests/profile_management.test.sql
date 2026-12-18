@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(13);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -45,6 +45,23 @@ select throws_ok(
     '[{"code":"cash","is_active":true},{"code":"nequi","is_active":true},{"code":"daviplata","is_active":false},{"code":"bancolombia","is_active":false},{"code":"bre_b","is_active":false}]'::jsonb
   )$$,
   '22023', 'invalid_gallery_paths', 'owner cannot attach media from another business'
+);
+select throws_ok(
+  $$select public.update_professional_profile(
+    'Invalid Change', 'Professional After', null, null, null, null, null, null,
+    (select uuid::text from public.businesses where id = 971001) || '/avatar/..',
+    array[]::text[],
+    '[{"code":"cash","is_active":true},{"code":"nequi","is_active":true},{"code":"daviplata","is_active":false},{"code":"bancolombia","is_active":false},{"code":"bre_b","is_active":false}]'::jsonb
+  )$$,
+  '22023', 'invalid_avatar_path', 'avatar path rejects dot-dot filename in SQL'
+);
+select throws_ok(
+  $$select public.update_professional_profile(
+    'Invalid Change', 'Professional After', null, null, null, null, null, null, null,
+    array[(select uuid::text from public.businesses where id = 971001) || '/gallery/.']::text[],
+    '[{"code":"cash","is_active":true},{"code":"nequi","is_active":true},{"code":"daviplata","is_active":false},{"code":"bancolombia","is_active":false},{"code":"bre_b","is_active":false}]'::jsonb
+  )$$,
+  '22023', 'invalid_gallery_paths', 'gallery path rejects dot filename in SQL'
 );
 select is((select name from public.businesses where id = 971001), 'Profile After', 'invalid media paths roll back the full profile update');
 reset role;

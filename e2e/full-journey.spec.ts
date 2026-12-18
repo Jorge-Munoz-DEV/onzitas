@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { waitForMagicLink } from './mailpit';
 import { completeOnboarding } from './onboarding-helper';
 
@@ -23,7 +23,10 @@ function queuePositionValue(page: Page) {
 test('Recorrido E2E móvil completo: onboarding → landing → reserva → QR con cola en vivo → atención con extra → pago → cancelación desde /t/{token}', async ({
   page,
   context,
+  baseURL,
 }) => {
+  const browser = context.browser()!;
+  const mobileContextOptions = { ...devices['Pixel 7'], baseURL };
   const suffix = `${Date.now().toString().slice(-7)}-full`;
   const email = `full-${suffix}@test.local`;
   const businessName = `Estudio ${suffix}`;
@@ -48,7 +51,8 @@ test('Recorrido E2E móvil completo: onboarding → landing → reserva → QR c
   await expect(page.getByRole('heading', { name: 'Perfilado E2E' })).toBeVisible();
 
   // 3. Landing pública → reserva pública en día futuro → token privado /t/{token}.
-  const bookingPage = await context.browser()!.newPage();
+  const bookingContext = await browser.newContext(mobileContextOptions);
+  const bookingPage = await bookingContext.newPage();
   let bookingToken = '';
   try {
     await bookingPage.goto(`/${slug}`);
@@ -83,10 +87,11 @@ test('Recorrido E2E móvil completo: onboarding → landing → reserva → QR c
 
     await expect(bookingPage).toHaveURL(/\/t\/[0-9a-f]{32,128}$/, { timeout: 20_000 });
     await expect(bookingPage.getByText('Programada', { exact: true })).toBeVisible();
-    bookingToken = new URL(bookingPage.url()).pathname.split('/').pop()!;
-    expect(bookingToken).toMatch(/^[0-9a-f]{32,128}$/);
+    const bookingTokenValue = new URL(bookingPage.url()).pathname.split('/').pop()!;
+    expect(bookingTokenValue).toMatch(/^[0-9a-f]{32,128}$/);
+    bookingToken = bookingTokenValue;
   } finally {
-    await bookingPage.close();
+    await bookingContext.close();
   }
 
   // 4. Dejar el día actual abierto 00:00-23:59 para que el ingreso público por QR
@@ -114,8 +119,10 @@ test('Recorrido E2E móvil completo: onboarding → landing → reserva → QR c
 
   // 5. Dos clientes entran a la cola de hoy por QR; la posición del segundo se
   //    actualiza en vivo sin recargar cuando el profesional inicia al primero (DT-023-E2E-LIVE).
-  const firstQueuePage = await context.browser()!.newPage();
-  const secondQueuePage = await context.browser()!.newPage();
+  const firstQueueContext = await browser.newContext(mobileContextOptions);
+  const secondQueueContext = await browser.newContext(mobileContextOptions);
+  const firstQueuePage = await firstQueueContext.newPage();
+  const secondQueuePage = await secondQueueContext.newPage();
   try {
     async function joinQueueFromQr(
       targetPage: Page,
@@ -187,12 +194,13 @@ test('Recorrido E2E móvil completo: onboarding → landing → reserva → QR c
       timeout: 15_000,
     });
   } finally {
-    await firstQueuePage.close();
-    await secondQueuePage.close();
+    await firstQueueContext.close();
+    await secondQueueContext.close();
   }
 
   // 8. Cancelar desde el enlace privado /t/{token} de la cita reservada al inicio.
-  const cancellationPage = await context.browser()!.newPage();
+  const cancellationContext = await browser.newContext(mobileContextOptions);
+  const cancellationPage = await cancellationContext.newPage();
   try {
     await cancellationPage.goto(`/t/${bookingToken}`);
     await cancellationPage.getByRole('button', { name: 'Cancelar cita' }).click();
@@ -207,6 +215,6 @@ test('Recorrido E2E móvil completo: onboarding → landing → reserva → QR c
     await cancellationPage.reload();
     await expect(cancellationPage.getByText('Cancelada', { exact: true })).toBeVisible();
   } finally {
-    await cancellationPage.close();
+    await cancellationContext.close();
   }
 });

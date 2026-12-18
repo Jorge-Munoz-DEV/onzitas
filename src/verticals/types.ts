@@ -520,6 +520,7 @@ export interface VerticalOnboardingCopy {
   readonly slugAvailableHint: string;
   readonly slugTakenHint: string;
   readonly slugInvalidHint: string;
+  readonly slugCheckFailedHint: string;
   readonly verticalLabel: string;
   readonly scheduleTitle: string;
   readonly scheduleHint: string;

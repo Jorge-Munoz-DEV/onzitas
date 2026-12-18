@@ -1,18 +1,33 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
+import { consumePublicReadRateLimit } from '@/adapters/http/public-read-rate-limit';
 import { createSupabasePublicReadClient } from '@/adapters/supabase/public-client';
 import { isValidBusinessSlug } from '@/core';
 
 const slugParamSchema = z.string().trim().refine(isValidBusinessSlug, 'invalid_slug');
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { readonly params: Promise<{ slug: string }> },
 ): Promise<NextResponse> {
   const { slug: rawSlug } = await context.params;
   const parsedSlug = slugParamSchema.safeParse(rawSlug);
   if (!parsedSlug.success) {
     return NextResponse.json({ error: 'invalid_slug' }, { status: 400 });
+  }
+
+  const rateLimit = await consumePublicReadRateLimit('slugs', request.headers);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'rate_limited' },
+      {
+        status: 429,
+        headers: {
+          'Cache-Control': 'no-store',
+          'Retry-After': String(rateLimit.retryAfterSec),
+        },
+      },
+    );
   }
 
   const supabase = createSupabasePublicReadClient();

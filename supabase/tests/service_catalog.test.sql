@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
 values
@@ -49,6 +49,20 @@ select throws_ok(
   '22023',
   'invalid_service_photo_path',
   'rejects service photo path outside the owner business UUID prefix'
+);
+
+select throws_ok(
+  $$select public.save_professional_service(
+      null,
+      'Foto Traversal',
+      20000,
+      30,
+      '11111111-aaaa-4111-8111-111111111111/services/..',
+      true
+    )$$,
+  '22023',
+  'invalid_service_photo_path',
+  'rejects dot-dot service photo filename in SQL'
 );
 
 select throws_ok(

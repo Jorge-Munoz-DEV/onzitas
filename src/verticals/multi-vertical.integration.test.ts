@@ -1,8 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
+import PublicBusinessPage from '@/app/[slug]/page';
+import AppointmentTokenPage from '@/app/t/[token]/page';
 import { getPublicBookingAvailability } from '@/adapters/booking/public-booking';
 import { loadProfessionalQueueDay } from '@/adapters/queue/professional-queue';
 import { getPublicLiveStatus } from '@/adapters/queue/public-live-status';
@@ -30,9 +33,23 @@ describe('Local Supabase integration: multi-vertical isolation primaria <-> demo
   let businessId: number | null = null;
   let professionalId: number | null = null;
   let serviceUuid = '';
+  let appointmentToken = '';
+  let previousEnv: {
+    url: string | undefined;
+    anonKey: string | undefined;
+    publishableKey: string | undefined;
+  } | null = null;
 
   beforeAll(async () => {
     status = readLocalSupabaseStatus();
+    previousEnv = {
+      url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    };
+    process.env.NEXT_PUBLIC_SUPABASE_URL = status.API_URL;
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = status.ANON_KEY;
+    delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     adminClient = createClient(status.API_URL, status.SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -108,12 +125,62 @@ describe('Local Supabase integration: multi-vertical isolation primaria <-> demo
         is_active: true,
         sort_order: 0,
       })
-      .select('uuid')
-      .single<{ uuid: string }>();
+      .select('id, uuid')
+      .single<{ id: number; uuid: string }>();
     if (serviceError || !serviceRow) {
       throw new Error(`Failed creating service: ${serviceError?.message}`);
     }
     serviceUuid = serviceRow.uuid;
+
+    const phoneDigits = suffix.replace(/\D/g, '').slice(-7).padStart(7, '0');
+    const { data: customerRow, error: customerError } = await adminClient
+      .from('customers')
+      .insert({
+        business_id: businessId,
+        full_name: 'Cliente Multi Vertical',
+        phone_e164: `+57300${phoneDigits}`,
+        whatsapp_opt_in: false,
+      })
+      .select('id')
+      .single<{ id: number }>();
+    if (customerError || !customerRow) {
+      throw new Error(`Failed creating customer: ${customerError?.message}`);
+    }
+
+    const startsAt = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    const endsAt = new Date(startsAt.getTime() + 30 * 60 * 1000);
+    const { data: appointmentRow, error: appointmentError } = await adminClient
+      .from('appointments')
+      .insert({
+        business_id: businessId,
+        professional_id: professionalId,
+        customer_id: customerRow.id,
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+        total_price_cop: 35000,
+        total_duration_min: 30,
+        status: 'programada',
+        origin: 'manual',
+      })
+      .select('id, access_token')
+      .single<{ id: number; access_token: string }>();
+    if (appointmentError || !appointmentRow) {
+      throw new Error(`Failed creating appointment: ${appointmentError?.message}`);
+    }
+    appointmentToken = appointmentRow.access_token;
+
+    const { error: appointmentServiceError } = await adminClient
+      .from('appointment_services')
+      .insert({
+        appointment_id: appointmentRow.id,
+        service_id: serviceRow.id,
+        service_name_snapshot: 'Servicio Multi Vertical',
+        price_cop_snapshot: 35000,
+        duration_min_snapshot: 30,
+      });
+    if (appointmentServiceError) {
+      throw new Error(`Failed creating appointment service: ${appointmentServiceError.message}`);
+    }
   });
 
   afterAll(async () => {
@@ -129,6 +196,17 @@ describe('Local Supabase integration: multi-vertical isolation primaria <-> demo
     }
     if (authUserId !== null) {
       await adminClient.auth.admin.deleteUser(authUserId);
+    }
+    if (previousEnv) {
+      if (previousEnv.url === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = previousEnv.url;
+      if (previousEnv.anonKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      else process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = previousEnv.anonKey;
+      if (previousEnv.publishableKey === undefined) {
+        delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      } else {
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = previousEnv.publishableKey;
+      }
     }
     const { data: remainingBusinesses } = await adminClient
       .from('businesses')
@@ -223,15 +301,42 @@ describe('Local Supabase integration: multi-vertical isolation primaria <-> demo
         tenantBusiness?.vertical ?? '',
       );
       const vertical = resolveVerticalOrDefault(verticalKey);
+      const otherVertical = resolveVerticalOrDefault(
+        verticalKey === DEFAULT_VERTICAL_KEY ? 'demo_minimal' : DEFAULT_VERTICAL_KEY,
+      );
       expect(vertical.manifest.key).toBe(verticalKey);
-      observed[verticalKey] = `${themeToCssVariables(vertical.theme)['--color-accent']}|${vertical.copy.terms.professionalSingular}|${vertical.copy.booking.title}`;
+
+      const landingHtml = renderToStaticMarkup(
+        await PublicBusinessPage({ params: Promise.resolve({ slug }) }),
+      );
+      expect(landingHtml).toContain(`data-vertical="${verticalKey}"`);
+      expect(landingHtml).toContain(`--color-accent:${vertical.theme.colors.accent}`);
+      expect(landingHtml).toContain(vertical.copy.publicLanding.bookPrimaryCta);
+      expect(landingHtml).toContain(vertical.copy.publicLanding.servicesTitle);
+      expect(landingHtml).toContain('Servicio Multi Vertical');
+      expect(landingHtml).not.toContain(otherVertical.copy.publicLanding.bookPrimaryCta);
+
+      const tokenHtml = renderToStaticMarkup(
+        await AppointmentTokenPage({ params: Promise.resolve({ token: appointmentToken }) }),
+      );
+      expect(tokenHtml).toContain(`data-vertical="${verticalKey}"`);
+      expect(tokenHtml).toContain(`--color-accent:${vertical.theme.colors.accent}`);
+      expect(tokenHtml).toContain(vertical.copy.token.eyebrow);
+      expect(tokenHtml).toContain(vertical.copy.token.servicesTitle);
+      expect(tokenHtml).toContain(vertical.copy.token.statusLabels.programada);
+      expect(tokenHtml).toContain('Servicio Multi Vertical');
+      expect(tokenHtml).not.toContain(otherVertical.copy.token.eyebrow);
+
+      observed[verticalKey] =
+        `${themeToCssVariables(vertical.theme)['--color-accent']}|${vertical.copy.terms.professionalSingular}|${vertical.copy.booking.title}|${vertical.copy.token.eyebrow}|${landingHtml.length > 0 && tokenHtml.length > 0}`;
     }
 
+    const primaryVertical = getVertical(DEFAULT_VERTICAL_KEY);
     const primarySnapshot = observed[DEFAULT_VERTICAL_KEY];
     expect(primarySnapshot).toBeDefined();
     expect(primarySnapshot).not.toBe(observed.demo_minimal);
     expect(primarySnapshot).toBe(
-      `${'#9A4B16'}|${getVertical(DEFAULT_VERTICAL_KEY).copy.terms.professionalSingular}|${getVertical(DEFAULT_VERTICAL_KEY).copy.booking.title}`,
+      `${themeToCssVariables(primaryVertical.theme)['--color-accent']}|${primaryVertical.copy.terms.professionalSingular}|${primaryVertical.copy.booking.title}|${primaryVertical.copy.token.eyebrow}|true`,
     );
   });
 });

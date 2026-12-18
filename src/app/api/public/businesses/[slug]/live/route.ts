@@ -1,10 +1,25 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { consumePublicReadRateLimit } from '@/adapters/http/public-read-rate-limit';
 import { getPublicLiveStatus } from '@/adapters/queue/public-live-status';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { readonly params: Promise<{ slug: string }> },
 ): Promise<NextResponse> {
+  const rateLimit = await consumePublicReadRateLimit('live', request.headers);
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: 'rate_limited' },
+      {
+        status: 429,
+        headers: {
+          'Cache-Control': 'no-store',
+          'Retry-After': String(rateLimit.retryAfterSec),
+        },
+      },
+    );
+  }
+
   const { slug } = await context.params;
   const result = await getPublicLiveStatus(slug);
 

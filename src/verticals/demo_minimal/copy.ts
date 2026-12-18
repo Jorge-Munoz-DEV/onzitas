@@ -18,6 +18,7 @@ export const copy: VerticalCopyDictionary = {
     slugAvailableHint: 'Enlace disponible.',
     slugTakenHint: 'Ese enlace está ocupado. Prueba con otro texto.',
     slugInvalidHint: 'Usa de 3 a 40 caracteres: minúsculas, números y guiones.',
+    slugCheckFailedHint: 'No pudimos verificar el enlace. Revisa tu conexión; lo reintentaremos al recuperar señal o al enfocar el campo.',
     verticalLabel: 'Tipo de actividad',
     scheduleTitle: 'Define tu horario semanal',
     scheduleHint: 'Precargamos lunes a sábado, de 9:00 a. m. a 7:00 p. m., con una hora de descanso.',
