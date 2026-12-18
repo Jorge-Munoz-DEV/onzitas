@@ -41,7 +41,7 @@ La guía de arranque paso a paso está en [`README.md`](../README.md).
 | `src/adapters/` | I/O: Supabase (server/browser/admin/public read), Storage, reloj, HTTP/IP, agenda, booking, cola, sesión, mensajería. |
 | `src/verticals/` | `types.ts` (contrato `VerticalDefinition`), `registry.ts`, `barber/` y `demo_minimal/` (`manifest.ts`, `copy.ts`, `theme.ts`). |
 | `src/app/` | Rutas Next.js, UI, Server Actions y Route Handlers. |
-| `supabase/migrations/` | 26 migraciones SQL, de la base inicial al hardening de Fase 6. |
+| `supabase/migrations/` | 27 migraciones SQL, de la base inicial al hardening de Fase 6. |
 | `supabase/tests/` | 24 archivos pgTAP de RLS, concurrencia, invariantes y contratos. |
 | `e2e/` | 13 specs Playwright móviles (14 pruebas) + helpers Mailpit/onboarding + teardown. |
 | `scripts/` | `seed-demo.mjs`, `verify-architecture.mjs`, `verify-env.mjs`. |
@@ -102,5 +102,6 @@ La guía de arranque paso a paso está en [`README.md`](../README.md).
 2. Qué está decidido y por qué: [`docs/DECISIONES.md`](DECISIONES.md).
 3. Deuda pendiente: [`docs/DEUDAS_TECNICAS.md`](DEUDAS_TECNICAS.md).
 4. Diseño técnico detallado: [`docs/ARQUITECTURA.md`](ARQUITECTURA.md).
-5. Alta de vertical: [`docs/playbooks/new-vertical.md`](playbooks/new-vertical.md).
-6. Verificación y relevo: [`docs/playbooks/verify.md`](playbooks/verify.md) y [`docs/playbooks/handoff.md`](playbooks/handoff.md).
+5. Auditoría final y pendientes del dueño: [`docs/AUDITORIA_ENTREGA.md`](AUDITORIA_ENTREGA.md).
+6. Alta de vertical: [`docs/playbooks/new-vertical.md`](playbooks/new-vertical.md).
+7. Verificación y relevo: [`docs/playbooks/verify.md`](playbooks/verify.md) y [`docs/playbooks/handoff.md`](playbooks/handoff.md).

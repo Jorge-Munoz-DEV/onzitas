@@ -19,7 +19,7 @@ La especificación única y obligatoria es [`docs/SPEC.md`](docs/SPEC.md). Las r
 
 ## Requisitos
 
-- **Node.js 22 o superior** (recomendado 22 LTS actualizado).
+- **Node.js 22.15 o superior** (probado en 22 LTS y 26; el seed demo usa `module.registerHooks`).
 - **pnpm 10.12.1** (`corepack enable` y `corepack prepare pnpm@10.12.1 --activate`).
 - **Docker Desktop** encendido (para Supabase CLI local).
 - **Supabase CLI** vía `pnpm dlx supabase`; no hace falta instalarla globalmente.
@@ -43,7 +43,7 @@ La especificación única y obligatoria es [`docs/SPEC.md`](docs/SPEC.md). Las r
    SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset
    ```
 
-   `supabase db reset` aplica las 26 migraciones desde cero y deja la base local limpia. En este proyecto local las URLs habituales son: API `http://127.0.0.1:55321`, Studio `http://127.0.0.1:55323` y Mailpit `http://127.0.0.1:55324`.
+   `supabase db reset` aplica las 27 migraciones desde cero y deja la base local limpia. En este proyecto local las URLs habituales son: API `http://127.0.0.1:55321`, Studio `http://127.0.0.1:55323` y Mailpit `http://127.0.0.1:55324`.
 
 3. **Crear `.env.local`**
 
@@ -143,6 +143,7 @@ Más detalle en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y [`docs/CTX.md`]
 | [`docs/DEUDAS_TECNICAS.md`](docs/DEUDAS_TECNICAS.md) | Deudas abiertas y resueltas con ubicación exacta. |
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Capas, datos, seguridad, concurrencia, flujos y pruebas. |
 | [`docs/CTX.md`](docs/CTX.md) | Contexto operativo resumido para agentes y nuevos colaboradores. |
+| [`docs/AUDITORIA_ENTREGA.md`](docs/AUDITORIA_ENTREGA.md) | Auditoría punto por punto de `SPEC` §18 y checklist de pendientes externos del dueño. |
 | [`docs/playbooks/`](docs/playbooks) | Verificación, relevo entre sesiones y alta de nuevas verticales. |
 
 ## Despliegue y pendientes del dueño
@@ -151,4 +152,4 @@ Más detalle en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y [`docs/CTX.md`]
 - **Datos:** Supabase remoto; las migraciones se aplican con `supabase db push` tras revisar el diff y antes de desplegar. No se editan migraciones ya aplicadas.
 - **Cron:** `pg_cron` cada 5 minutos llama vía `pg_net` a `POST /api/internal/cron/dispatch` con `CRON_SECRET`; en remoto el secreto y la URL se configuran en Vault (`onzitas_cron_dispatch_url`, `onzitas_cron_secret`) o `app.settings.*`.
 - **WhatsApp:** `MESSAGE_PROVIDER=simulator` por defecto; `whatsapp_cloud` requiere credenciales de Meta y plantillas aprobadas (`DT-037-WHATSAPP-TEMPLATES`).
-- **Pendientes externos del dueño:** verificación marcaria SIC y dominios de OnZitas, cuenta/plantillas de Meta WhatsApp Business y paso futuro a planes pagos v2. El checklist de cierre y la auditoría contra `SPEC` §18 se publican al cerrar la tarea `T-043` en `docs/PROGRESS.md` y `docs/PLAN.md`.
+- **Pendientes externos del dueño:** verificación marcaria SIC y dominios de OnZitas, cuenta/plantillas de Meta WhatsApp Business y paso futuro a planes pagos v2. El checklist accionable y la auditoría contra `SPEC` §18 están en [`docs/AUDITORIA_ENTREGA.md`](docs/AUDITORIA_ENTREGA.md).

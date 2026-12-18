@@ -12,7 +12,10 @@ Ejecuta siempre `pnpm verify` antes de dar por terminada cualquier tarea.
 3. **Tipos (`pnpm typecheck`):** `tsc --noEmit` en modo estricto sin errores.
 4. **Pruebas unitarias (`pnpm test`):** Vitest.
 5. **Pruebas de base de datos y RLS (`pnpm test:db`):** pgTAP contra Supabase CLI local. Supabase debe estar iniciado antes de `pnpm verify`; si la tarea modifica SQL, reinicia primero con `SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase db reset`.
-6. **Build de producción (`pnpm build`):** compilación limpia de Next.js.
+6. **Pruebas de integración (`pnpm test:integration`):** Vitest con Supabase local (reserva concurrente, RLS, seed demo, multi-vertical, mensajería/cron y métricas).
+7. **Build de producción (`pnpm build`):** compilación limpia de Next.js.
+
+`pnpm verify` no ejecuta Playwright E2E (`pnpm test:e2e`); si la tarea tocó UI o flujos, corre además la suite o el spec afectado.
 
 ## Si algo falla
 1. Lee siempre el **primer error** del log, no los últimos en cascada.
