@@ -11,6 +11,7 @@ import {
   type LocalSupabaseStatusJson,
 } from '@/adapters/supabase/local-supabase-status';
 import {
+  DEFAULT_VERTICAL_KEY,
   getVertical,
   resolveVerticalOrDefault,
   themeToCssVariables,
@@ -18,7 +19,7 @@ import {
 
 const BOGOTA = 'America/Bogota';
 
-describe('Local Supabase integration: multi-vertical isolation barber <-> demo_minimal (T-038)', () => {
+describe('Local Supabase integration: multi-vertical isolation primaria <-> demo_minimal (T-038)', () => {
   let status: LocalSupabaseStatusJson;
   let adminClient: SupabaseClient;
   let anonClient: SupabaseClient;
@@ -54,7 +55,7 @@ describe('Local Supabase integration: multi-vertical isolation barber <-> demo_m
       .insert({
         slug,
         name: 'Estudio Multi Vertical',
-        vertical: 'barber',
+        vertical: DEFAULT_VERTICAL_KEY,
         timezone: BOGOTA,
         address: 'Calle 10 # 5-20, Bogotá',
         is_onboarding_complete: true,
@@ -167,7 +168,7 @@ describe('Local Supabase integration: multi-vertical isolation barber <-> demo_m
 
     const observed: Record<string, string> = {};
 
-    for (const verticalKey of ['barber', 'demo_minimal', 'barber'] as const) {
+    for (const verticalKey of [DEFAULT_VERTICAL_KEY, 'demo_minimal', DEFAULT_VERTICAL_KEY] as const) {
       const { error: updateError } = await adminClient
         .from('businesses')
         .update({ vertical: verticalKey })
@@ -226,9 +227,11 @@ describe('Local Supabase integration: multi-vertical isolation barber <-> demo_m
       observed[verticalKey] = `${themeToCssVariables(vertical.theme)['--color-accent']}|${vertical.copy.terms.professionalSingular}|${vertical.copy.booking.title}`;
     }
 
-    expect(observed.barber).not.toBe(observed.demo_minimal);
-    expect(observed.barber).toBe(
-      `${'#9A4B16'}|${getVertical('barber').copy.terms.professionalSingular}|${getVertical('barber').copy.booking.title}`,
+    const primarySnapshot = observed[DEFAULT_VERTICAL_KEY];
+    expect(primarySnapshot).toBeDefined();
+    expect(primarySnapshot).not.toBe(observed.demo_minimal);
+    expect(primarySnapshot).toBe(
+      `${'#9A4B16'}|${getVertical(DEFAULT_VERTICAL_KEY).copy.terms.professionalSingular}|${getVertical(DEFAULT_VERTICAL_KEY).copy.booking.title}`,
     );
   });
 });
