@@ -22,4 +22,23 @@ jobs:
       - run: pnpm dlx supabase start
         env:
           SUPABASE_TELEMETRY_DISABLED: "1"
+      - name: Configure local Supabase env
+        shell: bash
+        run: |
+          while IFS='=' read -r key raw; do
+            value="${raw%\"}"
+            value="${value#\"}"
+            case "$key" in
+              API_URL) echo "NEXT_PUBLIC_SUPABASE_URL=$value" >> "$GITHUB_ENV" ;;
+              ANON_KEY) echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$value" >> "$GITHUB_ENV" ;;
+              SERVICE_ROLE_KEY) echo "SUPABASE_SERVICE_ROLE_KEY=$value" >> "$GITHUB_ENV" ;;
+            esac
+          done < <(SUPABASE_TELEMETRY_DISABLED=1 pnpm dlx supabase status -o env)
+          echo "NEXT_PUBLIC_APP_URL=http://localhost:3000" >> "$GITHUB_ENV"
+          echo "CRON_SECRET=0123456789abcdef0123456789abcdef" >> "$GITHUB_ENV"
       - run: pnpm verify
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: E2E (Playwright mobile)
+        run: pnpm test:e2e
+        env:
+          MAILPIT_API_URL: http://127.0.0.1:55324

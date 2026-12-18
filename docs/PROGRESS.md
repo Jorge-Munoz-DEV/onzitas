@@ -1,37 +1,38 @@
 # PROGRESS — OnZitas
 
 ## Estado actual
-- **Fase:** Fase 4 completa, auditada y desplegada (`fase-4-atencion` fusionada a `main`; `24/24` migraciones sincronizadas en remoto). Siguiente: Fase 5 (`fase-5-whatsapp`) con `T-033` `[m]`.
-- **Última tarea terminada:** `T-032` `[m]` + revisión ciega independiente de Fase 4 (`D-032`) + cierre remoto
-- **Tarea en curso:** ninguna; siguiente tarea: `T-037` `[m]`
-- **Rama actual:** `fase-5-whatsapp`
-- **Último commit de tarea:** `T-036` (`pg_cron` + `pg_net` y despachador idempotente)
-- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) verificó `supabase db reset`, `pnpm verify` y `e2e/session-lifecycle.spec.ts` en verde tras el trabajo de Antigravity (Gemini 4 Carbon), aplicó `supabase db push --remote` (5 migraciones de Fase 4) y fusionó a `main`.
+- **Fase:** Fase 6 (`fase-6-entrega`) en curso. `T-038`–`T-040` completas; siguiente tarea: `T-041` `[d]` (revisión independiente).
+- **Última tarea terminada:** `T-040` `[d]` (suite E2E integral móvil, teardown local y E2E en CI)
+- **Tarea en curso:** ninguna
+- **Rama actual:** `fase-6-entrega`
+- **Último commit de tarea:** `T-040` (recorrido E2E completo, `globalTeardown` y CI con Playwright)
+- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) verificó `pnpm test:e2e` (14/14) y `pnpm verify` completo en verde, corrigió la neutralidad de oficio de la prueba multi-vertical y la limpieza ordenada de la prueba de métricas.
 
 ## Siguiente paso exacto
-1. **Siguiente tarea:** `T-037` `[m]` (`WhatsAppCloudMessageProvider`, webhook Meta y disparadores).
-3. **Migraciones locales pendientes de remoto:** ninguna (`24/24` sincronizadas).
+1. **Siguiente tarea:** `T-041` `[d]` (revisión ciega con sub-agente y resolución de `DT-REV1-*`).
+2. **Migraciones locales pendientes de remoto:** ninguna (`26/26` sincronizadas).
+3. **CI:** workflow actualizado para ejecutar `pnpm verify` + `pnpm test:e2e` sobre Supabase/Mailpit locales; falta `git push` y verificación remota del run (sin conexión a github.com en la sesión).
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
-- **`DT-023-E2E-LIVE` (cierra en `T-040`):** ya existe `/{slug}/cola` para crear turnos y la suscripción Realtime de `/t/{token}`; falta automatizar con Playwright la actualización en vivo entre dos clientes (canal verificado con pgTAP y pruebas unitarias).
-- **`DT-E2E-CLEANUP` (cierra en `T-040`):** los E2E dejan usuarios Auth, negocios y archivos en Storage del Supabase local; falta `globalTeardown`. Tras esta sesión la base local se dejó limpia con `supabase db reset`.
-- **Revisión Fase 1:** cerradas `DT-014-RESERVAR`, `DT-REV1-NOT-FOUND` y `DT-REV1-PRIVACY` en `T-019`, y `DT-REV1-QR-FULLSCREEN` en `T-024`; el resto (`RATE-LIMIT`, `SLUG-CHECKING`, `ORIGIN-HTTP`, `MW-TEST`, `SQL-PATH-REGEX`, `SESSION-TARGET`) cierra en `T-041`.
-- **`DT-AUD-MSG-RACE`, `DT-AUD-NEW-VERT-SQL`:** hallazgos de endurecimiento con archivo y tarea objetivo en `docs/DEUDAS_TECNICAS.md`.
+- **Revisión Fase 1:** `DT-REV1-SESSION-TARGET`, `DT-REV1-RATE-LIMIT`, `DT-REV1-SLUG-CHECKING`, `DT-REV1-ORIGIN-HTTP`, `DT-REV1-MW-TEST` y `DT-REV1-SQL-PATH-REGEX` cierran en `T-041`.
+- **`DT-AUD-NEW-VERT-SQL`:** cierra en `T-042` (documentación de `new-vertical.md`).
+- **`DT-037-WHATSAPP-TEMPLATES`:** depende de plantillas aprobadas y credenciales reales del dueño tras `T-043`.
+- **Cerradas en `T-040`:** `DT-023-E2E-LIVE` y `DT-E2E-CLEANUP`.
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente al cerrar este commit; Fase 4 completa en `fase-4-atencion` y base local reseteada con `supabase db reset` tras las corridas E2E.
+- **Archivos tocados:** ninguno pendiente; Fase 6 sigue en `fase-6-entrega` con `T-041`–`T-043` pendientes.
 - **Cómo probar lo hecho:**
   - Reset limpio de migraciones: `pnpm dlx supabase db reset`
   - Verificación integral: `pnpm verify`
-  - Ciclo de sesión, extras, recibo congelado y pago en ≤ 5 toques: `pnpm run test:e2e e2e/session-lifecycle.spec.ts`
-  - E2E de cola: `pnpm run test:e2e e2e/queue-quick-add.spec.ts e2e/queue-controls.spec.ts`
-  - E2E móvil de Fase 2 (regresión): `pnpm run test:e2e e2e/agenda-daily.spec.ts e2e/public-booking.spec.ts e2e/schedule.spec.ts`
+  - Suite E2E móvil completa: `pnpm test:e2e` (incluye `e2e/full-journey.spec.ts` y teardown automático)
+  - Recorrido integral aislado: `pnpm exec playwright test e2e/full-journey.spec.ts`
 
 ## Bloqueos y tareas saltadas
-- **Sin bloqueos:** `24/24` migraciones sincronizadas en Supabase remoto (`supabase db push --remote --yes` aplicó `20261217001000`–`20261217005000` el 2026-12-17) y `fase-4-atencion` fusionada a `main`.
+- **Sin bloqueos técnicos.** `26/26` migraciones sincronizadas en Supabase remoto (`uvhhsxqcvwztpkwurnak`).
 
 ## Cuota (registro por sesión)
+- `2026-12-18` — OpenCode (DeepSeek V4.1 Flash Free) — `T-040` completada: recorrido E2E integral móvil (14/14 en 58 s), `globalTeardown` local verificado (0 usuarios `@test.local`, 0 negocios de prueba, 0 objetos en Storage), workflow de CI actualizado con Playwright (push y run remoto no verificables sin conexión a github.com) y `pnpm verify` completo en verde; corregidos `e2e/auth.spec.ts`, neutralidad de oficio de la prueba multi-vertical y limpieza de la prueba de métricas.
 - `2026-12-17` — OpenCode (DeepSeek V4.1 Flash Free) — Verificación y cierre de Fase 4: `supabase db reset`, `pnpm verify` completo y `e2e/session-lifecycle.spec.ts` (2/2) en verde sobre el trabajo de revisión ciega de Antigravity; commit `7ced6ef`, `supabase db push --remote --yes` aplicó las 5 migraciones de Fase 4 en `uvhhsxqcvwztpkwurnak` (`24/24` sincronizadas), `fase-4-atencion` fusionada por fast-forward a `main` y publicada en `origin`.
 - `2026-12-16` — Antigravity (Gemini 4) — Cierre remoto y sincronización hasta `T-028`: `supabase db push --remote --yes` aplicó `20261217000000_session_lifecycle.sql` en `uvhhsxqcvwztpkwurnak` (`19/19` sincronizadas), `pnpm verify` en verde y sincronización de `fase-4-atencion`, `fase-2-agenda` y `main` en `origin` para despliegue en producción.
 - `2026-12-06` — Antigravity — arranque Fase 0 (`T-001` completada).
@@ -62,6 +63,7 @@
 - `2026-12-16` — Antigravity (Gemini 4) — Endurecimiento y alineación de contratos de Fase 3 (`D-025`): rate limit con digests SHA-256 en `get_queue_day_context`/`leave_queue`, `business_closed` por horario y `time_off` en `create_public_queue_entry`, bloqueo compartido `pg_advisory_xact_lock` entre reservas y cola, propagación de `late_tolerance_min` e `historical_mean_min` en SQL y TS (`public-queue`, `public-live-status`, `public-booking`, `professional-queue`) excluyendo `quantity > 1`, y validación completa en verde (195 unitarias en 39 archivos, 268 pgTAP en 16 archivos, 7 integración, build y 2 E2E de cola).
 
 ## Bitácora (la más reciente arriba)
+- `2026-12-18` — `T-040` `[d]` — `e2e/full-journey.spec.ts` cubre en un solo recorrido móvil: magic link/onboarding → servicio extra → landing `/{slug}` → reserva pública y `/t/{token}` → apertura del día actual → dos clientes por QR en `/{slug}/cola?origin=qr` → inicio de atención con cambio de posición en vivo del segundo sin recargar (`DT-023-E2E-LIVE`) → extra de un toque → recibo congelado → pago → `Atendido` en vivo → cancelación desde `/t/{token}` con recarga. `e2e/global-teardown.ts` cierra `DT-E2E-CLEANUP` limpiando sesiones/tablas hijas, Storage, usuarios `@test.local` y `public_rate_limits` con la `SERVICE_ROLE_KEY` local; `.github/workflows/verify.yml` añade exportación de entorno local + Playwright (sin verificar remoto: la sesión no tuvo conexión a github.com). Corregidos `e2e/auth.spec.ts` (aserciones obsoletas), la neutralidad de oficio de `src/verticals/multi-vertical.integration.test.ts` (`DEFAULT_VERTICAL_KEY`) y la limpieza ordenada de `validation-metrics.integration.test.ts`. Verificado: `pnpm test:e2e` 14/14 en verde (58 s) y `pnpm verify` completo en verde; base local sin usuarios ni negocios de prueba.
 - `2026-12-17` — `T-039` `[m]` — Script `pnpm db:seed:demo` (`scripts/seed-demo.mjs`): siembra idempotente en Supabase local (o remoto explícito con `SEED_SUPABASE_URL`/`SEED_SUPABASE_SERVICE_ROLE_KEY`) de 1 negocio demo (`demo-onzitas`), 1 profesional con usuario Auth `demo@onzitas.local`, 4 servicios, horario semanal, 5 medios de pago, 4 citas del día, 4 entradas de cola (3 esperando), 2 sesiones completadas con recibos y pagos confirmados, y QR en `public/demo-qr.png`; reejecutarlo limpia y recrea los datos transaccionales sin duplicar nada. Prueba de integración `src/adapters/supabase/demo-seed.integration.test.ts` ejecuta el script dos veces y valida conteos exactos y limpieza. `supabase/seed.sql` queda vacío a propósito.
 - `2026-12-17` — `T-038` `[m]` — Prueba de integración `src/verticals/multi-vertical.integration.test.ts`: alterna `businesses.vertical` entre `barber` y `demo_minimal` con `anon` y sesión RLS real verificando `get_public_business`, disponibilidad de reserva, estado público de cola y cola del panel sin errores, con cambio de textos y variables CSS (`--color-accent`, paleta y copy) y limpieza total de residuos.
 - `2026-12-17` — Cierre remoto de Fase 5 — `supabase db push --remote --yes` aplicó `20261217006000_messaging_cron_dispatch.sql` y `20261217007000_whatsapp_cloud_messaging.sql` en `uvhhsxqcvwztpkwurnak` (26/26 sincronizadas); `pnpm verify` completo en verde (53 archivos unitarios / 267 pruebas, 23 archivos pgTAP / 371 asserts, 7 archivos de integración / 11 pruebas y build); `fase-5-whatsapp` fusionada por fast-forward a `main`; siguiente tarea: `T-038` en `fase-6-entrega`.

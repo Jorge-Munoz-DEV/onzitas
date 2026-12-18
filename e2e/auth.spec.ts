@@ -19,8 +19,8 @@ test('professional magic link sign-in, private route guard, and sign-out', async
 
   const slug = await completeOnboarding(page, String(Date.now()).slice(-8));
   await expect(page).toHaveURL(/\/hoy$/);
-  await expect(page.getByText('Sesión activa')).toBeVisible();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hoy en la silla' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
 
   await page.goto(`/${slug}`);
   await expect(page.getByRole('heading', { name: `Estudio ${slug.slice('estudio-'.length)}` })).toBeVisible();
