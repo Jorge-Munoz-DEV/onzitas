@@ -138,10 +138,41 @@ describe('Local Supabase integration: usage_events and 5 validation SQL views (T
   });
 
   afterAll(async () => {
+    // Sessions go first so receipt/payment immutability triggers allow the
+    // cascade; then the remaining tenant rows and finally the business/user.
+    const tenantTables = [
+      'sessions',
+      'message_log',
+      'usage_events',
+      'appointments',
+      'queue_entries',
+      'customers',
+      'services',
+      'working_hours',
+      'time_off',
+      'payment_methods',
+    ] as const;
     for (const tenant of [tenantA, tenantB]) {
       if (!tenant) continue;
-      await adminClient.from('businesses').delete().eq('id', tenant.businessId);
-      await adminClient.auth.admin.deleteUser(tenant.userId);
+      for (const table of tenantTables) {
+        const { error } = await adminClient
+          .from(table)
+          .delete()
+          .eq('business_id', tenant.businessId);
+        expect(error).toBeNull();
+      }
+      const { error: professionalError } = await adminClient
+        .from('professionals')
+        .delete()
+        .eq('business_id', tenant.businessId);
+      expect(professionalError).toBeNull();
+      const { error: businessError } = await adminClient
+        .from('businesses')
+        .delete()
+        .eq('id', tenant.businessId);
+      expect(businessError).toBeNull();
+      const { error: userError } = await adminClient.auth.admin.deleteUser(tenant.userId);
+      expect(userError).toBeNull();
     }
   });
 
