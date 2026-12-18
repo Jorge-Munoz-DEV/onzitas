@@ -1,6 +1,27 @@
 # DECISIONES — OnZitas
 
-Registro cronológico de decisiones de producto y arquitectura cerradas. **Ningún agente debe revertir estas decisiones sin instrucción explícita del dueño.**
+Registro consolidado de decisiones de producto y arquitectura cerradas. **Ningún agente debe revertir estas decisiones sin instrucción explícita del dueño.** La fuente de las reglas de producto sigue siendo [`docs/SPEC.md`](SPEC.md); aquí se documenta cómo se resolvieron las decisiones y las correcciones de auditoría.
+
+## Índice consolidado
+
+| Fase | Decisiones | Foco principal |
+| --- | --- | --- |
+| Fase 0 — Base | `D-001`–`D-010` | Marca, alcance v1/v2, identificadores, `/t/{token}`, `btree_gist`, verticales, `pg_cron`, pagos informativos, Storage y registro estático de verticales. |
+| Fase 1 — Perfil | `D-011`–`D-015` | Onboarding atómico, QR, origen anclado, disponibilidad de slug y contraste del acento. |
+| Fase 2 — Agenda | `D-016`–`D-021` | Horario/`time_off`, generador de disponibilidad, reserva pública concurrente, `/t/{token}` reforzado, agenda diaria y máquina de estados. |
+| Fase 3 — Cola | `D-022`–`D-026` | Motor de predicción, Realtime acotado, cola pública, rate limits/serialización y resolución de revisión ciega. |
+| Fase 4 — Atención | `D-027`–`D-032` | Sesiones atómicas, extras, recibos congelados, pagos, métricas de validación y hardening contable. |
+| Fase 5 — WhatsApp | `D-033`–`D-036` | Políticas de mensajería, bandeja, despachador `pg_cron`/`pg_net`, proveedor Cloud, webhook y tarifas. |
+| Fase 6 — Entrega | `D-037`, `D-038`, `D-039`, `D-040` | Aislamiento multi-vertical, seed demo, suite E2E/CI y revisión ciega final atendida. |
+
+### Decisiones reemplazadas o precisadas por decisiones posteriores
+
+| Decisión original | Estado actual | Vigente desde |
+| --- | --- | --- |
+| `D-012` (QR apunta a la landing `/{slug}` hasta `T-024`) | **Reemplazada:** el QR del perfil apunta a `/{slug}/cola?origin=qr`. | `D-024` |
+| `D-013` (origen anclado solo a `https:` no local) | **Precisada:** se ancla cualquier host no local, incluso `http://`, y solo hay fallback a encabezados en hosts locales/privados. | `D-040` |
+| `D-015` (acento `barber` `#9A4B16`) | **Vigente** sin cambios; cualquier paleta nueva debe superar contraste AA. | `D-015` |
+| `D-032` (revocación de DML directo en tablas contables) | **Vigente**; complementada por `D-040` con el hardening de rutas de media y rate limit de lecturas. | `D-032`, `D-040` |
 
 ---
 
@@ -53,12 +74,13 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 ## D-012 — QR del perfil apunta a la landing del negocio hasta T-024 (`2026-12-07`)
 - **Decisión:** El QR que se ofrece desde `Perfil` apunta a `/{slug}`, la página pública funcional disponible en T-012. Al implementar T-024, el QR del profesional pasará a apuntar a `/{slug}/cola` para que el cliente pueda unirse a la fila.
 - **Motivo:** La ruta de cola y su flujo de ingreso todavía no existen; generar un QR hacia una ruta inexistente produciría un enlace roto.
-- **Seguimiento:** deuda técnica DT-012-QR registrada en `docs/PROGRESS.md`, con cierre previsto en T-024.
+- **Estado:** **reemplazada en T-024** (`D-024`): el QR apunta a `/{slug}/cola?origin=qr`. Se conserva como registro histórico.
 
 ## D-013 — Origen de autenticación anclado a `NEXT_PUBLIC_APP_URL` cuando es HTTPS público (`2026-12-08`)
 - **Decisión:** `getConfiguredPublicOrigin()` devuelve el origen de `NEXT_PUBLIC_APP_URL` solo si es `https:` y su host no es local; en ese caso middleware, callback y `emailRedirectTo` lo usan como origen fijo. Si la URL configurada apunta a `localhost`, `127.0.0.1` o un host HTTP local, se mantiene el fallback por encabezados (`Origin`, `Host`, `X-Forwarded-*`) para desarrollo y CI.
 - **Motivo:** Evitar que un encabezado falsificado redirija el flujo de acceso mágico en producción, sin romper el desarrollo local ni las pruebas E2E que corren en `localhost`.
 - **Cierre de deuda:** resuelve `DT-AUD-ORIGIN` con pruebas unitarias en `src/adapters/supabase/middleware.test.ts` y `src/config/env.test.ts`.
+- **Actualización (`D-040`, `2026-12-18`):** se elimina la excepción de `http://` en hosts no locales; cualquier URL no local se ancla como origen fijo y solo los hosts locales/privados permiten fallback a encabezados.
 
 ## D-014 — Disponibilidad de `slug` pública y con alcance total (`2026-12-08`)
 - **Decisión:** `GET /api/public/slugs/{slug}` consulta `public.is_business_slug_available(text)` (`SECURITY DEFINER`, sin caché) para confirmar en vivo si un enlace está libre; la función devuelve solo un booleano y detecta también slugs de negocios aún no publicados. La lista de rutas reservadas vive en una única función SQL (`is_reserved_business_slug`) y una prueba unitaria falla si diverge de `RESERVED_BUSINESS_SLUGS` en `src/core/onboarding/slug.ts`.
@@ -232,6 +254,10 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
 - **Decisión:** `T-038` se cubre con la prueba de integración `src/verticals/multi-vertical.integration.test.ts` dentro de `pnpm verify` (`test:integration`): crea un negocio real con horario y servicio, alterna `businesses.vertical` (`barber` → `demo_minimal` → `barber`) vía admin y valida con cliente `anon` (landing `get_public_business`, disponibilidad de reserva y estado público de cola) y con sesión autenticada real (lectura de `businesses` bajo RLS y `loadProfessionalQueueDay`) que los contratos responden sin errores y que `resolveVerticalOrDefault`/`themeToCssVariables` producen textos y paleta distintos por vertical.
 - **Motivo:** Asegurar aislamiento de datos y de presentación por vertical sin duplicar una suite E2E frágil; el render visual de las rutas se valida en la suite E2E de `T-040`.
 
+## D-038 — Seed demo idempotente y QR de demostración (`2026-12-17`)
+- **Decisión:** `pnpm db:seed:demo` ejecuta `scripts/seed-demo.mjs` con `SUPABASE_SERVICE_ROLE_KEY` (solo script de desarrollo/demo, nunca en código de app). Por defecto lee el estado de Supabase local (`supabase status -o json`); contra un proyecto remoto exige las variables explícitas `SEED_SUPABASE_URL` y `SEED_SUPABASE_SERVICE_ROLE_KEY` para evitar sembrar producción por accidente. Mantiene estable el usuario Auth `demo@onzitas.local` y el negocio `demo-onzitas`, limpia en orden las tablas dependientes (sesiones primero para que los triggers de inmutabilidad de recibo/pago no bloqueen) y recrea catálogo, horario, medios de pago, clientes, citas del día, cola y 2 sesiones completadas con pagos. Genera `public/demo-qr.png` (ignorado por git) apuntando a `/{slug}/cola?origin=qr`; se puede sobreescribir slug, correo, URL de app y ruta del QR con `SEED_SLUG`, `SEED_EMAIL`, `SEED_APP_URL` y `SEED_QR_PATH`.
+- **Motivo:** Cumplir el AC de `T-039` con una verificación automatizada (`src/adapters/supabase/demo-seed.integration.test.ts`) que ejecuta el seed dos veces seguidas y comprueba que no hay duplicados.
+
 ## D-039 — Suite E2E integral móvil, teardown local y E2E en CI (`2026-12-17`)
 - **Decisión:**
   1. `e2e/full-journey.spec.ts` recorre en un solo test en viewport móvil (`Pixel 7`) todo el flujo de negocio: magic link + onboarding → alta de servicio extra → landing `/{slug}` → reserva pública en día futuro y `/t/{token}` → apertura del día actual 00:00–23:59 en `Perfil` → ingreso de dos clientes a la cola por QR (`/{slug}/cola?origin=qr`) → inicio de atención del primero con cambio de posición en vivo del segundo sin recargar → extra de un toque → cierre, recibo congelado y pago confirmado → verificación en vivo de `Atendido` → cancelación de la cita reservada desde su `/t/{token}` con recarga de persistencia. Se añadió un `timeout: 60_000` global y `workers: 2` en CI para absorber la lentitud de `next dev` en paralelo.
@@ -239,10 +265,6 @@ Registro cronológico de decisiones de producto y arquitectura cerradas. **Ning�
   3. CI (`.github/workflows/verify.yml`) exporta el entorno de Supabase local a `$GITHUB_ENV` (`API_URL`, `ANON_KEY`, `SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL`, `CRON_SECRET` local), ejecuta `pnpm verify`, instala Chromium con dependencias y corre `pnpm test:e2e` contra Supabase + Mailpit locales.
   4. `e2e/auth.spec.ts` tenía aserciones obsoletas (`Sesión activa` y el correo) que ya no existen en el shell del panel; se reemplazaron por verificaciones reales del estado autenticado (`/hoy`, encabezado `Hoy en la silla` y botón `Cerrar sesión`).
 - **Motivo:** Cumplir el AC de `T-040` con un recorrido real único y determinista, cerrar `DT-023-E2E-LIVE` y `DT-E2E-CLEANUP`, y garantizar que la suite E2E corre en CI sobre una base local limpia.
-
-## D-038 — Seed demo idempotente y QR de demostración (`2026-12-17`)
-- **Decisión:** `pnpm db:seed:demo` ejecuta `scripts/seed-demo.mjs` con `SUPABASE_SERVICE_ROLE_KEY` (solo script de desarrollo/demo, nunca en código de app). Por defecto lee el estado de Supabase local (`supabase status -o json`); contra un proyecto remoto exige las variables explícitas `SEED_SUPABASE_URL` y `SEED_SUPABASE_SERVICE_ROLE_KEY` para evitar sembrar producción por accidente. Mantiene estable el usuario Auth `demo@onzitas.local` y el negocio `demo-onzitas`, limpia en orden las tablas dependientes (sesiones primero para que los triggers de inmutabilidad de recibo/pago no bloqueen) y recrea catálogo, horario, medios de pago, clientes, citas del día, cola y 2 sesiones completadas con pagos. Genera `public/demo-qr.png` (ignorado por git) apuntando a `/{slug}/cola?origin=qr`; se puede sobreescribir slug, correo, URL de app y ruta del QR con `SEED_SLUG`, `SEED_EMAIL`, `SEED_APP_URL` y `SEED_QR_PATH`.
-- **Motivo:** Cumplir el AC de `T-039` con una verificación automatizada (`src/adapters/supabase/demo-seed.integration.test.ts`) que ejecuta el seed dos veces seguidas y comprueba que no hay duplicados.
 
 ## D-040 — Revisión ciega de entrega atendida y endurecimiento final (`2026-12-18`)
 - **Decisión:**

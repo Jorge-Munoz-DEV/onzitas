@@ -10,7 +10,6 @@ Regla operativa: **no introducir deuda evitable en la tarea actual**; toda deuda
 | ID | Origen | Archivo / ubicación | Descripción e impacto | Cuándo cerrarla |
 | --- | --- | --- | --- | --- |
 | `DT-037-WHATSAPP-TEMPLATES` | `T-037` | `src/adapters/messaging/whatsapp-cloud-message-provider.ts` | El proveedor envía `type: 'text'` (válido solo dentro de la ventana de servicio de 24 h). Antes de activar mensajes proactivos en producción hay que migrar a `type: 'template'` con las 6 plantillas aprobadas en Meta Business Manager y mapear los parámetros posicionales de cada plantilla. | Activación real con credenciales del dueño (post `T-043`) |
-| `DT-AUD-NEW-VERT-SQL` | Revisión `T-011` | `supabase/migrations/20261207000000_atomic_professional_onboarding.sql`, `docs/playbooks/new-vertical.md` | `complete_professional_onboarding` valida `p_vertical in ('barber', 'demo_minimal')` en SQL; documentar en `new-vertical.md` que al añadir verticales comerciales en v2 se debe actualizar esa lista o tabla catálogo. | **`T-042`** (Documentación final) |
 
 ---
 
@@ -18,6 +17,7 @@ Regla operativa: **no introducir deuda evitable en la tarea actual**; toda deuda
 
 | ID | Detectada en | Resuelta en | Qué se corrigió |
 | --- | --- | --- | --- |
+| `DT-AUD-NEW-VERT-SQL` | Revisión `T-011` | `T-042` | `docs/playbooks/new-vertical.md` documenta que `complete_professional_onboarding` valida `p_vertical in ('barber', 'demo_minimal')` en la migración `20261218000000_phase6_review_hardening.sql`: al añadir una vertical comercial en v2 hay que ampliar esa lista en una migración nueva (o migrarla a tabla catálogo) y actualizar pgTAP. |
 | `DT-REV1-SESSION-TARGET` | Revisión Fase 1 | `T-041` | `complete_professional_onboarding` recibe `p_session_target_min` validado en `[5, 480]`; `completeOnboardingAction` lo lee de `getVertical(vertical).manifest.defaultSessionTargetMin` y los pgTAP cubren el rango. |
 | `DT-REV1-RATE-LIMIT` | Revisión Fase 1 / Fase 2 | `T-041` | RPC `consume_public_read_rate_limit` (`slugs` 120/min, `live` 120/min, `availability` 60/min por hash SHA-256 de IP, fail-open) usada por las tres rutas `GET` con `429` y `Retry-After`; adaptador `public-read-rate-limit.ts` y pgTAP/unitarias. |
 | `DT-REV1-SLUG-CHECKING` | Revisión Fase 1 | `T-041` | El asistente de onboarding deshabilita `Continuar` en el paso 1 mientras el slug no esté `available`, reintenta en `online`/enfoque y muestra `slugCheckFailedHint` en ambas verticales. |
