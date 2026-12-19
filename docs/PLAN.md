@@ -1,6 +1,6 @@
-# PLAN — OnZitas (v1)
+# PLAN — OnZitas (v1 cerrada · v2 en planificación)
 
-Fase actual: `6` *(v1 completada, fusionada a `main` y desplegada el 2026-12-19)*
+Fase actual: `7` *(v2 planificada el 2026-12-19; ejecución bloqueada por la puerta de validación de la Fase 7)*
 
 Convenciones:
 - `[d]` = **difícil** (requiere modelo fuerte/razonador: arquitectura de datos, RLS, algoritmos de `core/`, concurrencia, `pg_cron`, E2E integral o auditoría).
@@ -79,3 +79,32 @@ Convenciones:
 - [x] **T-041** `[d]` Revisión independiente con sub-agente (entregándole solo `docs/SPEC.md` y el diff completo de la entrega) + resolución de todos los hallazgos. **AC:** reporte de revisión atendido y decisiones documentadas en `docs/DECISIONES.md`.
 - [x] **T-042** `[m]` Redacción final de `README.md`, `docs/CTX.md`, `docs/ARQUITECTURA.md` y consolidación de `docs/DECISIONES.md`. **AC:** guía paso a paso permite levantar todo en menos de 15 minutos.
 - [x] **T-043** `[d]` Auditoría final punto por punto contra `docs/SPEC.md` §18 (Definition of Done) y entrega de checklist de pendientes externos del dueño (SIC/dominios de **OnZitas**, Meta Business y paso futuro a planes pagos). **AC:** 100 % de los puntos de §18 verificados o documentados si dependen de cuenta externa del dueño.
+
+---
+
+## Fase 7 — v2: monetización y escalado (rama `fase-7-v2`)
+
+**Puerta de entrada (no saltar):** la Fase 7 no empieza a codificar hasta que el dueño confirme (a) 4 semanas de uso real en v1 (`SPEC` §4) y (b) el modelo comercial de `T-044`. Mientras la puerta esté cerrada, el trabajo permitido es de documentación y diseño.
+
+**Reglas de ejecución de la fase:**
+- Todo cambio de esquema entra como **migración nueva**; está prohibido editar las 27 migraciones ya aplicadas en producción (`D-040`).
+- El orden 7A → 7B → 7C → 7D es obligatorio: cada bloque deja `pnpm verify` en verde y la v1 funcionando para los negocios existentes.
+- Una rama por bloque (`fase-7a-fundaciones`, `fase-7b-verticales`, `fase-7c-equipos`, `fase-7d-mensajeria`), fusionada a `fase-7-v2` y luego a `main`.
+- Fuera de la Fase 7: apps nativas con push y mapa de descubrimiento local (`SPEC` §4) se planifican en una Fase 8 posterior a validar la monetización.
+
+### 7A — Fundaciones de datos (sin cambio visible de comportamiento)
+- [ ] **T-044** `[m]` *(paso asistido con el dueño)* Actualizar `docs/SPEC.md` a v2: alcance de equipos (invitaciones, roles `owner`/`member`, ingresos consolidados, reserva con "el primero disponible"), planes pagos (free 1 profesional / team N profesionales), verticales `nails`/`hair_women`/`spa` y lista explícita de lo que sigue fuera. **AC:** `SPEC` §2, §4, §7 y §13 describen la v2 sin contradicción con la v1, y la decisión comercial queda en `docs/DECISIONES.md`.
+- [ ] **T-045** `[d]` Catálogo de verticales en tabla (`public.verticals` con `code`/`is_active` + FK desde `businesses.vertical`), retirando el `CHECK ('barber','demo_minimal')` de `complete_professional_onboarding`, y prueba que sincroniza `src/verticals/registry.ts` con el catálogo. **AC:** agregar una vertical nueva no exige migrar `core/` ni `app/`; pgTAP cubre vertical inactiva/desconocida y el registro TS queda verificado contra SQL. Cierra `DT-AUD-NEW-VERT-SQL`.
+- [ ] **T-046** `[d]` Esquema de equipos: tabla `business_members (business_id, user_id, role)` con RLS por membresía, eliminación del índice `UNIQUE` sobre `professionals.business_id` y reescritura de las policies de negocio para autorizar por membresía en lugar de por `professionals.user_id`. **AC:** pgTAP demuestra aislamiento total entre negocios (un `member` de A no lee ni escribe B), que el `owner` conserva todos los permisos y que los 24 archivos pgTAP de v1 siguen en verde con 1 profesional por negocio.
+- [ ] **T-047** `[d]` Planes y suscripciones: tablas `plans` y `business_subscriptions` (plan vigente, periodo, estado), RPC de lectura del plan activo y motor puro `src/core/billing/` con los límites del plan (profesionales y mensajes/mes) y su vencimiento. **AC:** pruebas unitarias cubren límites y expiración con `Clock` inyectado; `D-008` sigue vigente (sin pasarela de cobro, solo registro del estado del plan).
+
+### 7B — Verticales nuevas
+- [ ] **T-048** `[m]` Verticales `nails`, `hair_women` y `spa` copiando el esqueleto de `barber/` (`manifest.ts`, `copy.ts`, `theme.ts`) y registrándolas en el catálogo de `T-045` con semilla de servicios por vertical. **AC:** la prueba de contrato y la de aislamiento multi-vertical cubren las 5 verticales con textos, paleta y servicios distintos; `pnpm verify:arch` sigue verde (neutralidad de oficio).
+
+### 7C — Equipos
+- [ ] **T-049** `[m]` Invitaciones de equipo por enlace (`owner` invita, `member` acepta) y selector de profesional activo en el panel. **AC:** E2E móvil: el `owner` invita, el `member` entra y opera su propia agenda, y el `member` no puede editar el negocio ni ver ingresos consolidados.
+- [ ] **T-050** `[d]` Agenda y cola multi-profesional: vista consolidada del día del negocio y reserva pública con "el primero disponible" asignado de forma atómica. **AC:** prueba de integración con dos reservas concurrentes a la misma hora: ambas se confirman en profesionales distintos sin doble reserva, o una recibe rechazo limpio; el `EXCLUDE` por profesional sigue vigente.
+- [ ] **T-051** `[m]` Ingresos consolidados del equipo en `Hoy` y en el cierre del día, con desglose por profesional y total del negocio. **AC:** prueba de integración verifica que la suma de `payments` confirmados coincide con los recibos congelados y con el total mostrado.
+
+### 7D — Mensajería real
+- [ ] **T-052** `[d]` `WhatsAppCloudMessageProvider` con `type: 'template'` para las 6 plantillas aprobadas en Meta Business Manager, mapeo de parámetros posicionales por plantilla y `dedupe_key` intacto. **AC:** pruebas con mocks HTTP cubren las 6 plantillas y el manejo de errores de Meta; verificación real a número propio del dueño y cierre de `DT-037-WHATSAPP-TEMPLATES`.

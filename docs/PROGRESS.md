@@ -1,26 +1,27 @@
 # PROGRESS — OnZitas
 
 ## Estado actual
-- **Fase:** **Fase 6 (`fase-6-entrega`) completada y v1 cerrada** (`T-038`–`T-043` `[x]`); fusionada por fast-forward a `main` (`6bc4c6c`), publicada en `origin`, desplegada en producción y con `27/27` migraciones aplicadas en Supabase remoto.
+- **Fase:** **v1 cerrada y desplegada** (`T-038`–`T-043` `[x]`, `main` en `6bc4c6c`); **Fase 7 (v2) planificada** el 2026-12-19 en la rama `fase-7-v2` (`T-044`–`T-052`) y **bloqueada por la puerta de validación**: no se codifica hasta que el dueño confirme 4 semanas de uso real y el modelo comercial (`D-041`).
 - **Última tarea terminada:** `T-043` `[d]` (auditoría final §18 y checklist de pendientes externos en `docs/AUDITORIA_ENTREGA.md`)
-- **Tarea en curso:** ninguna (v1 cerrada; pendientes solo externos del dueño)
-- **Rama actual:** `main` (sincronizada con `origin/main`)
+- **Tarea en curso:** ninguna. Siguiente cuando se abra la puerta: `T-044` `[m]` (SPEC v2 + modelo comercial).
+- **Rama actual:** `fase-7-v2` (creada desde `main` `6bc4c6c`; contiene solo la planificación documental de la Fase 7)
 - **Último commit de tarea:** `6bc4c6c` — `T-043` (auditoría de entrega final y cierre documental) + commit de cierre remoto documental
-- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — cierre remoto 2026-12-19: migración 27/27, Vault de cron y rotación sincronizada de `CRON_SECRET`, merge `main`, despliegue Vercel `Ready`, `/api/health` 200 y CI run 50535272713 en verde.
+- **Herramienta y modelo de la última sesión:** OpenCode (DeepSeek V4.1 Flash Free) — 2026-12-19: apertura documental de `fase-7-v2` con plan por bloques 7A→7D, `D-041` y reglas de no-regresión sobre las 27 migraciones ya aplicadas en remoto.
 
 ## Siguiente paso exacto
-1. **Checklist externo accionable del dueño:** [`docs/AUDITORIA_ENTREGA.md`](AUDITORIA_ENTREGA.md) §3 — (a) SIC/dominios/redes y alineación del dominio definitivo en Vercel/Supabase Auth; (b) Meta Business + plantillas aprobadas (`DT-037-WHATSAPP-TEMPLATES`); (c) planes pagos v2 tras validar uso real.
-2. **Remoto (ya aplicado, sin acción pendiente):** Supabase remoto `27/27`, Vault `onzitas_cron_dispatch_url`/`onzitas_cron_secret` configurado, `main` en `6bc4c6c` y producción sirviendo OnZitas con `/api/health` 200 `ok:true`; `pg_cron` despachó con HTTP 200 (`succeeded`) el 2026-12-19 20:30 UTC.
-3. **CI:** workflow actualizado (`CRON_SECRET` aleatorio, entorno Supabase local y Playwright). Run `50535272713` en `main` (`6bc4c6c`) **completed success** (`pnpm verify` + E2E `14 passed`).
+1. **Puerta de la v2 (dueño):** confirmar 4 semanas de uso real en v1 y el modelo comercial (free 1 profesional / team N). Sin esa confirmación la Fase 7 queda en documentación (`D-041`).
+2. **Al abrir la puerta:** `T-044` `[m]` → actualizar `docs/SPEC.md` a v2, luego `T-045` `[d]` (catálogo de verticales) y `T-046` `[d]` (esquema de equipos) en ese orden, cada una con migración nueva + pgTAP + `pnpm verify`.
+3. **Checklist externo del dueño (v1, sigue vigente):** [`docs/AUDITORIA_ENTREGA.md`](AUDITORIA_ENTREGA.md) §3 — (a) SIC/dominios/redes y dominio definitivo en Vercel/Supabase Auth; (b) Meta Business + plantillas aprobadas (`DT-037-WHATSAPP-TEMPLATES`, objetivo `T-052`); (c) planes pagos v2.
+4. **Remoto y CI (sin acción pendiente):** Supabase remoto `27/27`, Vault de cron configurado, producción sirviendo OnZitas con `/api/health` 200 y CI run `50535272713` en verde.
 
 ## Deudas técnicas abiertas (fuente completa en `docs/DEUDAS_TECNICAS.md`)
-- **`DT-037-WHATSAPP-TEMPLATES`:** depende de plantillas aprobadas y credenciales reales del dueño tras `T-043`.
-- **Cerradas en `T-042`:** `DT-AUD-NEW-VERT-SQL`.
+- **`DT-037-WHATSAPP-TEMPLATES`:** depende de plantillas aprobadas y credenciales reales del dueño; objetivo asignado `T-052` (Fase 7, bloque 7D).
+- **Cerradas en `T-042`:** `DT-AUD-NEW-VERT-SQL` (objetivo asignado `T-045`, catálogo de verticales en tabla).
 - **Cerradas en `T-041`:** `DT-REV1-SESSION-TARGET`, `DT-REV1-RATE-LIMIT`, `DT-REV1-SLUG-CHECKING`, `DT-REV1-ORIGIN-HTTP`, `DT-REV1-MW-TEST` y `DT-REV1-SQL-PATH-REGEX`.
 
 ## Trabajo a medias (diff mocho)
 - **Commit WIP:** ninguno.
-- **Archivos tocados:** ninguno pendiente; Fase 6 fusionada a `main` (`6bc4c6c`) y desplegada; árbol limpio salvo este cierre documental.
+- **Archivos tocados:** ninguno pendiente de código; la rama `fase-7-v2` solo contiene la planificación documental de la Fase 7 (`docs/PLAN.md`, `docs/PROGRESS.md`, `docs/DECISIONES.md`).
 - **Cómo probar lo hecho:**
   - Reset limpio de migraciones: `pnpm dlx supabase db reset`
   - Verificación integral: `pnpm verify`
@@ -28,10 +29,11 @@
   - Recorrido integral aislado: `pnpm exec playwright test e2e/full-journey.spec.ts`
 
 ## Bloqueos y tareas saltadas
-- **Sin bloqueos técnicos.**
+- **Bloqueo de fase (por diseño):** `T-044`–`T-052` esperan la puerta de la v2 (4 semanas de uso real + modelo comercial del dueño, `D-041`). No es un bloqueo técnico.
 - **Dependencias externas abiertas (dueño):** SIC/dominios/redes; cuenta Meta Business y aprobación de las 6 plantillas de WhatsApp (`DT-037-WHATSAPP-TEMPLATES`); planes pagos v2. Detalle accionable en [`docs/AUDITORIA_ENTREGA.md`](AUDITORIA_ENTREGA.md) §3.
 
 ## Cuota (registro por sesión)
+- `2026-12-19` — OpenCode (DeepSeek V4.1 Flash Free) — Apertura documental de la Fase 7 (v2) en rama `fase-7-v2`: plan por bloques `7A` fundaciones de datos (`T-045` catálogo de verticales, `T-046` esquema de equipos, `T-047` planes) → `7B` verticales nuevas (`T-048`) → `7C` equipos (`T-049`–`T-051`) → `7D` plantillas reales de WhatsApp (`T-052`), con `T-044` (SPEC v2 + modelo comercial) como primera tarea y puerta de validación de 4 semanas de uso real; `D-041` registra orden, reglas de no-regresión sobre las 27 migraciones aplicadas y alcance (apps nativas y mapa quedan para una Fase 8). Sin cambios de código ni de esquema; sin ejecutar `pnpm verify` porque solo se tocó documentación (se ejecutará al abrir `T-044`).
 - `2026-12-19` — OpenCode (DeepSeek V4.1 Flash Free) — Cierre remoto de Fase 6/v1: `supabase db push --remote --yes` aplicó `20261218000000_phase6_review_hardening.sql` (`27/27` verificadas con `migration list --remote`); Vault de Supabase configurado con `onzitas_cron_dispatch_url` y `onzitas_cron_secret`, rotando `CRON_SECRET` en Vercel (production/preview/development) al no ser legible por ser *Sensitive*; redeploy de producción `Ready` y `pg_cron` confirmó HTTP 200 `{"ok":true,...}` en `net._http_response` (`20:30:00 UTC`, job `succeeded`); `fase-6-entrega` fusionada por fast-forward a `main` (`6bc4c6c`) y publicada en `origin`; `/api/health` 200 `ok:true`; CI run `50535272713` success (`pnpm verify` + E2E `14 passed`).
 - `2026-12-18` — OpenCode (DeepSeek V4.1 Flash Free) — `T-043` completada: auditoría punto por punto de `SPEC` §18 en `docs/AUDITORIA_ENTREGA.md` (23/23 criterios verificados o documentados como externos), checklist de pendientes del dueño, corrección de conteo de migraciones (27 locales), guía de verificación actualizada; evidencia real: `pnpm verify` exit 0 (54 archivos/275 unitarias, 24/382 pgTAP, 9/13 integración, build), `pnpm test:e2e` 14/14 (54.0 s), Lighthouse móvil 100, CI run 50395356723 success; rama `fase-6-entrega` publicada en `origin`.
 - `2026-12-18` — OpenCode (DeepSeek V4.1 Flash Free) — `T-042` completada: `README.md`, `docs/CTX.md`, `docs/ARQUITECTURA.md`, `docs/DECISIONES.md` consolidado (índice + decisiones reemplazadas/precisadas + orden cronológico) y `DT-AUD-NEW-VERT-SQL` documentada en `docs/playbooks/new-vertical.md`.

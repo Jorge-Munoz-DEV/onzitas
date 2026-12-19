@@ -13,6 +13,7 @@ Registro consolidado de decisiones de producto y arquitectura cerradas. **Ningú
 | Fase 4 — Atención | `D-027`–`D-032` | Sesiones atómicas, extras, recibos congelados, pagos, métricas de validación y hardening contable. |
 | Fase 5 — WhatsApp | `D-033`–`D-036` | Políticas de mensajería, bandeja, despachador `pg_cron`/`pg_net`, proveedor Cloud, webhook y tarifas. |
 | Fase 6 — Entrega | `D-037`, `D-038`, `D-039`, `D-040` | Aislamiento multi-vertical, seed demo, suite E2E/CI y revisión ciega final atendida. |
+| Fase 7 — v2 | `D-041` | Orquestación de la v2: puerta de validación, orden 7A→7D, migraciones nuevas y alcance de equipos/planes/verticales/plantillas. |
 
 ### Decisiones reemplazadas o precisadas por decisiones posteriores
 
@@ -275,3 +276,13 @@ Registro consolidado de decisiones de producto y arquitectura cerradas. **Ningú
   5. **Seed demo, E2E y CI sin atajos ni hardcodes:** `scripts/seed-demo.mjs` deriva marca y vertical desde `src/config/brand.ts` y `src/verticals/registry.ts` (vía `registerHooks` + `fileURLToPath`), fija `businesses.vertical` y envuelve el update de `professionals` en `unwrap`; la prueba de integración elimina credenciales `SEED_SUPABASE_*` del entorno de spawn y valida los bytes del QR contra `QRCode.toBuffer(expectedQueueUrl, opts)`; `e2e/full-journey.spec.ts` usa contextos `Pixel 7` con `baseURL` cerrados en `finally`; `e2e/global-teardown.ts` propaga errores de todos los borrados incluido `professionals`; `.github/workflows/verify.yml` genera `CRON_SECRET` aleatorio por corrida.
   6. **Aislamiento multi-vertical:** `multi-vertical.integration.test.ts` renderiza la landing `/[slug]` y `/t/[token]` con ambas verticales y verifica copy y variables CSS de tema sin literales de color.
 - **Motivo:** Atender al 100 % los 11 hallazgos de la revisión ciega independiente de entrega (1 Alto, 2 Medios, 8 Bajos) y cerrar las deudas `DT-REV1-*` antes de la documentación final (`T-042`) y la auditoría `§18` (`T-043`).
+
+## D-041 — Orquestación de la v2: puerta de validación, orden por bloques y reglas de no-regresión (`2026-12-19`)
+- **Decisión:**
+  1. **Puerta de entrada:** la v2 no empieza a codificar hasta que el dueño confirme 4 semanas de uso real en v1 (`SPEC` §4) y el modelo comercial de `T-044`. Hasta entonces solo se permite documentación y diseño; ningún cambio de esquema ni de UI.
+  2. **Orden obligatorio en cuatro bloques:** `7A` fundaciones de datos (catálogo de verticales, esquema de equipos y planes) → `7B` verticales nuevas → `7C` equipos (invitaciones, agenda/cola multi-profesional, ingresos consolidados) → `7D` plantillas reales de WhatsApp. Cada bloque cierra con `pnpm verify` completo, su pgTAP y su commit atómico antes de abrir el siguiente.
+  3. **No-regresión de la v1 en producción:** todo cambio de esquema entra como migración nueva (nunca editando las 27 aplicadas) y ningún bloque puede romper a los negocios existentes con 1 profesional. El esquema de equipos se habilita quitando el `UNIQUE` de `professionals.business_id` y moviendo la autorización a una membresía explícita, sin migrar datos históricos (la v1 ya guarda `business_id` + `professional_id` en todas las tablas operativas).
+  4. **Monetización sin pasarela:** `plans`/`business_subscriptions` solo registran el plan vigente y sus límites; el cobro real se gestiona fuera de la app y `D-008` sigue vigente.
+  5. **Escalado de verticales sin tocar el core:** las verticales pasan a ser datos (`public.verticals` + registro TS verificado por prueba), de modo que sumar `nails`, `hair_women` o `spa` no exija migrar `core/`, `adapters/` ni `app/`.
+  6. **Fuera de la Fase 7:** apps nativas con push y mapa de descubrimiento local se planifican en una Fase 8 posterior a validar la monetización; no se construyen por adelantado.
+- **Motivo:** Escalar el producto sobre la estructura de capas que ya sostuvo seis fases sin deuda estructural, manteniendo la v1 desplegada y operativa durante toda la transición y evitando trabajo que dependa de decisiones comerciales aún abiertas.
