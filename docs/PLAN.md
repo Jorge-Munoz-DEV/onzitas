@@ -1,6 +1,6 @@
 # PLAN — OnZitas (v1)
 
-Fase actual: `4` *(actualiza este número al cerrar y fusionar cada fase)*
+Fase actual: `6` *(v1 completada, fusionada a `main` y desplegada el 2026-12-19)*
 
 Convenciones:
 - `[d]` = **difícil** (requiere modelo fuerte/razonador: arquitectura de datos, RLS, algoritmos de `core/`, concurrencia, `pg_cron`, E2E integral o auditoría).
