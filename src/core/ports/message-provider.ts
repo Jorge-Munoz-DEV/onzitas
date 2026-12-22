@@ -30,6 +30,7 @@ export interface SendMessageInput {
   readonly recipientPhoneE164: string;
   readonly templateKey: MessageTemplateKey;
   readonly renderedBody: string;
+  readonly templateParameters?: readonly string[];
   readonly dedupeKey: string;
   readonly billingMonth: string;
 }
@@ -66,6 +67,15 @@ export function validateSendMessageInput(input: SendMessageInput): SendMessageIn
   }
   if (input.renderedBody.trim().length === 0) {
     throw new Error('El cuerpo del mensaje no puede estar vacío.');
+  }
+  if (input.templateParameters !== undefined) {
+    if (
+      !Array.isArray(input.templateParameters) ||
+      input.templateParameters.length === 0 ||
+      input.templateParameters.some((value) => typeof value !== 'string')
+    ) {
+      throw new Error('templateParameters debe ser una lista no vacía de textos.');
+    }
   }
   if (input.dedupeKey.trim().length === 0) {
     throw new Error('dedupeKey es obligatorio.');

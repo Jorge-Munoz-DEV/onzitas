@@ -540,7 +540,7 @@ export const copy: VerticalCopyDictionary = {
     appointment_reminder:
       `Hola {{customerName}}, te recordamos tu cita en {{businessName}} hoy {{dateTimeLabel}}. Confirma o cancela con anticipación aquí: {{tokenUrl}}. ${WHATSAPP_OPT_OUT_INSTRUCTION}`,
     queue_turn_near:
-      `Hola {{customerName}}, ya casi pasas a la silla en {{businessName}} (puesto {{position}}). Sigue tu turno en vivo aquí: {{tokenUrl}}. ${WHATSAPP_OPT_OUT_INSTRUCTION}`,
+      `Hola {{customerName}}, tu turno en {{businessName}} está por comenzar (puesto {{position}}). Consulta el estado de tu turno aquí: {{tokenUrl}}. ${WHATSAPP_OPT_OUT_INSTRUCTION}`,
     slot_available:
       `Hola {{customerName}}, se liberó un espacio en {{businessName}} a las {{slotTimeLabel}}. Revisa tu turno aquí: {{tokenUrl}}. ${WHATSAPP_OPT_OUT_INSTRUCTION}`,
     reactivation:

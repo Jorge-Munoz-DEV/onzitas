@@ -636,13 +636,52 @@ export function themeToCssVariables(theme: VerticalTheme): Record<string, string
   return vars;
 }
 
+const TEMPLATE_VARIABLE_REGEX = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
+
 export function renderWhatsappTemplate(
   copy: VerticalCopyDictionary,
   templateKey: MessageTemplateKey,
   variables: Readonly<Record<string, string>>,
 ): string {
   const rawTemplate = copy.whatsappTemplates[templateKey];
-  return rawTemplate.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_match, varName: string) => {
+  return rawTemplate.replace(TEMPLATE_VARIABLE_REGEX, (_match, varName: string) => {
+    const value = variables[varName];
+    if (value === undefined) {
+      throw new Error(`Falta la variable "${varName}" en la plantilla "${templateKey}".`);
+    }
+    return value;
+  });
+}
+
+/**
+ * Positional order (`{{1}}`, `{{2}}`…) of the bodies approved in Meta Business
+ * Manager. Meta templates are fixed, so this order is canonical and does not
+ * depend on the wording of each vertical's simulator copy.
+ */
+export const WHATSAPP_TEMPLATE_PARAMETER_ORDER: Readonly<
+  Record<MessageTemplateKey, readonly string[]>
+> = {
+  booking_confirmation: [
+    'customerName',
+    'businessName',
+    'dateTimeLabel',
+    'servicesLabel',
+    'addressLabel',
+    'tokenUrl',
+  ],
+  appointment_reminder: ['customerName', 'businessName', 'dateTimeLabel', 'tokenUrl'],
+  queue_turn_near: ['customerName', 'businessName', 'position', 'tokenUrl'],
+  slot_available: ['customerName', 'businessName', 'slotTimeLabel', 'tokenUrl'],
+  reactivation: ['customerName', 'businessName', 'slotOneLabel', 'slotTwoLabel', 'bookingUrl'],
+  receipt_summary: ['businessName', 'customerName', 'itemsSummary', 'totalCopLabel'],
+};
+
+/** Returns the body parameters for a template in the approved positional order. */
+export function getWhatsappTemplateParameterValues(
+  templateKey: MessageTemplateKey,
+  variables: Readonly<Record<string, string>>,
+): readonly string[] {
+  return WHATSAPP_TEMPLATE_PARAMETER_ORDER[templateKey].map((varName) => {
     const value = variables[varName];
     if (value === undefined) {
       throw new Error(`Falta la variable "${varName}" en la plantilla "${templateKey}".`);

@@ -39,6 +39,7 @@ export interface SendBusinessMessageCommand {
   readonly recipientPhoneE164: string;
   readonly templateKey: MessageTemplateKey;
   readonly renderedBody: string;
+  readonly templateParameters?: readonly string[];
   readonly dedupeKey: string;
   readonly billingMonth: string;
   readonly timeZone?: string;
@@ -80,6 +81,9 @@ export async function sendBusinessMessage(
     recipientPhoneE164: command.recipientPhoneE164,
     templateKey: command.templateKey,
     renderedBody: command.renderedBody,
+    ...(command.templateParameters !== undefined
+      ? { templateParameters: command.templateParameters }
+      : {}),
     dedupeKey: command.dedupeKey,
     billingMonth: command.billingMonth,
   });

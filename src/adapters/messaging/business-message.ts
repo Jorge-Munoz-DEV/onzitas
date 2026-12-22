@@ -18,7 +18,11 @@ import {
   type MessageTemplateKey,
   type SendBusinessMessageResult,
 } from '@/core';
-import { resolveVerticalOrDefault, renderWhatsappTemplate } from '@/verticals';
+import {
+  resolveVerticalOrDefault,
+  getWhatsappTemplateParameterValues,
+  renderWhatsappTemplate,
+} from '@/verticals';
 import { createMessageProvider } from './message-provider-factory';
 
 const businessRowSchema = z.object({
@@ -162,6 +166,10 @@ export async function sendMessageToCustomer(
     params.templateKey,
     mergedVariables,
   );
+  const templateParameters = getWhatsappTemplateParameterValues(
+    params.templateKey,
+    mergedVariables,
+  );
 
   const provider = params.provider ?? createMessageProvider({ clock, supabase });
 
@@ -172,6 +180,7 @@ export async function sendMessageToCustomer(
       recipientPhoneE164: cust.phone_e164,
       templateKey: params.templateKey,
       renderedBody,
+      templateParameters,
       dedupeKey,
       billingMonth,
       timeZone: biz.timezone,

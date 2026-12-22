@@ -1,9 +1,11 @@
 export {
   getContrastRatio,
   getRelativeLuminance,
+  getWhatsappTemplateParameterValues,
   renderWhatsappTemplate,
   REQUIRED_TEMPLATE_VARIABLES,
   THEME_CSS_VARIABLE_MAP,
+  WHATSAPP_TEMPLATE_PARAMETER_ORDER,
   themeToCssVariables,
   WHATSAPP_OPT_OUT_INSTRUCTION,
   WHATSAPP_OPT_OUT_KEYWORD,

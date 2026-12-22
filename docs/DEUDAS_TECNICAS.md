@@ -7,9 +7,7 @@ Regla operativa: **no introducir deuda evitable en la tarea actual**; toda deuda
 
 ## Deudas abiertas
 
-| ID | Origen | Archivo / ubicación | Descripción e impacto | Cuándo cerrarla |
-| --- | --- | --- | --- | --- |
-| `DT-037-WHATSAPP-TEMPLATES` | `T-037` | `src/adapters/messaging/whatsapp-cloud-message-provider.ts` | El proveedor envía `type: 'text'` (válido solo dentro de la ventana de servicio de 24 h). Antes de activar mensajes proactivos en producción hay que migrar a `type: 'template'` con las 6 plantillas aprobadas en Meta Business Manager y mapear los parámetros posicionales de cada plantilla. | `T-052` (Fase 7, bloque 7D) con plantillas aprobadas y credenciales del dueño |
+Sin deudas abiertas.
 
 ---
 
@@ -17,6 +15,7 @@ Regla operativa: **no introducir deuda evitable en la tarea actual**; toda deuda
 
 | ID | Detectada en | Resuelta en | Qué se corrigió |
 | --- | --- | --- | --- |
+| `DT-037-WHATSAPP-TEMPLATES` | `T-037` | `T-052` (2026-12-22) | `WhatsAppCloudMessageProvider` pasó de `type: 'text'` a `type: 'template'` con `language.code = es_CO`, parámetros posicionales (`WHATSAPP_TEMPLATE_PARAMETER_ORDER`), mapa de nombres aprobados (`queue_turn_near` → `turno_por_comenzar`) y normalización de parámetros vacíos a `-`; pruebas unitarias cubren las 6 plantillas y el orden posicional contra el copy de cada vertical. |
 | `DT-AUD-NEW-VERT-SQL` | Revisión `T-011` | `T-042` | `docs/playbooks/new-vertical.md` documenta que `complete_professional_onboarding` valida `p_vertical in ('barber', 'demo_minimal')` en la migración `20261218000000_phase6_review_hardening.sql`: al añadir una vertical comercial en v2 hay que ampliar esa lista en una migración nueva (o migrarla a tabla catálogo) y actualizar pgTAP. **Objetivo asignado:** `T-045` migra la validación a la tabla catálogo `public.verticals`. |
 | `DT-REV1-SESSION-TARGET` | Revisión Fase 1 | `T-041` | `complete_professional_onboarding` recibe `p_session_target_min` validado en `[5, 480]`; `completeOnboardingAction` lo lee de `getVertical(vertical).manifest.defaultSessionTargetMin` y los pgTAP cubren el rango. |
 | `DT-REV1-RATE-LIMIT` | Revisión Fase 1 / Fase 2 | `T-041` | RPC `consume_public_read_rate_limit` (`slugs` 120/min, `live` 120/min, `availability` 60/min por hash SHA-256 de IP, fail-open) usada por las tres rutas `GET` con `429` y `Retry-After`; adaptador `public-read-rate-limit.ts` y pgTAP/unitarias. |

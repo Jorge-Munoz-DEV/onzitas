@@ -5,11 +5,27 @@ import {
   validateSendMessageInput,
   type Clock,
   type MessageProvider,
+  type MessageTemplateKey,
   type SendMessageInput,
   type SendMessageResult,
 } from '@/core';
 
 export const DEFAULT_WHATSAPP_API_VERSION = 'v23.0';
+export const META_TEMPLATE_LANGUAGE = 'es_CO';
+
+/** Internal template keys mapped to the template names approved in Meta Business Manager. */
+export const META_TEMPLATE_NAMES: Readonly<Record<MessageTemplateKey, string>> = {
+  booking_confirmation: 'booking_confirmation',
+  appointment_reminder: 'appointment_reminder',
+  queue_turn_near: 'turno_por_comenzar',
+  slot_available: 'slot_available',
+  reactivation: 'reactivation',
+  receipt_summary: 'receipt_summary',
+};
+
+function normalizeTemplateParameter(value: string): string {
+  return value.trim().length === 0 ? '-' : value;
+}
 const DEFAULT_GRAPH_BASE_URL = 'https://graph.facebook.com';
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -65,9 +81,10 @@ function duplicatedFromRow(
 }
 
 /**
- * Meta WhatsApp Cloud API provider (SPEC §11). Sends rendered text messages to
- * the Graph API, stores the returned `wamid` as `external_message_id` and keeps
- * the same tenant-scoped dedupe contract as `SimulatorMessageProvider`.
+ * Meta WhatsApp Cloud API provider (SPEC §11). Sends the approved message
+ * template as `type: 'template'` with positional body parameters, stores the
+ * returned `wamid` as `external_message_id` and keeps the same tenant-scoped
+ * dedupe contract as `SimulatorMessageProvider`.
  */
 export class WhatsAppCloudMessageProvider implements MessageProvider {
   readonly name = 'whatsapp_cloud' as const;
@@ -136,6 +153,17 @@ export class WhatsAppCloudMessageProvider implements MessageProvider {
     }
 
     const to = input.recipientPhoneE164.replace(/^\+/, '');
+    const templateParameters = input.templateParameters;
+    if (!templateParameters || templateParameters.length === 0) {
+      return {
+        provider: this.name,
+        status: 'failed',
+        sentAt: null,
+        deduplicated: false,
+        errorMessage: 'whatsapp_cloud_missing_template_parameters',
+      };
+    }
+
     let externalMessageId: string;
     try {
       const response = await this.fetchImpl(this.messagesEndpoint, {
@@ -146,12 +174,20 @@ export class WhatsAppCloudMessageProvider implements MessageProvider {
         },
         body: JSON.stringify({
           messaging_product: 'whatsapp',
-          recipient_type: 'individual',
           to,
-          type: 'text',
-          text: {
-            preview_url: false,
-            body: input.renderedBody,
+          type: 'template',
+          template: {
+            name: META_TEMPLATE_NAMES[input.templateKey],
+            language: { code: META_TEMPLATE_LANGUAGE },
+            components: [
+              {
+                type: 'body',
+                parameters: templateParameters.map((value) => ({
+                  type: 'text',
+                  text: normalizeTemplateParameter(value),
+                })),
+              },
+            ],
           },
         }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

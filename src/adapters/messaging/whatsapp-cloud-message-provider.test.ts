@@ -7,6 +7,8 @@ import type { Clock, SendMessageInput } from '@/core';
 import type { ServerEnv } from '@/config/server-env';
 import { createMessageProvider } from './message-provider-factory';
 import {
+  META_TEMPLATE_LANGUAGE,
+  META_TEMPLATE_NAMES,
   WhatsAppCloudMessageProvider,
   type WhatsAppCloudMessageProviderOptions,
 } from './whatsapp-cloud-message-provider';
@@ -24,6 +26,14 @@ function makeInput(overrides: Partial<SendMessageInput> = {}): SendMessageInput 
     recipientPhoneE164: '+573001234567',
     templateKey: 'booking_confirmation',
     renderedBody: 'Hola Camila. Responde BAJA para no recibir más mensajes.',
+    templateParameters: [
+      'Camila',
+      'Estudio Norte',
+      'lun 21 dic, 10:30 a. m.',
+      'Corte clásico',
+      'Cra. 10 # 20-30',
+      'https://onzitas.vercel.app/t/abc123',
+    ],
     dedupeKey: 'booking_confirmation:1',
     billingMonth: '2026-12',
     ...overrides,
@@ -79,7 +89,7 @@ function makeProvider(
 }
 
 describe('WhatsAppCloudMessageProvider (T-037)', () => {
-  it('posts the rendered text to Graph API and stores the returned wamid in message_log', async () => {
+  it('posts the approved template with positional parameters and stores the wamid', async () => {
     const { supabase, insert, from } = makeSupabase({});
     const fetchImpl = vi.fn(async () =>
       new Response(JSON.stringify({ messages: [{ id: 'wamid.HBgLNTcz' }] }), {
@@ -108,12 +118,24 @@ describe('WhatsAppCloudMessageProvider (T-037)', () => {
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer test-access-token');
     expect(JSON.parse(String(init.body))).toEqual({
       messaging_product: 'whatsapp',
-      recipient_type: 'individual',
       to: '573001234567',
-      type: 'text',
-      text: {
-        preview_url: false,
-        body: 'Hola Camila. Responde BAJA para no recibir más mensajes.',
+      type: 'template',
+      template: {
+        name: 'booking_confirmation',
+        language: { code: 'es_CO' },
+        components: [
+          {
+            type: 'body',
+            parameters: [
+              { type: 'text', text: 'Camila' },
+              { type: 'text', text: 'Estudio Norte' },
+              { type: 'text', text: 'lun 21 dic, 10:30 a. m.' },
+              { type: 'text', text: 'Corte clásico' },
+              { type: 'text', text: 'Cra. 10 # 20-30' },
+              { type: 'text', text: 'https://onzitas.vercel.app/t/abc123' },
+            ],
+          },
+        ],
       },
     });
     expect(from).toHaveBeenCalledWith('message_log');
@@ -130,6 +152,76 @@ describe('WhatsAppCloudMessageProvider (T-037)', () => {
         external_message_id: 'wamid.HBgLNTcz',
       }),
     );
+  });
+
+  it('maps every internal template key to its approved Meta name and language', async () => {
+    expect(META_TEMPLATE_NAMES).toEqual({
+      booking_confirmation: 'booking_confirmation',
+      appointment_reminder: 'appointment_reminder',
+      queue_turn_near: 'turno_por_comenzar',
+      slot_available: 'slot_available',
+      reactivation: 'reactivation',
+      receipt_summary: 'receipt_summary',
+    });
+    expect(META_TEMPLATE_LANGUAGE).toBe('es_CO');
+
+    for (const templateKey of Object.keys(META_TEMPLATE_NAMES) as Array<
+      keyof typeof META_TEMPLATE_NAMES
+    >) {
+      const { supabase } = makeSupabase({});
+      const fetchImpl = vi.fn(async () =>
+        new Response(JSON.stringify({ messages: [{ id: `wamid.${templateKey}` }] }), {
+          status: 200,
+        }),
+      ) as unknown as typeof fetch;
+      const provider = makeProvider(supabase, fetchImpl);
+      const result = await provider.send(
+        makeInput({
+          templateKey,
+          templateParameters: ['uno', 'dos', '  ', 'cuatro'],
+        }),
+      );
+      expect(result.status).toBe('sent');
+      const [, init] = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [
+        string,
+        RequestInit,
+      ];
+      const body = JSON.parse(String(init.body)) as {
+        type: string;
+        template: {
+          name: string;
+          language: { code: string };
+          components: Array<{ parameters: Array<{ text: string }> }>;
+        };
+      };
+      expect(body.type).toBe('template');
+      expect(body.template.name).toBe(META_TEMPLATE_NAMES[templateKey]);
+      expect(body.template.language.code).toBe('es_CO');
+      expect(body.template.components[0]?.parameters.map((p) => p.text)).toEqual([
+        'uno',
+        'dos',
+        '-',
+        'cuatro',
+      ]);
+    }
+  });
+
+  it('fails clearly without calling Meta when template parameters are missing', async () => {
+    const { supabase, insert } = makeSupabase({});
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const provider = makeProvider(supabase, fetchImpl);
+
+    const result = await provider.send(makeInput({ templateParameters: undefined }));
+
+    expect(result).toMatchObject({
+      provider: 'whatsapp_cloud',
+      status: 'failed',
+      sentAt: null,
+      deduplicated: false,
+      errorMessage: 'whatsapp_cloud_missing_template_parameters',
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
   });
 
   it('deduplicates without calling Meta when the row already exists', async () => {

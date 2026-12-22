@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { MESSAGE_TEMPLATE_KEYS, formatZonedDateTimeRange, getZonedDateLabel, getZonedTimeLabel } from '@/core';
 import {
+  MESSAGE_TEMPLATE_KEYS,
+  formatZonedDateTimeRange,
+  getZonedDateLabel,
+  getZonedTimeLabel,
+} from '@/core';
+import {
+  getWhatsappTemplateParameterValues,
   listVerticals,
   renderWhatsappTemplate,
   REQUIRED_TEMPLATE_VARIABLES,
   WHATSAPP_OPT_OUT_INSTRUCTION,
   WHATSAPP_OPT_OUT_KEYWORD,
+  WHATSAPP_TEMPLATE_PARAMETER_ORDER,
   type VerticalDefinition,
 } from './index';
 
@@ -86,4 +93,49 @@ describe('T-033: WhatsApp templates render with realistic data in every register
       }
     });
   }
+});
+
+describe('T-052: positional parameters match the templates approved in Meta', () => {
+  for (const vertical of listVerticals()) {
+    it(`orders the positional values for vertical "${vertical.manifest.key}"`, () => {
+      const variables = buildRealisticVariables(vertical);
+      for (const templateKey of MESSAGE_TEMPLATE_KEYS) {
+        const expected = WHATSAPP_TEMPLATE_PARAMETER_ORDER[templateKey].map(
+          (variableName) => variables[variableName],
+        );
+        expect(
+          getWhatsappTemplateParameterValues(templateKey, variables),
+          `Template "${templateKey}" positional order drifted`,
+        ).toEqual(expected);
+
+        const placeholderNames = [
+          ...vertical.copy.whatsappTemplates[templateKey].matchAll(
+            /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g,
+          ),
+        ].map((match) => match[1]);
+        expect(
+          placeholderNames,
+          `Vertical "${vertical.manifest.key}" copy of "${templateKey}" must follow the approved positional order`,
+        ).toEqual([...WHATSAPP_TEMPLATE_PARAMETER_ORDER[templateKey]]);
+      }
+    });
+  }
+
+  it('throws when a required variable is missing', () => {
+    expect(() => getWhatsappTemplateParameterValues('queue_turn_near', {})).toThrow(
+      /customerName/,
+    );
+  });
+
+  it('keeps the queue_turn_near copy aligned with the approved Meta wording', () => {
+    const vertical = listVerticals()[0]!;
+    const rendered = renderWhatsappTemplate(
+      vertical.copy,
+      'queue_turn_near',
+      buildRealisticVariables(vertical),
+    );
+    expect(rendered).toContain(
+      'Hola Camila Restrepo, tu turno en Estudio Norte está por comenzar (puesto 2). Consulta el estado de tu turno aquí: https://onzitas.co/t/0123456789abcdef0123456789abcdef.',
+    );
+  });
 });

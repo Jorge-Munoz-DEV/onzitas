@@ -295,6 +295,12 @@ describe('Local Supabase integration: WhatsApp Cloud provider, webhook and trigg
       recipientPhoneE164: nearPhone,
       templateKey: 'queue_turn_near',
       renderedBody: 'Hola Cliente Cerca, ya casi pasas. Responde BAJA para no recibir más mensajes.',
+      templateParameters: [
+        'Cliente Cerca',
+        'Estudio de prueba',
+        '2',
+        `https://onzitas.vercel.app/t/0123456789abcdef0123456789abcdef`,
+      ],
       dedupeKey: `turn_near:${nearEntry.id}:integration-cloud`,
       billingMonth: '2026-12',
     });

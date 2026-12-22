@@ -197,6 +197,6 @@ Todas las tablas en `public` tienen RLS activo. Las migraciones viven en `supaba
 
 ## 9. Deuda y límites conocidos v1
 
-- `DT-037-WHATSAPP-TEMPLATES`: el proveedor Cloud envía `type: 'text'`; los mensajes proactivos en producción requieren plantillas `type: 'template'` aprobadas por Meta.
+- `DT-037-WHATSAPP-TEMPLATES`: **cerrada en `T-052`** — el proveedor Cloud envía `type: 'template'` (`es_CO`, parámetros posicionales canónicos; `queue_turn_near` → `turno_por_comenzar`). Requiere app publicada en Meta para tráfico real.
 - `DT-AUD-NEW-VERT-SQL`: `complete_professional_onboarding` valida `p_vertical` contra `('barber', 'demo_minimal')`; al añadir verticales comerciales en v2 hay que actualizar esa lista (o migrar a tabla catálogo) y el registro TS.
 - Fuera de v1: equipos, pasarelas de pago, apps nativas y verticales comerciales adicionales.

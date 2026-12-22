@@ -13,7 +13,7 @@ Registro consolidado de decisiones de producto y arquitectura cerradas. **Ningú
 | Fase 4 — Atención | `D-027`–`D-032` | Sesiones atómicas, extras, recibos congelados, pagos, métricas de validación y hardening contable. |
 | Fase 5 — WhatsApp | `D-033`–`D-036` | Políticas de mensajería, bandeja, despachador `pg_cron`/`pg_net`, proveedor Cloud, webhook y tarifas. |
 | Fase 6 — Entrega | `D-037`, `D-038`, `D-039`, `D-040` | Aislamiento multi-vertical, seed demo, suite E2E/CI y revisión ciega final atendida. |
-| Fase 7 — v2 | `D-041` | Orquestación de la v2: puerta de validación, orden 7A→7D, migraciones nuevas y alcance de equipos/planes/verticales/plantillas. |
+| Fase 7 — v2 | `D-041`, `D-042` | Orquestación de la v2: puerta de validación, orden 7A→7D, migraciones nuevas y alcance de equipos/planes/verticales/plantillas; plantillas reales de WhatsApp (`type: 'template'`) y excepción de `T-052`. |
 
 ### Decisiones reemplazadas o precisadas por decisiones posteriores
 
@@ -23,6 +23,7 @@ Registro consolidado de decisiones de producto y arquitectura cerradas. **Ningú
 | `D-013` (origen anclado solo a `https:` no local) | **Precisada:** se ancla cualquier host no local, incluso `http://`, y solo hay fallback a encabezados en hosts locales/privados. | `D-040` |
 | `D-015` (acento `barber` `#9A4B16`) | **Vigente** sin cambios; cualquier paleta nueva debe superar contraste AA. | `D-015` |
 | `D-032` (revocación de DML directo en tablas contables) | **Vigente**; complementada por `D-040` con el hardening de rutas de media y rate limit de lecturas. | `D-032`, `D-040` |
+| `D-036` punto 5 (proveedor envía `type: 'text'` hasta tener plantillas aprobadas) | **Reemplazada:** el proveedor envía `type: 'template'` con `es_CO`; `reactivation` quedó como Marketing en Meta. | `D-042` |
 
 ---
 
@@ -286,3 +287,12 @@ Registro consolidado de decisiones de producto y arquitectura cerradas. **Ningú
   5. **Escalado de verticales sin tocar el core:** las verticales pasan a ser datos (`public.verticals` + registro TS verificado por prueba), de modo que sumar `nails`, `hair_women` o `spa` no exija migrar `core/`, `adapters/` ni `app/`.
   6. **Fuera de la Fase 7:** apps nativas con push y mapa de descubrimiento local se planifican en una Fase 8 posterior a validar la monetización; no se construyen por adelantado.
 - **Motivo:** Escalar el producto sobre la estructura de capas que ya sostuvo seis fases sin deuda estructural, manteniendo la v1 desplegada y operativa durante toda la transición y evitando trabajo que dependa de decisiones comerciales aún abiertas.
+
+## D-042 — Plantillas reales de WhatsApp (`type: 'template'`) y excepción autorizada a la puerta de v2 (`2026-12-22`)
+- **Decisión:**
+  1. **Excepción a la puerta de `D-041`:** con aprobación explícita del dueño se ejecuta `T-052` antes de las 4 semanas de uso real, porque cierra la deuda abierta de v1 `DT-037-WHATSAPP-TEMPLATES` y solo toca `adapters/messaging/` y `verticals/`. La puerta se mantiene cerrada para `T-044`–`T-051`.
+  2. **Envío por plantilla:** `WhatsAppCloudMessageProvider` envía `type: 'template'` con `language.code = 'es_CO'`, nombre traducido por `META_TEMPLATE_NAMES` (`queue_turn_near` → `turno_por_comenzar`; las otras 5 conservan su clave interna) y componentes `body` con parámetros `text` posicionales.
+  3. **Orden posicional canónico:** `WHATSAPP_TEMPLATE_PARAMETER_ORDER` en `src/verticals/types.ts` fija el orden aprobado en Meta (`booking_confirmation` 6, `appointment_reminder` 4, `queue_turn_near` 4, `slot_available` 4, `reactivation` 5, `receipt_summary`: `businessName`, `customerName`, `itemsSummary`, `totalCopLabel`). El orden no depende de la redacción del `copy.ts` de cada vertical; una prueba exige que los placeholders de todas las verticales sigan el orden aprobado y `slot_available` de `demo_minimal` se realineó.
+  4. **Parámetros y robustez:** `SendMessageInput`/`SendMessageBusinessCommand` llevan `templateParameters` opcional (validado no vacío); el proveedor devuelve `failed` con `whatsapp_cloud_missing_template_parameters` sin llamar a Meta si faltan, y normaliza valores vacíos a `-` para evitar rechazos de Meta. `renderedBody` sigue guardándose en `message_log` para la bandeja.
+  5. **Categorías reales en Meta (2026-12-22):** `booking_confirmation`, `appointment_reminder`, `slot_available`, `receipt_summary` y `turno_por_comenzar` en **Utility**; `reactivation` quedó en **Marketing** (re-engagement comercial, precisión sobre el punto 5 de `D-036`). El texto de `queue_turn_near` se alineó en `barber` y `demo_minimal` con el cuerpo aprobado de `turno_por_comenzar`.
+- **Motivo:** cerrar `DT-037-WHATSAPP-TEMPLATES` con los mensajes proactivos ya aprobados por Meta sin tocar el esquema ni romper la operación principal (un fallo de envío sigue siendo efecto secundario), y dejar el mapeo y el orden posicional verificados por pruebas antes de la activación real con clientes.
