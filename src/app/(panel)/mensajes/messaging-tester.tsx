@@ -47,11 +47,22 @@ export function MessagingTester({ customers, copy }: MessagingTesterProps) {
       try {
         const result = await sendTestMessageAction({ customerId: customer.id });
         if (!result.ok || !result.status) {
-          setFeedback({ tone: 'error', text: copy.actionErrorNotice });
+          setFeedback({
+            tone: 'error',
+            text: result.errorMessage
+              ? `${customer.fullName}: ${result.errorMessage}`
+              : copy.actionErrorNotice,
+          });
         } else {
           const statusKey = result.status as keyof typeof copy.statusLabels;
           const label = copy.statusLabels[statusKey] ?? result.status;
-          setFeedback({ tone: 'ok', text: `${customer.fullName}: ${label}` });
+          const succeeded = result.status === 'sent' || result.status === 'simulated';
+          setFeedback({
+            tone: succeeded ? 'ok' : 'error',
+            text: result.errorMessage
+              ? `${customer.fullName}: ${label} — ${result.errorMessage}`
+              : `${customer.fullName}: ${label}`,
+          });
         }
         router.refresh();
       } catch {

@@ -22,6 +22,7 @@ export interface SendTestMessageResult {
   readonly ok: boolean;
   readonly status?: SendBusinessMessageResult['status'];
   readonly deduplicated?: boolean;
+  readonly errorMessage?: string;
 }
 
 export async function simulateCustomerOptOutAction(input: {
@@ -125,8 +126,18 @@ export async function sendTestMessageAction(input: {
       },
     });
     revalidatePath('/mensajes');
-    return { ok: true, status: result.status, deduplicated: result.deduplicated };
-  } catch {
-    return { ok: false };
+    return {
+      ok: true,
+      status: result.status,
+      deduplicated: result.deduplicated,
+      ...('errorMessage' in result && result.errorMessage
+        ? { errorMessage: result.errorMessage }
+        : {}),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      errorMessage: error instanceof Error ? error.message : undefined,
+    };
   }
 }
